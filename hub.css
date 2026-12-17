@@ -1163,10 +1163,27 @@ input[type="text"]::placeholder, .campo::placeholder, .campo.cel::placeholder { 
 .tab.wnen.cvx td.wq { padding: 2px 1px; line-height: 1.15; }
 .tab.wnen.cvx td.wq b { font-size: 11px; letter-spacing: -0.02em; } .tab.wnen.cvx td.wq small { font-size: 10px; letter-spacing: -0.02em; }
 /* widget do Pricing na Mesa em visão Completa (teste): sem a largura mínima da página; as 19 colunas no espaço do widget */
-.tab.wnen.cvx { min-width: 0; }
-.tab.wnen.cvx col.c-rot { width: 84px; }
-.tab.wnen.cvx td.wq { padding: 2px 1px; line-height: 1.15; }
-.tab.wnen.cvx td.wq b { font-size: 11px; letter-spacing: -0.02em; } .tab.wnen.cvx td.wq small { font-size: 10px; letter-spacing: -0.02em; }
 .tab.wnen.cvx col.c-rot { width: 78px; }
 .tab.wnen.cvx .campo.cel { padding: 0 2px 0 1px; font-size: 10.5px; letter-spacing: -0.02em; }
 .tab.wnen.cvx col.c-ano { width: 46px; }   /* o Ano é onde mais se digita: cabe "100,4" em negrito */
+
+/* widget do Pricing na Mesa, enxuto (17/12/26): meses escondidos, sem o "preencher todos" (pouco usado);
+   ▸ abre o ano numa FAIXA de fundo rebaixado, como o "abrir" do app, que não se mistura com as linhas de cima e de baixo */
+.tab.wnen.wcmp { table-layout: fixed; width: 100%; min-width: 0; }   /* ocupa o widget; as 7 colunas de valor dividem o resto por igual */
+.tab.wnen.wcmp col.c-rot { width: 108px; }
+.tab.wnen.wcmp col.c-p { width: auto; }
+.tab.wnen.wcmp .campo.cel { min-width: 0; width: 100%; padding: 3px 5px 3px 2px; font-size: 12px; }
+.tab.wnen.wcmp td.wq b { font-size: 12px; } .tab.wnen.wcmp td.wq small { font-size: 10.5px; }
+.tab.wnen tr.wexp > td { background: var(--sunken); padding: 6px 8px 8px; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); }
+.wexp-grade { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
+.wexp-m { display: grid; gap: 2px; min-width: 0; }
+.wexp-m > span { font-size: 10px; color: var(--ink-3); text-align: right; padding-right: 3px; }
+.tab.wnen .wexp-m .campo.cel { padding: 2px 3px 2px 1px; font-size: 11px; height: 22px; }
+.wexp-tab { border-collapse: collapse; margin: 0 auto; font-variant-numeric: tabular-nums; }
+.wexp-tab th, .wexp-tab td { padding: 1px 0 1px 9px; border: 0; font-size: 11.5px; white-space: nowrap; height: auto; background: none; }
+.wexp-tab thead th { font-size: 10.5px; font-weight: 500; color: var(--ink-3); text-align: right; }
+.wexp-tab thead th:first-child, .wexp-tab tbody th { text-align: left; padding-left: 0; font-weight: 500; color: var(--ink-3); font-size: 11px; }
+.wexp-tab td.se { color: var(--ink-3); }
+.wexp-v { display: inline-block; padding: 0 2px; border-radius: 3px; cursor: pointer; }
+.wexp-v.compra { font-weight: 600; color: var(--ink); } .wexp-v.venda { color: var(--ink-2); }
+.wexp-v:hover { background: var(--acc-soft); color: var(--ink); }
