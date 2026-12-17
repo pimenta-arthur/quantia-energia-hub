@@ -1187,3 +1187,41 @@ input[type="text"]::placeholder, .campo::placeholder, .campo.cel::placeholder { 
 .wexp-v { display: inline-block; padding: 0 2px; border-radius: 3px; cursor: pointer; }
 .wexp-v.compra { font-weight: 600; color: var(--ink); } .wexp-v.venda { color: var(--ink-2); }
 .wexp-v:hover { background: var(--acc-soft); color: var(--ink); }
+
+/* ---------------- PLD diário · Simulador (premissas editáveis, como no app) e Desempenho ---------------- */
+.sim-grade { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.sim-grade > .cartao { flex: 1 1 300px; min-width: 0; margin: 0; }
+.sim-grade > .cartao:first-child { flex: 2 1 560px; }
+.sim-grade + .cartao, .resposta + .sim-grade { margin-top: 12px; }
+.tab.sim-prem { table-layout: fixed; }
+.tab.sim-prem col.c-rot { width: 118px; } .tab.sim-prem col.c-m { width: 62px; }
+.tab.sim-prem th small, .tab.sim-prem td small { display: block; font-size: 10.5px; font-weight: 400; color: var(--ink-3); white-space: normal; line-height: 1.25; margin-top: 2px; }
+.tab.sim-prem td { vertical-align: top; padding-top: 6px; padding-bottom: 6px; }
+.tab.sim-prem .campo.cel { width: 100%; min-width: 0; text-align: right; }
+.tab.sim-prem tr.sim-tot th, .tab.sim-prem tr.sim-tot td, .tab tr.sim-tot td { background: var(--faixa-g); font-weight: 600; }
+.sim-sens { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 10px 0 2px; border-top: 1px solid var(--line-soft); margin-top: 6px; font-size: 12.5px; }
+.sim-sens .campo.cel.curto { width: 70px; text-align: right; }
+.sim-sens-n { flex-basis: 100%; font-size: 11.5px; }
+.regua { display: inline-flex; gap: 2px; background: var(--sunken); border-radius: 8px; padding: 2px; }
+.regua button { display: grid; gap: 0; justify-items: center; border: 0; background: none; border-radius: 6px; padding: 2px 8px; font: inherit; font-size: 11.5px; color: var(--ink-2); cursor: pointer; font-variant-numeric: tabular-nums; }
+.regua button b { font-size: 10.5px; font-weight: 500; color: var(--ink-3); }
+.regua button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--sh-1); font-weight: 600; }
+.regua button:hover { color: var(--ink); }
+.tag.ed { background: var(--acc-soft); color: var(--acc); }
+.sim-al { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--atencao-txt); }
+.sim-al li + li { margin-top: 4px; }
+.sim-h-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin: 6px 0 2px; }
+#sim-hist h3, #des-onde h3 { font-size: 12.5px; font-weight: 600; color: var(--ink-2); margin: 0 0 2px; }
+.sim-h2 { margin-top: 10px; }
+.chips-pj { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+.chips-pj button { display: grid; gap: 1px; text-align: left; border: 1px solid var(--line-soft); border-left: 3px solid var(--c); background: var(--surface); border-radius: 6px; padding: 4px 9px; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--ink); cursor: pointer; font-variant-numeric: tabular-nums; }
+.chips-pj button small { font-size: 10.5px; font-weight: 400; color: var(--ink-3); }
+.chips-pj button[aria-pressed="true"] { background: var(--acc-soft); border-color: var(--acc-line); border-left-color: var(--c); }
+.chips-pj button:hover { border-color: var(--line); }
+.des-grade { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .des-grade { grid-template-columns: minmax(0, 1fr); } }
+.tab.des-mat th small, .tab.des-mat td small { display: block; font-size: 10.5px; font-weight: 400; color: var(--ink-3); }
+.tab.des-mat td.ok { background: var(--acc-soft); }
+.tab.des-mat td b { font-size: 14px; }
+.grade3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.tab tr.lin-sel > td { background: var(--acc-soft); }

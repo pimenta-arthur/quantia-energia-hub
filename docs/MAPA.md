@@ -199,19 +199,19 @@ SE entra na própria Compra e venda. `#nen/descolamento` leva a `#nen/compra`.
 | R12 | index › aviso | "Análise estatística, não é PLD oficial"; fontes | **parcial** (frescor e "calculado do deck"; sem o aviso fixo) | rodapé fixo da função + "Origem e cálculo" |
 | R13 | simulador › veredito | A frase do mês | **igual** (resposta principal do Simulador) | sem mudança |
 | R14 | simulador › entrada | Mês M+1…M+6, DECOMP + "vigente", janela 7/14/30/60 | **igual** (Simulador; também no widget) | sem mudança |
-| R15 | simulador › premissas | Tabela **editável** por tipo de dia: horas do vale no piso, outras horas (% do espaço), preço da ponta; "No mês", "Peso"; ↺ padrão | **parcial** (só leitura, sem "No mês"; a conta aceita `editado`) | **Simulador › Premissas**: células editáveis (Esc desfaz), selo "premissas editadas" |
-| R16 | simulador › sensibilidade | Preço da ponta útil no cenário + régua do % de dias úteis | **parcial** (estresse com o padrão p90, fixo) | **Simulador › Sensibilidade** (campo + régua) |
+| R15 | simulador › premissas | Tabela **editável** por tipo de dia: horas do vale no piso, outras horas (% do espaço), preço da ponta; "No mês", "Peso"; ↺ padrão | **feito** (17/12/26): Simulador: tabela única editável (premissa × tipo de dia, No mês e Peso), ↺ padrão, selo de editadas | **Simulador › Premissas**: células editáveis (Esc desfaz), selo "premissas editadas" |
+| R16 | simulador › sensibilidade | Preço da ponta útil no cenário + régua do % de dias úteis | **feito** (17/12/26): Simulador: preço da ponta útil no estresse + régua 0–100% | **Simulador › Sensibilidade** (campo + régua) |
 | R17 | simulador › Resumo para a mesa | Direção, faixa, de onde vem, estresse, quando muda, alertas | **igual** (resposta, "De onde vem", inspetor `itemSim`) | sem mudança |
 | R18 | simulador › dias do mês | Um dia por linha + Baixar CSV | **igual** (inspetor Dados + Exportar CSV) | sem mudança |
-| R19 | simulador › Histórico das premissas | Janela móvel: ponta (médias móveis por tipo, cada dia da janela), horas do vale no piso, desconto das outras horas com a referência de 12 meses; período | **não tem** | **Simulador › De onde vêm as premissas** (porquê), seletor de período |
-| R20 | simulador › Premissas mês a mês | Tabela: o que aconteceu por mês | **não tem** | **Simulador** › *recolhida* |
-| R21 | simulador › Ponta por mês e dispersão | Preço médio da ponta, menor e maior dia, DECOMP; bolhas da dispersão do mês clicado | **não tem** | **Simulador** › seção; clique num mês → **inspetor** com a dispersão |
-| R22 | simulador › Desempenho · placas e premissas | Números-chave e "com quais premissas o erro foi medido" | **parcial** (tabela por antecedência; sem placas nem a lista) | **Desempenho** › resposta + nota *recolhida* |
-| R23 | simulador › Mês a mês | Previsto × veio por antecedência (1–6) | **parcial** (só M+1 na aba; M+h no inspetor) | **Desempenho** › seletor de antecedência |
-| R24 | simulador › Matriz previu × veio | Desconto/neutro/prêmio | **não tem** | **Desempenho**, ao lado do mês a mês |
-| R25 | simulador › Como a faixa 10–90% é calculada | Erros do backtest usados na faixa | **não tem** (só a nota no inspetor) | **Desempenho** › *recolhida*; link no inspetor do simulador |
+| R19 | simulador › Histórico das premissas | Janela móvel: ponta (médias móveis por tipo, cada dia da janela), horas do vale no piso, desconto das outras horas com a referência de 12 meses; período | **feito** (17/12/26): Simulador › De onde vêm as premissas (médias móveis com etiquetas que aplicam o prêmio, horas no piso, desconto) | **Simulador › De onde vêm as premissas** (porquê), seletor de período |
+| R20 | simulador › Premissas mês a mês | Tabela: o que aconteceu por mês | **feito** (17/12/26): Simulador › recolhida com a premissa atual e a média de 12 meses | **Simulador** › *recolhida* |
+| R21 | simulador › Ponta por mês e dispersão | Preço médio da ponta, menor e maior dia, DECOMP; bolhas da dispersão do mês clicado | **feito** (17/12/26): Simulador › Preço da ponta por mês; clique = dispersão no inspetor | **Simulador** › seção; clique num mês → **inspetor** com a dispersão |
+| R22 | simulador › Desempenho · placas e premissas | Números-chave e "com quais premissas o erro foi medido" | **feito** (17/12/26): Desempenho › placas + recolhida das premissas do teste | **Desempenho** › resposta + nota *recolhida* |
+| R23 | simulador › Mês a mês | Previsto × veio por antecedência (1–6) | **feito** (17/12/26): Desempenho › seletor de antecedência 1–6 | **Desempenho** › seletor de antecedência |
+| R24 | simulador › Matriz previu × veio | Desconto/neutro/prêmio | **feito** (17/12/26): Desempenho › matriz ao lado do mês a mês | **Desempenho**, ao lado do mês a mês |
+| R25 | simulador › Como a faixa 10–90% é calculada | Erros do backtest usados na faixa | **feito** (17/12/26): Desempenho › recolhida com os erros do backtest e p10/p90 | **Desempenho** › *recolhida*; link no inspetor do simulador |
 | R26 | simulador › Resultado por antecedência | Erro, só DECOMP, viés, direção | **igual** (Desempenho; inspetor `itemDesemp`) | sem mudança |
-| R27 | simulador › Onde errou | Premissas na RV0 × realizado (3 minis + tabela; tipo de dia) | **não tem** | **Desempenho › Onde errou** |
+| R27 | simulador › Onde errou | Premissas na RV0 × realizado (3 minis + tabela; tipo de dia) | **feito** (17/12/26): Desempenho › Onde errou (3 gráficos + tabela, por tipo de dia) | **Desempenho › Onde errou** |
 | R28 | metodologia › pergunta, dados, definições | — | **parcial** ("Origem e cálculo") | **Método** › cap. 1–3 |
 | R29 | metodologia › passo a passo | n, f, ponta, dia típico e mês; exemplo nov/26 com DECOMP 150 | **parcial** (passos no inspetor do simulador) | **Método** › cap. 4–5 (exemplo refeito com a conta real) |
 | R30 | metodologia › sensibilidade, antecedência e faixa | — | **parcial** (notas) | **Método** › cap. 6 |
