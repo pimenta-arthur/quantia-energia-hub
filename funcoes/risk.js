@@ -174,11 +174,21 @@ function itemSim(mes, Dm) {
 }
 
 /* ---------------- abas ---------------- */
+const UI_HJ = { per: "3m" };
+function diasPeriodo(sub, per) {
+  const T = dias(sub), u = T[T.length - 1].data;
+  if (per === "todo") return T;
+  const ini = per === "rev" ? inicioSemana(u) : per === "mes" ? u.slice(0, 8) + "01" : per === "ano" ? u.slice(0, 5) + "01-01" : (() => { const t = new Date(u.slice(0, 8) + "01T12:00:00Z"); t.setUTCMonth(t.getUTCMonth() - 2); return t.toISOString().slice(0, 10); })();
+  return T.filter(r => r.data >= ini);
+}
 function abaHoje(el) {
   const wid = "risk:nivel", gp = "azul";
   const desenhar = () => {
     const sel = Q.selecao(wid, { sub: "SE" }, gp), sub = SUBN[sel.sub] ? sel.sub : "SE";
-    const u = ultimo(sub), ms = meses(sub), m = ms[ms.length - 1], L = dias(sub).slice(-60);
+    const u = ultimo(sub), ms = meses(sub), m = ms[ms.length - 1], L = diasPeriodo(sub, UI_HJ.per), rvU = rvDe(inicioSemana(u.data));
+    const PERS = [["rev", `Revisão atual${rvU ? ` (RV${rvU.rv})` : ""}`], ["mes", `Mês corrente (${rot(u.data.slice(0, 7))})`], ["3m", "3 meses"], ["ano", `No ano (${u.data.slice(0, 4)})`], ["todo", "Todo o histórico"]];
+    // PLD hora a hora alinhado aos dias (R2): só quando o período cabe nos perfis horários guardados (últimos meses)
+    const HH = L.length <= 45 ? L.map(r => ({ r, hp: perfilDia(sub, r.data) })).filter(x => x.hp) : [], hxs = HH.flatMap(x => HORAS.map(h => `${x.r.data}T${String(h).padStart(2, "0")}`));
     const B = (D.dias_blocos[sub] || []).filter(x => x.data >= L[0].data);
     const bIdx = Object.fromEntries(B.map(x => [x.data, x]));
     const d = u.med - u.dec, hoje = hojeIso(), temHoje = L.some(r => r.data === hoje);
@@ -192,10 +202,12 @@ function abaHoje(el) {
         <div class="resp-it" ${Q.item({ id: "risk:decomp", titulo: "DECOMP vigente", valor: `R$ ${n(D.referencia[0].decomp_vigente, 2)}`, resumo: `<p>DECOMP vigente na semana do último dia (${dataBr(D.referencia[0].ultimo_dia)}); piso de ${n(u.piso, 2)}: espaço de R$ ${n(D.referencia[0].decomp_vigente - u.piso, 2)} para desconto.</p>`, origem: origem(`<p><code>referencia.json</code></p>`), quando: frHtml() })}>
           <span class="resp-rot">DECOMP vigente</span><span class="resp-val velho-v">R$ ${n(D.referencia[0].decomp_vigente, 2)}</span><span class="resp-sub">piso ${n(u.piso, 2)} · espaço ${n(D.referencia[0].decomp_vigente - u.piso, 2)}</span>${frHtml()}</div>
       </div>
-      <div class="cartao"><div class="cartao-cab"><h2>${Q.botaoGrupo(wid, gp)}PLD médio diário e DECOMP · últimos 60 dias</h2><div class="ctl">${Q.seletor(wid, "sub", SUBS, sub, "Submercado")}</div></div><div id="g-nivel"></div>
+      <div class="cartao"><div class="cartao-cab"><h2>${Q.botaoGrupo(wid, gp)}PLD médio diário e DECOMP</h2><div class="ctl">${Q.seletor(wid, "sub", SUBS, sub, "Submercado")}</div></div>
+        <div class="pf-ctl"><span class="seg mini" role="group" aria-label="Período">${PERS.map(([k, t]) => `<button type="button" data-hper="${k}" aria-pressed="${k === UI_HJ.per}">${t}</button>`).join("")}</span><span class="fraco">${L.length} dias · ${dataBr(L[0].data)} a ${dataBr(L[L.length - 1].data)}</span></div><div id="g-nivel"></div>
+        ${HH.length ? `<h3 class="pf-h3">PLD horário do DESSEM, alinhado aos dias de cima</h3><div id="g-hora"></div>` : ""}
         <p class="cartao-nota">Faixa: PLD horário mínimo e máximo do dia. Dias de ${D.estado.calculados ? `${ddmm(D.estado.calculados[0])} a ${ddmm(D.estado.calculados[1])}` : "—"} calculados do deck (publicação oficial pendente). A mira é compartilhada com o gráfico de baixo. Clique num dia para o detalhe.</p></div>
       <div class="cartao"><div class="cartao-cab"><h2>Desvio por bloco de horas · mesmos dias</h2><span class="fraco">R$/MWh sobre o DECOMP</span></div><div id="g-blocos"></div></div>
-      <div class="cartao"><div class="cartao-cab"><h2>Desvio por mês · ${SUBN[sub]}</h2><span class="fraco">clique numa linha para o detalhe; Espaço para a prévia</span></div>
+      <div class="cartao"><div class="cartao-cab"><h2>Desvio por mês · ${SUBN[sub]}</h2><span class="fraco">clique num mês ou numa linha para o detalhe</span></div><div id="g-mensal"></div>
         <div class="tab-rola"><table class="tab"><thead><tr><th>Mês</th><th class="num">DECOMP</th><th class="num">DESSEM</th><th class="num">Desvio</th><th class="num">Vale</th><th class="num">Ponta</th><th class="num">Demais</th></tr></thead>
         <tbody>${ms.slice(-12).reverse().map(r => `<tr ${Q.item(itemMes(sub, r))}>
           <td>${rot(r.mes)}${r.parcial ? ` <span class="fraco">parcial</span>` : ""}</td><td class="num">${n(r.decomp, 1)}</td><td class="num">${n(r.dessem, 1)}</td><td class="num forte">${seta(r.delta, 0.05)} ${sn(r.delta, 1)}</td><td class="num">${sn(r.vale, 1)}</td><td class="num">${sn(r.ponta, 1)}</td><td class="num">${sn(r.demais, 1)}</td></tr>`).join("")}</tbody></table></div></div>
@@ -213,6 +225,15 @@ function abaHoje(el) {
     Q.grafico(document.getElementById("g-blocos"), { xs: L.map(r => r.data), rotX: ddmm, h: 170, eixo: "risk-dias", titulo: "Desvio por bloco", clique,
       series: [{ nome: "Vale", cor: "var(--vale)", tipo: "pilha", v: L.map(r => bIdx[r.data] ? bIdx[r.data].vale : null) }, { nome: "Ponta", cor: "var(--ponta)", tipo: "pilha", v: L.map(r => bIdx[r.data] ? bIdx[r.data].ponta : null) },
         { nome: "Demais", cor: "var(--demais)", tipo: "pilha", v: L.map(r => bIdx[r.data] ? bIdx[r.data].demais : null) }, { nome: "Desvio", cor: "var(--ink)", v: L.map(r => bIdx[r.data] ? bIdx[r.data].delta : null), larg: 1.4 }], casas: 1, fmtY: v => n(v, 0) });
+    if (HH.length) Q.grafico(document.getElementById("g-hora"), { xs: hxs, rotX: x => x.endsWith("T00") ? ddmm(x.slice(0, 10)) : "", rotDica: x => `${dataBr(x.slice(0, 10))} ${diaSem(x.slice(0, 10))} · ${+x.slice(11)}h`, h: 150, larguraRot: 40, titulo: "PLD horário",
+      series: [{ nome: "PLD horário", cor: "var(--s1)", v: HH.flatMap(x => x.hp.pld), larg: 1.2 }, { nome: "DECOMP", cor: "var(--ink-2)", tipo: "degrau", v: HH.flatMap(x => HORAS.map(() => x.r.dec)) }],
+      refs: [{ v: u.piso, nome: "piso" }], casas: 1, fmtY: v => n(v, 0), clique: x => clique(x.slice(0, 10)) });
+    const M24 = ms.slice(-24);
+    Q.grafico(document.getElementById("g-mensal"), { xs: M24.map(r => r.mes), rotX: (mm, i) => +mm.slice(5, 7) === 1 || i === 0 ? rot(mm) : +mm.slice(5, 7) % 3 === 1 ? Q.u.MESC[+mm.slice(5, 7) - 1] : "", rotDica: rot, h: 170, larguraRot: 30, titulo: "Desvio por mês",
+      series: [{ nome: "Vale", cor: "var(--vale)", tipo: "pilha", v: M24.map(r => r.vale) }, { nome: "Ponta", cor: "var(--ponta)", tipo: "pilha", v: M24.map(r => r.ponta) }, { nome: "Demais", cor: "var(--demais)", tipo: "pilha", v: M24.map(r => r.demais) },
+        { nome: "Desvio do mês", cor: "var(--ink)", v: M24.map(r => r.delta), pontos: true }], casas: 1, fmtY: v => n(v, 0),
+      clique: mm => { const r = M24.find(z => z.mes === mm); if (r) { const it = itemMes(sub, r); Q.item(it); Q.abrirPainel(it.id); } } });
+    el.querySelectorAll("[data-hper]").forEach(b => b.onclick = () => { UI_HJ.per = b.dataset.hper; desenhar(); });
   };
   desenhar();
   Q.ouvirVinculo(wid, el, desenhar, gp);
@@ -690,7 +711,8 @@ Q.registrar({
   pergunta: "Onde está o PLD do dia contra o DECOMP, e o que esperar do mês?",
   carregar: () => Promise.all(K.map(k => Q.json(`risk_lab_dessem/${k}.json`).then(v => { D[k] = v; }))).then(() => { if (!window.ContaSimulador) throw new Error("Falta a conta do app: simulador_conta.js."); }),
   frescor: () => `<span class="fr-lbl">Último deck</span>${frHtml()}<span class="fr-lbl">rodada</span>${Q.frescor(D.estado.gerado_em, 7, "Rodada").html}`,
-  abas: [{ id: "hoje", nome: "Hoje e mês", montar: abaHoje, chaves: ["nivel", "desvio"] }, { id: "simulador", nome: "Simulador", montar: abaSimulador, chaves: ["simular", "previsao"] }, { id: "perfis", nome: "Perfis", montar: abaPerfis, chaves: ["perfil", "calor", "sazonalidade", "indicadores", "piso", "mecanismos", "carga"] }, { id: "desempenho", nome: "Desempenho", montar: abaDesempenho, chaves: ["backtest", "erro"] }],
+  abas: [{ id: "hoje", nome: "Hoje e mês", montar: abaHoje, chaves: ["nivel", "desvio"] }, { id: "simulador", nome: "Simulador", montar: abaSimulador, chaves: ["simular", "previsao"] }, { id: "perfis", nome: "Perfis", montar: abaPerfis, chaves: ["perfil", "calor", "sazonalidade", "indicadores", "piso", "mecanismos", "carga"] }, { id: "desempenho", nome: "Desempenho", montar: abaDesempenho, chaves: ["backtest", "erro"] },
+    { id: "metodologia", nome: "Metodologia", montar: el => Q.documento(el, { arquivo: "metodologia/risk_lab_dessem.html" }), chaves: ["metodologia", "passo a passo", "glossario"] }],
   widgets, alertas, comandos,
 });
 })();

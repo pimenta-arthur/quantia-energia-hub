@@ -248,6 +248,90 @@ function abaDesempenhoHyd(el) {
   desenhar();
 }
 
+/* ---------------- Metodologia e Fundamentos (metodologia.html e fundamentos.html do app, texto copiado em metodologia/):
+ * aqui só se preenchem as tabelas e os gráficos que no app são feitos por script, com metodologia.json e fundamentos.json ---- */
+const NOME_M = { SE: "Sudeste", S: "Sul", NE: "Nordeste", N: "Norte", "SE-sul": "SE-sul", "SE-resto": "SE-resto" };
+const COR_SUB = { SE: "var(--s1)", S: "var(--s3)", NE: "var(--s4)", N: "var(--s2)", "SE-sul": "var(--s5)", "SE-resto": "var(--ruim)" };
+const trocaSvg = (raiz, id) => { const s = raiz.querySelector("#" + id); if (!s) return null; const d = document.createElement("div"); d.id = id; s.replaceWith(d); return d; };
+const tdN = (v, c = 1, suf = "") => `<td class="num">${v == null ? "—" : n(v, c) + suf}</td>`;
+function preencherMetHyd(raiz) {
+  Q.json("hydro_inflow_similarity/metodologia.json").then(MET => {
+    const E = MET.exemplo, ult = MET.rodadas[MET.rodadas.length - 1], set = (id, h) => { const x = raiz.querySelector("#" + id); if (x) x.innerHTML = h; };
+    set("m-meta", `<span class="fraco">Última rodada: ${rot(ult.emissao)} (${dataBr(ult.registrada_em)}) · ENA: ONS 1931–hoje · Clima: NOAA ERSST v6</span>`);
+    const media3 = a => a.reduce((x, y) => x + y, 0) / a.length;
+    const ex = [["1", "ENA do SE-sul nos 3 meses até a emissão", E.meses.map((m, i) => `${rot(m)} ${n(E.pct[i], 1)}%`).join(" · ")], ["2", "Normal de 30 anos desses meses", E.normal.map(v => n(v, 1) + "%").join(" · ")],
+      ["3", "Anomalia inicial x = log(média ÷ normal)", `log(${n(media3(E.pct), 1)} ÷ ${n(media3(E.normal), 1)}) = ${n(E.x, 3)}`], ["4", `Memória ajustada para emissões de ${Q.u.MESL[+E.emissao.slice(5, 7) - 1]}, 1 mês à frente (${E.n_pares} pares)`, `a = ${sn(E.a, 3)} · b = ${n(E.b, 3)}`],
+      ["5", "Ponto em log: a + b · x", `${sn(E.a, 3)} + ${n(E.b, 3)} × ${n(E.x, 3)} = ${n(E.ponto_log, 3)}`], ["6", `Normal de 30 anos de ${rot(E.alvo)}`, `${n(E.normal_alvo, 1)}% da MLT`],
+      ["7", "Mediana: normal × e^ponto", `${n(E.normal_alvo, 1)} × e^${n(E.ponto_log, 3)} = ${n(E.mediana, 1)}%`], ["8", `Membros = mediana × e^(erros históricos; desvio ${n(E.dp_residuos, 3)})`, `média <b>${n(E.media, 1)}%</b> · p10–p90 ${n(E.p10, 0)}–${n(E.p90, 0)}% · ${n(E.media / 100 * E.mlt_alvo, 0)} MWmed`],
+      ["9", `Anos similares (Niño 3.4 de ${n(E.n3, 2)}, ${E.dn3 >= 0 ? "subindo" : "caindo"} ${sn(E.dn3, 2)} em 3 meses)`, `${E.anos.map(a => a.ano).join(", ")} → recomposição <b>${n(E.media_similares, 1)}%</b>`]];
+    if (E.realizado != null) ex.push(["10", `Realizado em ${rot(E.alvo)}${E.realizado_parcial ? " (parcial)" : ""}`, `<b>${n(E.realizado, 1)}%</b>`]);
+    set("memorial", ex.map(([k, t, v]) => `<tr><td>${k}</td><td>${t}</td><td class="num">${v}</td></tr>`).join(""));
+    set("tab-ex-sim", E.anos.map(a => `<tr><td>${a.ano}</td>${tdN(a.pct, 1, "%")}${tdN(a.normal_epoca, 1, "%")}${tdN(a.razao, 3)}${tdN(a.hoje, 1, "%")}</tr>`).join("") + `<tr class="sim-tot"><td>Média</td><td></td><td></td><td></td>${tdN(E.media_similares, 1, "%")}</tr>`);
+    if (E.realizado != null) set("nota-ex", `Em ${rot(E.alvo)}${E.realizado_parcial ? " (parcial)" : ""}, o SE-sul está em ${n(E.realizado, 1)}%: modelo-v1 ${n(E.media, 1)}%, recomposição ${n(E.media_similares, 1)}%. Em ${rot(E.emissao)} o Niño 3.4 relativo de 3 meses estava em ${n(E.n3, 2)}, abaixo de 1,5, e a camada de El Niño forte não estava ativa.`);
+    const D = MET.desempenho, rotulo = { CH: "Climatologia histórica (desde 1931)", PER: "<b>Modelo-v1 (persistência ajustada)</b>", SIM: "Anos similares (recomposição)" }, cl = d => d.ic05 > 0 ? " bom" : d.ic95 < 0 ? " ruim" : "";
+    set("tab-desemp", ["PER", "SIM", "CH"].map(m => `<tr${m === "PER" ? ' class="sim-tot"' : ""}><td>${rotulo[m]}</td>${["SE", "S", "NE", "N"].map(k => { const d = D.find(q => q.metodo === m && q.nome === k); return d ? `<td class="num${cl(d)}">${sn(d.crpss * 100, 1)}%</td>` : "<td>—</td>"; }).join("")}</tr>`).join(""));
+    const S2 = MET.similares_desempenho, nomes = ["S", "N", "SE-sul", "SE", "SE-resto", "NE"];
+    set("tab-sim", [["El Niño forte", "Em El Niño forte"], ["El Niño (N≥0,5)", "Em El Niño (Niño 3.4 ≥ 0,5)"], ["todos", "Em todos os anos"]].map(([rec, t]) => `<tr><td>${t}</td>${nomes.map(k => { const d = S2.find(q => q.nome === k && q.recorte === rec && q.ref === "PER"); return d ? `<td class="num${cl(d)}">${sn(d.crpss * 100, 0)}%</td>` : `<td class="num">—</td>`; }).join("")}</tr>`).join(""));
+    set("tab-rod", MET.rodadas.slice().reverse().map(r => `<tr><td>${rot(r.emissao)}</td><td>${dh(r.registrada_em)}</td><td>${esc(r.versao)}</td><td>${esc(r.tipo)}</td><td>${esc(r.regime)}</td></tr>`).join(""));
+    const H = MET.habilidade, g = trocaSvg(raiz, "g-hab"); set("leg-hab", "");
+    if (g) Q.grafico(g, { xs: H.SE.h, rotX: h => `${h}`, rotDica: h => `${h} ${h === 1 ? "mês" : "meses"} de antecedência`, h: 220, legTitulo: "Ganho do modelo-v1 (CRPSS) por antecedência",
+      series: ["SE", "S", "NE", "N"].map(k => ({ nome: NOME_M[k], cor: COR_SUB[k], v: H[k].crpss.map(v => v * 100), pontos: true, fmt: v => sn(v, 1) + "%" })), refs: [{ v: 0 }], casas: 1, fmtY: v => n(v, 0) + "%" });
+  });
+}
+function preencherFundHyd(raiz) {
+  Q.json("hydro_inflow_similarity/fundamentos.json").then(F => {
+    const SUBS4 = ["SE", "S", "NE", "N"], set = (id, h) => { const x = raiz.querySelector("#" + id); if (x) x.innerHTML = h; };
+    // 1. o normal mudou: ENA anual e normal de 30 anos, 4 painéis
+    const A = F.anual, box = raiz.querySelector("#normal");
+    if (box) { box.className = "fund-4"; box.innerHTML = SUBS4.map(k => `<div><h3 class="pf-h3">${NOME_M[k]} <span class="fraco">normal ${n(F.normais["1961–1990"][k], 0)}% (1961–1990) → ${n(F.normais["1995–2024"][k], 0)}% (1995–2024)</span></h3><div data-k="${k}"></div></div>`).join("");
+      box.querySelectorAll("[data-k]").forEach(d => { const k = d.dataset.k; Q.grafico(d, { xs: A.anos, rotX: a => a % 20 === 0 ? String(a) : "", rotDica: String, h: 140, y0: 0, larguraRot: 20,
+        series: [{ nome: "ENA do ano", cor: "var(--ink-4)", tipo: "barra", v: A[k], fmt: v => n(v, 0) + "%" }, { nome: "Normal de 30 anos", cor: "var(--s1)", v: A.normal[k], larg: 2.2, fmt: v => n(v, 0) + "%" }], refs: [{ v: 100 }], fmtY: v => n(v, 0) }); }); }
+    const rotN = { "1931–1960": "1931–1960", "1961–1990": "1961–1990", "1995–2024": "1995–2024 (normal de hoje)", "2015–2024": "2015–2024 (última década)" };
+    set("tab-normais", Object.keys(F.normais).map(p => `<tr${p.startsWith("1995") ? ' class="sim-tot"' : ""}><td>${rotN[p] || p}</td>${SUBS4.map(k => tdN(F.normais[p][k], 0, "%")).join("")}</tr>`).join(""));
+    // 2a. cada período úmido (El Niño e La Niña fortes em cor), com o SE em três recortes
+    const U = F.umido_anual, ub = raiz.querySelector("#umido");
+    const painelU = (d, serie) => Q.grafico(d, { xs: U.anos, rotX: a => a % 20 === 0 ? String(a) : "", rotDica: a => `${a}/${String(a + 1).slice(2)}`, h: 150, y0: 0, larguraRot: 20,
+      series: [{ nome: "Úmido (% MLT)", cor: "var(--ink-4)", tipo: "barra", v: serie, corDe: (v, i) => U.classe[i] === "El Niño forte" ? "var(--ruim)" : U.classe[i] === "La Niña forte" ? "var(--s3)" : "var(--ink-4)", fmt: v => n(v, 0) + "%" }], refs: [{ v: 100 }], fmtY: v => n(v, 0) });
+    if (ub) { ub.className = "fund-4"; ub.innerHTML = SUBS4.map(k => `<div><h3 class="pf-h3">${NOME_M[k]}${k === "SE" ? ` <span class="seg mini" role="group">${[["SE", "Agregado"], ["SE-sul", "SE-sul"], ["SE-resto", "SE-resto"]].map(([v, t]) => `<button type="button" data-ub="${v}" aria-pressed="${v === "SE"}">${t}</button>`).join("")}</span>` : ""}</h3><div data-k="${k}"></div></div>`).join("");
+      ub.querySelectorAll("[data-k]").forEach(d => painelU(d, U[d.dataset.k]));
+      ub.querySelectorAll("[data-ub]").forEach(b => b.onclick = () => { ub.querySelectorAll("[data-ub]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); painelU(ub.querySelector('[data-k="SE"]'), b.dataset.ub === "SE" ? U.SE : F.umido_blocos[b.dataset.ub]); }); }
+    // 2b. por fase do ENSO: a mediana e a faixa de cada fase (tabela)
+    const CLASSES = ["El Niño forte", "El Niño moderado", "El Niño fraco", "Neutro", "La Niña"], med = a => { const s = a.slice().sort((x, y) => x - y), m = s.length / 2; return s.length ? (s.length % 2 ? s[Math.floor(m)] : (s[m - 1] + s[m]) / 2) : null; };
+    const comp = qual => { const P = F.compostos[qual]; return `<div class="tab-rola livre"><table class="tab"><thead><tr><th>${qual === "evento" ? "Úmido do evento" : "Úmido seguinte"}</th>${CLASSES.map(c => `<th class="num">${c}</th>`).join("")}</tr></thead><tbody>${SUBS4.map(k => `<tr><td>${NOME_M[k]}</td>${CLASSES.map(c => { const v = P[k].filter(p => p.classe === c).map(p => p.v); return v.length ? `<td class="num${c === "El Niño forte" ? " forte" : ""}">${n(med(v), 0)}%<small>${n(Math.min(...v), 0)}–${n(Math.max(...v), 0)} · n=${v.length}</small></td>` : "<td>—</td>"; }).join("")}</tr>`).join("")}</tbody></table></div>
+      <p class="cartao-nota">Mediana da ENA do período úmido (% da MLT) por fase do ENSO; embaixo, o menor e o maior ano e o número de anos.</p>`; };
+    const cb = raiz.querySelector("#comp"); if (cb) { cb.className = ""; cb.innerHTML = comp("evento"); const ab = raiz.querySelector("#abas-comp"); if (ab) ab.addEventListener("click", e => { const b = e.target.closest("button"); if (b) cb.innerHTML = comp(b.dataset.v); }); }
+    // 3. bacias por fase do ENSO (tabela ordenada)
+    const NB = b => b === "PARANA" ? "Paraná (incremental)" : b.toLowerCase().replace(/(^|\s)\S/g, s => s.toUpperCase()).replace("Sao", "São").replace("Paraiba", "Paraíba").replace("Paranaiba", "Paranaíba").replace("Iguacu", "Iguaçu").replace("Jacui", "Jacuí").replace("Itajai", "Itajaí").replace("Parnaiba", "Parnaíba").replace("Paraguacu", "Paraguaçu").replace("Tiete", "Tietê");
+    const gb = trocaSvg(raiz, "g-bac");
+    const bac = classe => { const B = F.bacias_fase[classe].slice().sort((a, b) => b.mediana - a.mediana), anos = F.anos_fase[classe] || [];
+      gb.innerHTML = `<div class="tab-rola"><table class="tab"><thead><tr><th>Bacia</th><th class="num">Mediana</th><th class="num">p10–p90</th><th class="num">Anos neutros</th><th class="num">p</th></tr></thead><tbody>${B.map(b => `<tr><td>${esc(NB(b.nome))}</td><td class="num${b.p < 0.05 ? " forte" : ""}">${n(b.mediana, 0)}%</td><td class="num">${n(b.p10, 0)}–${n(b.p90, 0)}%</td><td class="num">${n(b.neutro, 0)}%</td><td class="num">${n(b.p, 3)}</td></tr>`).join("")}</tbody></table></div>`;
+      set("leg-bac", `Mediana dos ${anos.length} anos de ${classe} (${anos.join(", ")}), faixa p10–p90 e a mediana dos anos neutros; em negrito, diferença com p < 0,05 (Mann-Whitney). Paraná: incremental.`); };
+    if (gb) { bac("El Niño forte"); const ab = raiz.querySelector("#abas-bac"); if (ab) ab.addEventListener("click", e => { const b = e.target.closest("button"); if (b) bac(b.dataset.v); }); }
+    // 4. as duas metades do SE nos El Niños fortes
+    const gbl = trocaSvg(raiz, "g-blocos"); if (gbl) { const G = [...F.fortes.map(String), "neutros"], val = (g, k) => g === "neutros" ? F.blocos_neutros[k] : F.blocos_eventos[g][k];
+      gbl.innerHTML = `<div class="tab-rola livre"><table class="tab"><thead><tr><th>% da MLT</th>${G.map(g => `<th class="num">${g === "neutros" ? "anos neutros" : `${g}/${String(+g + 1).slice(2)}`}</th>`).join("")}</tr></thead><tbody>${["SE-sul", "SE-resto", "SE"].map(k => `<tr><td>${k === "SE" ? "SE agregado" : k}</td>${G.map(g => tdN(val(g, k), 0, "%")).join("")}</tr>`).join("")}</tbody></table></div>`; }
+    // 5. trajetórias mensais nos El Niños fortes e no ano atual
+    const gt = trocaSvg(raiz, "g-traj"), ROT = ["jul", "ago", "set", "out", "nov", "dez", "jan", "fev", "mar", "abr", "mai", "jun"];
+    const traj = k => { const T = F.trajetorias; Q.grafico(gt, { xs: Array.from({ length: 24 }, (_, i) => i), rotX: i => i % 3 === 0 ? `${ROT[i % 12]}${i >= 12 ? " (+1)" : ""}` : "", rotDica: i => `${ROT[i % 12]}${i >= 12 ? " (+1)" : ""}`, h: 230, y0: 0, larguraRot: 30,
+      series: Object.entries(T).map(([a, t]) => ({ nome: a, cor: a === "2026" ? "var(--ink)" : a === "2023" ? "var(--s1)" : "var(--ink-4)", v: t[k], larg: a === "2026" ? 2.6 : 1.4, pontos: a === "2026", fmt: v => n(v, 0) + "%" })), refs: [{ v: 100 }], fmtY: v => n(v, 0) }); };
+    if (gt) { traj("SE-sul"); const ab = raiz.querySelector("#abas-traj"); if (ab) ab.addEventListener("click", e => { const b = e.target.closest("button"); if (b) traj(b.dataset.v); }); }
+    // 6. correlação de setembro × mês-alvo; ONI no pico e no úmido seguinte
+    const gc = trocaSvg(raiz, "g-corr"), C = F.correlacao_set;
+    if (gc) Q.grafico(gc, { xs: C.S.mes_alvo, rotX: m => Q.u.MESC[m - 1], h: 200, y0: -0.4, y1: 0.7, larguraRot: 22,
+      series: SUBS4.map(k => ({ nome: NOME_M[k], cor: COR_SUB[k], v: C[k].r, pontos: i => C[k].q[i] < 0.1, fmt: v => n(v, 2) })), refs: [{ v: 0 }], fmtY: v => n(v, 1) });
+    const go = trocaSvg(raiz, "g-oni"), O = F.oni_seguinte;
+    if (go) Q.grafico(go, { xs: O.map(o => o.ano), rotX: a => String(a).slice(2), rotDica: a => `El Niño de ${a}`, h: 200, larguraRot: 18,
+      series: [{ nome: "Pico", cor: "var(--ruim)", v: O.map(o => o.pico), pontos: true, fmt: v => n(v, 2) }, { nome: "Úmido seguinte", cor: "var(--s1)", v: O.map(o => o.seguinte), pontos: true, fmt: v => n(v, 2) }], refs: [{ v: -0.5, nome: "La Niña" }], fmtY: v => n(v, 1) });
+    // 7. memória entre estações; 8. pesos do teste multivariado (tabelas)
+    const gm = trocaSvg(raiz, "g-mem"); if (gm) { const M = F.memoria, pares = ["úmido Y → seca Y+1", "seca Y → úmido Y", "úmido Y → úmido Y+1"];
+      gm.innerHTML = `<div class="tab-rola livre"><table class="tab"><thead><tr><th>Correlação</th>${SUBS4.map(k => `<th class="num">${NOME_M[k]}</th>`).join("")}</tr></thead><tbody>${pares.map(p => `<tr><td>${p[0].toUpperCase() + p.slice(1)}</td>${SUBS4.map(k => tdN(M[p][k], 2)).join("")}</tr>`).join("")}</tbody></table></div>`; }
+    const gp = trocaSvg(raiz, "g-pesos"); if (gp) { const PW = F.pesos_t7, vars = ["N", "N·|N|", "ΔN", "grad_atl", "atl_sul_se", "pdo", "dmi"], rotV = { "N": "ENSO (N)", "N·|N|": "Intensidade", "ΔN": "Tendência", grad_atl: "Grad. Atlântico", atl_sul_se: "Atl. Sul (SE)", pdo: "PDO", dmi: "Índico (DMI)" };
+      gp.innerHTML = `<div class="tab-rola livre"><table class="tab pesos"><thead><tr><th></th>${vars.map(v => `<th class="num">${rotV[v]}</th>`).join("")}</tr></thead><tbody>${SUBS4.map(k => `<tr><td>${NOME_M[k]}</td>${vars.map(v => { const x = PW[k][v], f = Math.min(1, Math.abs(x) / 0.035); return `<td class="num" style="background:color-mix(in oklch, ${x >= 0 ? "var(--s1)" : "var(--ruim)"} ${Math.round(f * 45)}%, transparent)">${sn(x, 3)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`; }
+  });
+}
+const abaMetodologiaHyd = el => Q.documento(el, { arquivo: "metodologia/hydro_inflow_similarity.html", preencher: preencherMetHyd });
+const abaFundamentosHyd = el => Q.documento(el, { arquivo: "metodologia/hydro_fundamentos.html", preencher: preencherFundHyd });
+
 /* ---------------- widget da Mesa: ENA % MLT por subsistema × mês (faixa de calor: abaixo × acima da MLT) ---------------- */
 function widgetHyd(corpo, ctx) {
   const sel = Q.selecao(ctx.wid, { sub: "SE" }, ctx.gp), sub = SUBS.some(s => s[0] === sel.sub) ? sel.sub : "SE", meses = prev("SE").map(p => p.alvo).slice(0, { P: 5, M: 7, G: 10, GG: 13 }[ctx.tam] || 5);
@@ -282,7 +366,8 @@ Q.registrar({
   carregar: () => Q.json("hydro_inflow_similarity/produto.json").then(d => { P = d; X = { R: d.rodada, A: d.atualizacao, O: d.observado, I: d.rodada.insumos }; X.PREV = X.A ? X.A.previsoes : X.R.previsoes; }),
   frescor: () => `<span class="fr-lbl">ENA até</span>${frHtml()}`,
   abas: [{ id: "ena", nome: "ENA", montar: abaEna, chaves: ["subsistema", "mlt", "bacias"] }, { id: "similares", nome: "Similares e El Niño", montar: abaSimilares, chaves: ["anos", "trajetoria", "umido", "el nino forte"] },
-    { id: "clima", nome: "Clima", montar: abaClima, chaves: ["nino", "enso", "indices", "cpc"] }, { id: "desempenho", nome: "Desempenho e rodadas", montar: abaDesempenhoHyd, chaves: ["crpss", "sombra", "rodadas"] }],
+    { id: "clima", nome: "Clima", montar: abaClima, chaves: ["nino", "enso", "indices", "cpc"] }, { id: "desempenho", nome: "Desempenho e rodadas", montar: abaDesempenhoHyd, chaves: ["crpss", "sombra", "rodadas"] },
+    { id: "metodologia", nome: "Metodologia", montar: abaMetodologiaHyd, chaves: ["metodologia", "modelo", "exemplo", "glossario"] }, { id: "fundamentos", nome: "Fundamentos", montar: abaFundamentosHyd, chaves: ["fundamentos", "normal", "bacias", "memoria"] }],
   widgets, alertas,
   comandos: () => SUBS.map(([k, nome]) => ({ titulo: `Hidrologia · ENA ${NOME[k]}`, sub: "observada e modelo-v1, M+0 a M+12", chaves: ["ena", k, nome, NOME[k]], acao: () => { Q.selecionar("hyd:ena", { sub: k }, "azul"); Q.ir("#hyd/ena"); } })),
 });

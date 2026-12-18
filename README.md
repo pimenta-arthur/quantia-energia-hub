@@ -16,6 +16,7 @@ sozinho em qualquer máquina.
 | `funcoes/` | uma função por arquivo: `band` Bandeiras, `risk` PLD diário, `nen` Pricing, `hyd` Hidrologia, `mkt` Mercado e `res` Research (estes dois com dados fictícios) |
 | `app/` | contas do app, sem alteração |
 | `dados/` | dados do app (`data/serving`) |
+| `metodologia/` | o texto das metodologias do app (abas Metodologia e Fundamentos) |
 | `docs/MAPA.md` | o que o app tem e onde fica no hub; o que falta construir |
 | `docs/PADROES.md` | cada padrão da interface e de onde veio |
 | `ferramentas/verificar.mjs` | verificação no Chrome headless (rolagem, NaN, erros, capturas) |

@@ -83,10 +83,10 @@ Legenda da situação: **igual** · **parcial** (diz o que falta) · **não tem*
 | B20 | relato › Resultado | Chance das cores entre execuções; tabela execução × GH_band, GSF, PLD gatilho, X, cor, "Muda de cor se…" | **não tem** | **Relato › resposta** (cor e chance) + tabela; clique numa execução → **inspetor** |
 | B21 | relato › Posição no ábaco | Ábaco com as execuções numeradas | **não tem** | **Relato › porquê** (mesmo componente do B11) |
 | B22 | relato › Conferência das contas | Memória: horas por patamar e semana, GH_band e GSF, PLD gatilho, cor; "Baixar memória (CSV)" | **não tem** | **inspetor** da execução (Origem e cálculo = memória) + CSV do inspetor |
-| B23 | metodologia | A regra da bandeira; dados usados | **parcial** (regra resumida em "Origem e cálculo") | **Método › cap. 1–2** |
-| B24 | metodologia | Passo a passo: ENA de referência, escolha das séries, GSF e PLD de cada série, cor esperada | **parcial** (3 passos no inspetor do mês) | **Método › cap. 3** |
-| B25 | metodologia | Probabilidade de cada cor; cenários LI e LS | **não tem** (só uma nota) | **Método › cap. 4** |
-| B26 | metodologia | Como foi testado; decisões; cálculo pelo relato; limitações; glossário | **não tem** | **Método › cap. 5–9** |
+| B23 | metodologia | A regra da bandeira; dados usados | **feito** (18/12/26): Bandeiras › Metodologia (aba, texto do app com índice) | **Método › cap. 1–2** |
+| B24 | metodologia | Passo a passo: ENA de referência, escolha das séries, GSF e PLD de cada série, cor esperada | **feito** (18/12/26): Bandeiras › Metodologia (aba, texto do app com índice) | **Método › cap. 3** |
+| B25 | metodologia | Probabilidade de cada cor; cenários LI e LS | **feito** (18/12/26): Bandeiras › Metodologia (aba, texto do app com índice) | **Método › cap. 4** |
+| B26 | metodologia | Como foi testado; decisões; cálculo pelo relato; limitações; glossário | **feito** (18/12/26): Bandeiras › Metodologia (aba, texto do app com índice) | **Método › cap. 5–9** |
 
 **Fusões:** nenhuma com perda. B11 e B21 usam o mesmo componente de ábaco (o do Relato mostra as execuções, o da
 Projeção mostra os meses).
@@ -185,9 +185,9 @@ SE entra na própria Compra e venda. `#nen/descolamento` leva a `#nen/compra`.
 
 | # | Página › seção | O que mostra / permite | Situação no hub | Destino proposto |
 |---|---|---|---|---|
-| R1 | index › PLD médio do dia | DESSEM × DECOMP vigente (degraus) e piso; período: RV atual, mês, 3 meses, ano, todo; submercado | **parcial** (60 dias fixos, com faixa mín.–máx.) | **Hoje e mês › Nível** com seletor de período |
-| R2 | index › PLD horário alinhado | Hora a hora no mesmo eixo de dias (no ano: faixa e média) | **parcial** (faixa no gráfico diário; 24 h só no inspetor do dia) | **Hoje e mês › Nível**, 2º gráfico com mira compartilhada |
-| R3 | index › Desvio por bloco · histórico | Barras empilhadas vale/ponta/demais por mês (no ano, 12 meses, todo) | **parcial** (tabela de 12 meses; gráfico só no inspetor) | **Hoje e mês › Desvio por bloco** (gráfico + tabela atual) |
+| R1 | index › PLD médio do dia | DESSEM × DECOMP vigente (degraus) e piso; período: RV atual, mês, 3 meses, ano, todo; submercado | **feito** (18/12/26): Hoje e mês › seletor de período (revisão atual, mês, 3 meses, ano, todo) | **Hoje e mês › Nível** com seletor de período |
+| R2 | index › PLD horário alinhado | Hora a hora no mesmo eixo de dias (no ano: faixa e média) | **feito** (18/12/26): Hoje e mês › PLD horário alinhado aos dias (revisão e mês) | **Hoje e mês › Nível**, 2º gráfico com mira compartilhada |
+| R3 | index › Desvio por bloco · histórico | Barras empilhadas vale/ponta/demais por mês (no ano, 12 meses, todo) | **feito** (18/12/26): Hoje e mês › gráfico mensal de 24 meses (pilha vale/ponta/demais + desvio) sobre a tabela | **Hoje e mês › Desvio por bloco** (gráfico + tabela atual) |
 | R4 | index › Desvio por bloco · mês por dia | Seletor de mês; barras por dia | **igual** (inspetor `itemMes`; gráfico diário de 60 dias) | sem mudança |
 | R5 | index › Por tipo de dia | Contribuição tipo × faixa e horas abaixo/acima do DECOMP por dia; período | **feito** (18/12/26): Hoje e mês › Por tipo de dia (recolhida): contribuição por faixa e tipo + horas abaixo, no piso e acima; período | **Hoje e mês › Por tipo de dia** *recolhida* |
 | R6 | index › Perfil do mês, dia a dia | Uma linha por dia (24 h); variável: PLD, DECOMP, carga líquida, demanda…; clique destaca | **feito** (18/12/26): Perfis › Dia a dia: uma linha por dia (cor do tipo), média, destaque de um dia; 8 variáveis, SIN, mês | **Perfis › Dia a dia** |
@@ -212,10 +212,10 @@ SE entra na própria Compra e venda. `#nen/descolamento` leva a `#nen/compra`.
 | R25 | simulador › Como a faixa 10–90% é calculada | Erros do backtest usados na faixa | **feito** (17/12/26): Desempenho › recolhida com os erros do backtest e p10/p90 | **Desempenho** › *recolhida*; link no inspetor do simulador |
 | R26 | simulador › Resultado por antecedência | Erro, só DECOMP, viés, direção | **igual** (Desempenho; inspetor `itemDesemp`) | sem mudança |
 | R27 | simulador › Onde errou | Premissas na RV0 × realizado (3 minis + tabela; tipo de dia) | **feito** (17/12/26): Desempenho › Onde errou (3 gráficos + tabela, por tipo de dia) | **Desempenho › Onde errou** |
-| R28 | metodologia › pergunta, dados, definições | — | **parcial** ("Origem e cálculo") | **Método** › cap. 1–3 |
-| R29 | metodologia › passo a passo | n, f, ponta, dia típico e mês; exemplo nov/26 com DECOMP 150 | **parcial** (passos no inspetor do simulador) | **Método** › cap. 4–5 (exemplo refeito com a conta real) |
-| R30 | metodologia › sensibilidade, antecedência e faixa | — | **parcial** (notas) | **Método** › cap. 6 |
-| R31 | metodologia › teste, resultado, comparações, decisões, limitações, glossário | — | **não tem** | **Método** › cap. 7–12 |
+| R28 | metodologia › pergunta, dados, definições | — | **feito** (18/12/26): PLD diário › Metodologia (aba, texto do app com índice) | **Método** › cap. 1–3 |
+| R29 | metodologia › passo a passo | n, f, ponta, dia típico e mês; exemplo nov/26 com DECOMP 150 | **feito** (18/12/26): PLD diário › Metodologia (aba, texto do app com índice) (exemplo nov/26 do app) | **Método** › cap. 4–5 (exemplo refeito com a conta real) |
+| R30 | metodologia › sensibilidade, antecedência e faixa | — | **feito** (18/12/26): PLD diário › Metodologia (aba, texto do app com índice) | **Método** › cap. 6 |
+| R31 | metodologia › teste, resultado, comparações, decisões, limitações, glossário | — | **feito** (18/12/26): PLD diário › Metodologia (aba, texto do app com índice) | **Método** › cap. 7–12 |
 | R32 | metodologia-v1.html | Versão anterior da metodologia | **não tem** | **Método** › cap. "Versões" (diferenças; sem copiar a página inteira) |
 
 **Fusões:** nenhuma. R4 continua no inspetor (o mês por dia é detalhe de um mês).
@@ -258,18 +258,18 @@ SE entra na própria Compra e venda. `#nen/descolamento` leva a `#nen/compra`.
 | H16 | clima › Previsão oficial do ENSO | Probabilidades La Niña, neutro, El Niño por trimestre (CPC/NOAA) + tabela | **feito** (18/12/26): Clima › Previsão oficial do CPC (força em pilha + tabela) | **Clima** › seção |
 | H17 | clima › Os índices, um a um | Ficha por índice: o que é, literatura, papel no estudo, o que medimos, histórico, anos parecidos, tabela completa | **feito** (18/12/26): Clima › ficha de cada índice no inspetor (o que é, literatura, papel, o que medimos, anos parecidos, histórico) | **Clima** › lista agrupada (como na 13: Pacífico, Atlântico, Índico, Hemisfério Sul, Décadas); ficha no **inspetor** |
 | H18 | clima › Fontes | — | **não tem** | **Clima** › rodapé + "Origem e cálculo" |
-| H19 | fundamentos › cap. 1 | O normal mudou (ENA anual × normal de 30 anos) | **não tem** | **Método › Fundamentos** cap. 1 |
-| H20 | fundamentos › cap. 2 | El Niño forte separa o Sul do Norte (úmido por fase) | **não tem** | **Método › Fundamentos** cap. 2 |
-| H21 | fundamentos › cap. 3 | Sinal geográfico (bacias por fase) | **não tem** | **Método › Fundamentos** cap. 3 |
-| H22 | fundamentos › cap. 4 | O SE tem duas metades | **não tem** | **Método › Fundamentos** cap. 4 |
+| H19 | fundamentos › cap. 1 | O normal mudou (ENA anual × normal de 30 anos) | **feito** (18/12/26): Hidrologia › Fundamentos (aba, texto do app; gráficos e tabelas refeitos com fundamentos.json) | **Método › Fundamentos** cap. 1 |
+| H20 | fundamentos › cap. 2 | El Niño forte separa o Sul do Norte (úmido por fase) | **feito** (18/12/26): Hidrologia › Fundamentos (aba, texto do app; gráficos e tabelas refeitos com fundamentos.json) | **Método › Fundamentos** cap. 2 |
+| H21 | fundamentos › cap. 3 | Sinal geográfico (bacias por fase) | **feito** (18/12/26): Hidrologia › Fundamentos (aba, texto do app; gráficos e tabelas refeitos com fundamentos.json) | **Método › Fundamentos** cap. 3 |
+| H22 | fundamentos › cap. 4 | O SE tem duas metades | **feito** (18/12/26): Hidrologia › Fundamentos (aba, texto do app; gráficos e tabelas refeitos com fundamentos.json) | **Método › Fundamentos** cap. 4 |
 | H23 | fundamentos › cap. 5 | 2026 ao lado dos El Niños fortes | **feito** (18/12/26): fundido no H7 (opção El Niños fortes) | fusão com H7 (mesmo gráfico na opção "El Niños fortes") + cap. 5 com link |
-| H24 | fundamentos › cap. 6 | Quando o sinal aparece: correlação jul–set × mês-alvo; ONI no pico | **não tem** | **Método › Fundamentos** cap. 6 |
-| H25 | fundamentos › cap. 7 | Memória dos rios | **não tem** | **Método › Fundamentos** cap. 7 |
-| H26 | fundamentos › cap. 8 | Outras variáveis (pesos) | **não tem** | **Método › Fundamentos** cap. 8 |
-| H27 | fundamentos › cap. 9 | Do diagnóstico ao modelo | **não tem** | **Método › Fundamentos** fecho |
-| H28 | metodologia › Em uma tela, passo a passo, dados | — | **parcial** ("Origem e cálculo") | **Método › Metodologia** cap. 1–2 |
-| H29 | metodologia › capítulos do modelo | Normal de 30 anos, modelo-v1, dois blocos, similares e recomposição, camada El Niño, mês em curso, rodadas e sombra, exemplo numérico | **não tem** | **Método › Metodologia** cap. 3–10 |
-| H30 | metodologia › desempenho, testes, limitações, versões, glossário | (`metodologia.json`) | **não tem** | **Método › Metodologia** cap. finais |
+| H24 | fundamentos › cap. 6 | Quando o sinal aparece: correlação jul–set × mês-alvo; ONI no pico | **feito** (18/12/26): Hidrologia › Fundamentos (aba, texto do app; gráficos e tabelas refeitos com fundamentos.json) | **Método › Fundamentos** cap. 6 |
+| H25 | fundamentos › cap. 7 | Memória dos rios | **feito** (18/12/26): Hidrologia › Fundamentos (aba, texto do app; gráficos e tabelas refeitos com fundamentos.json) | **Método › Fundamentos** cap. 7 |
+| H26 | fundamentos › cap. 8 | Outras variáveis (pesos) | **feito** (18/12/26): Hidrologia › Fundamentos (aba, texto do app; gráficos e tabelas refeitos com fundamentos.json) | **Método › Fundamentos** cap. 8 |
+| H27 | fundamentos › cap. 9 | Do diagnóstico ao modelo | **feito** (18/12/26): Hidrologia › Fundamentos (aba, texto do app; gráficos e tabelas refeitos com fundamentos.json) | **Método › Fundamentos** fecho |
+| H28 | metodologia › Em uma tela, passo a passo, dados | — | **feito** (18/12/26): Hidrologia › Metodologia (aba, texto do app; exemplo, desempenho e rodadas de metodologia.json) | **Método › Metodologia** cap. 1–2 |
+| H29 | metodologia › capítulos do modelo | Normal de 30 anos, modelo-v1, dois blocos, similares e recomposição, camada El Niño, mês em curso, rodadas e sombra, exemplo numérico | **feito** (18/12/26): Hidrologia › Metodologia (aba, texto do app; exemplo, desempenho e rodadas de metodologia.json) | **Método › Metodologia** cap. 3–10 |
+| H30 | metodologia › desempenho, testes, limitações, versões, glossário | (`metodologia.json`) | **feito** (18/12/26): Hidrologia › Metodologia (aba, texto do app; exemplo, desempenho e rodadas de metodologia.json) | **Método › Metodologia** cap. finais |
 
 **Fusões:** H23 → H7 (mesmo gráfico, sem perda). Os capítulos de fundamentos vão para a camada Método porque a
 Hidrologia não tem uma aba de "física" própria e as 4 abas de trabalho já estão cheias.

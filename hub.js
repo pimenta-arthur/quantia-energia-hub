@@ -777,6 +777,45 @@ Q.grafico = function (el, o) {
   ro.observe(el);
   return c;
 };
+/* ---------- documento (aba Metodologia das funções): o texto copiado do app em metodologia/<função>.html (só o <main>,
+   por ferramentas/copiar_metodologia.py) vira capítulos com índice, no mesmo formato da Metodologia do Pricing.
+   Q.documento(el, { arquivo, partes?: [{ titulo, arquivo }], preencher?(raiz) }): cada <section> é um capítulo (o <h2> é o
+   título); a introdução (lead) do arquivo abre o documento; preencher() completa as tabelas e gráficos feitos por script. */
+const DOCS = {};
+const lerDoc = arq => DOCS[arq] || (DOCS[arq] = fetch(arq).then(r => { if (!r.ok) throw new Error(`Não encontrei ${arq} (HTTP ${r.status}).`); return r.text(); }));
+Q.documento = function (el, o) {
+  const partes = o.partes || [{ titulo: null, arquivo: o.arquivo }];
+  el.innerHTML = `<p class="fraco">Carregando a metodologia…</p>`;
+  Promise.all(partes.map(p => lerDoc(p.arquivo))).then(textos => {
+    if (!el.isConnected) return;
+    const caps = [];
+    const blocos = textos.map((t, ip) => {
+      const tpl = document.createElement("template"); tpl.innerHTML = t;
+      const lead = tpl.content.querySelector(".lead"), h1 = tpl.content.querySelector("h1");
+      // capítulos = seções com <h2> (a abertura sem título repete a introdução e fica de fora); o número do app sai do título
+      const secs = [...tpl.content.querySelectorAll("section")].filter(s => (!s.parentElement || !s.parentElement.closest("section")) && s.querySelector("h2"));
+      const itens = secs.map(s => { const h = s.querySelector("h2"); const tit = h.textContent.trim().replace(/^\d+\s*/, ""); h.remove();
+        s.querySelectorAll("table").forEach(tb => { tb.classList.add("tab"); if (!tb.closest(".rolagem")) { const w = document.createElement("div"); w.className = "tab-rola livre"; tb.replaceWith(w); w.append(tb); } });
+        s.querySelectorAll(".rolagem").forEach(r => r.classList.add("tab-rola", "livre"));
+        caps.push({ t: tit, p: ip }); return { tit, html: s.innerHTML }; });
+      return { titulo: partes[ip].titulo || (h1 ? h1.textContent.trim() : ""), lead: lead ? lead.innerHTML : "", itens };
+    });
+    let k = 0;
+    const ind = blocos.map((b, ip) => `${partes.length > 1 ? `<span class="parte">${esc(b.titulo)}</span>` : ""}${b.itens.map(it => { k++; return `<a href="#" data-cap="${k}"><span>${k}</span>${esc(it.tit)}</a>`; }).join("")}`).join("");
+    k = 0;
+    el.innerHTML = `<div class="doc doc-app"><nav class="doc-ind" aria-label="Capítulos">${ind}</nav><article class="doc-art">${blocos.map(b => `<h2 class="doc-parte">${esc(b.titulo)}${b.lead ? `<small>${b.lead}</small>` : ""}</h2>` +
+      b.itens.map(it => { k++; return `<section class="cartao cap" id="cap-${k}"><div class="cartao-cab"><h2><span class="sn">${k}</span>${esc(it.tit)}</h2></div>${it.html}</section>`; }).join("")).join("")}</article></div>`;
+    const links = [...el.querySelectorAll(".doc-ind a")], secs = [...el.querySelectorAll(".cap")];
+    const marcar = () => { let at = 0; secs.forEach((s, i) => { if (s.getBoundingClientRect().top < 140) at = i; }); links.forEach((a, i) => a.setAttribute("aria-current", String(i === at))); };
+    const onScroll = () => { if (!el.isConnected) { removeEventListener("scroll", onScroll); return; } marcar(); };
+    addEventListener("scroll", onScroll, { passive: true }); marcar();
+    links.forEach(a => a.addEventListener("click", e => { e.preventDefault(); el.querySelector("#cap-" + a.dataset.cap).scrollIntoView({ behavior: "smooth", block: "start" }); }));
+    // seletores do app dentro do texto (div.abas com botões data-v): só marcam o escolhido; preencher() liga o efeito
+    el.querySelectorAll(".abas").forEach(g => { g.classList.add("seg", "mini"); g.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; g.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); }); });
+    if (o.preencher) try { o.preencher(el); } catch (e) { console.error(e); }
+  }).catch(e => { el.innerHTML = `<p class="aviso-faixa">Não foi possível carregar a metodologia: ${esc(e.message)}</p>`; });
+};
+
 /* =====================================================================================================================
    8. ROTAS, NAVEGAÇÃO E TELAS DE FUNÇÃO
    - barra lateral que recua (Linear 2026: navegação "alguns pontos mais apagada"); funções pelo nome, sem código à vista;

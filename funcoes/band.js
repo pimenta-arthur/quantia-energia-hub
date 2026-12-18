@@ -289,7 +289,8 @@ Q.registrar({
   pergunta: "Qual a bandeira tarifária dos próximos meses?",
   carregar: () => Q.script("forecast_bandeiras/produto_dados.js").then(() => { D = window.DADOS; if (!D || !D.projecoes) throw new Error("produto_dados.js não definiu window.DADOS."); P = D.projecoes; }),
   frescor: () => `<span class="fr-lbl">Rodada</span>${frHtml()}`,
-  abas: [{ id: "projecao", nome: "Projeção", montar: abaProjecao, chaves: ["chance", "cor", "abaco"] }, { id: "cenarios", nome: "Cenários", montar: abaCenarios, chaves: ["seco", "umido", "series", "newave", "composicao"] }, { id: "historico", nome: "Histórico e desempenho", montar: abaHistorico, chaves: ["acerto", "desempenho"] }],
+  abas: [{ id: "projecao", nome: "Projeção", montar: abaProjecao, chaves: ["chance", "cor", "abaco"] }, { id: "cenarios", nome: "Cenários", montar: abaCenarios, chaves: ["seco", "umido", "series", "newave", "composicao"] }, { id: "historico", nome: "Histórico e desempenho", montar: abaHistorico, chaves: ["acerto", "desempenho"] },
+    { id: "metodologia", nome: "Metodologia", montar: el => Q.documento(el, { arquivo: "metodologia/forecast_bandeiras.html" }), chaves: ["metodologia", "regra", "glossario"] }],
   widgets, alertas, comandos,
 });
 })();

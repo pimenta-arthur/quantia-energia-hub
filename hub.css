@@ -1288,3 +1288,23 @@ table.calor tr.dest td { outline: 1px solid var(--ink); }
 
 /* ---------------- Hidrologia · similares, clima ---------------- */
 .cor-sim { color: var(--s1); font-weight: 600; } .cor-enf { color: var(--ruim); font-weight: 600; } .cor-lnf { color: var(--s3); font-weight: 600; }
+
+/* ---------------- metodologias copiadas do app (Q.documento): classes do texto do app dentro dos capítulos ---------------- */
+.doc-app .cap p, .doc-app .cap li { font-size: 13.5px; color: var(--ink-2); max-width: 96ch; line-height: 1.55; }
+.doc-app .cap ul, .doc-app .cap ol { padding-left: 20px; margin: 6px 0; }
+.doc-app .cap h3 { font-size: 13.5px; color: var(--ink); margin: 14px 0 4px; }
+.doc-app .cap .eq { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px; background: var(--sunken); border-radius: 6px; padding: 8px 12px; margin: 8px 0; color: var(--ink); overflow-x: auto; }
+.doc-app .cap .nota, .doc-app .cap .leg { font-size: 12px; color: var(--ink-3); }
+.doc-app .cap .status { display: inline-block; font-size: 11px; border-radius: 4px; padding: 0 6px; background: var(--sunken); color: var(--ink-2); }
+.doc-app .cap .status.ok { background: color-mix(in oklch, var(--bom) 20%, transparent); color: var(--ink); }
+.doc-app .cap .status.teste { background: color-mix(in oklch, var(--atencao) 22%, transparent); color: var(--ink); }
+.doc-app .cap .passo-det { margin: 6px 0 10px; }
+.doc-app .cap dl, .doc-app .cap .glossario { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 13px; }
+.doc-app .cap dt { font-weight: 600; color: var(--ink); } .doc-app .cap dd { margin: 0; color: var(--ink-2); }
+.doc-app .cap .tab td.bom { color: var(--bom); font-weight: 600; } .doc-app .cap .tab td.ruim { color: var(--ruim); }
+.doc-app .cap .abas { margin: 4px 0 8px; }
+.doc-app .cap .meta-linha { margin: 4px 0 8px; }
+.doc-app .cap svg:not(.g-svg) { max-width: 100%; height: auto; }
+.fund-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 6px 16px; }
+.tab.pesos td { font-variant-numeric: tabular-nums; }
+.doc-app .cap .tab td, .doc-app .cap .tab th { white-space: normal; vertical-align: top; }
