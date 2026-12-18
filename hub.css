@@ -1249,3 +1249,39 @@ input[type="text"]::placeholder, .campo::placeholder, .campo.cel::placeholder { 
 .tab.ev td.vazio { background: none; }
 .ev-sobe { color: var(--ruim); font-size: 10px; } .ev-desce { color: var(--bom); font-size: 10px; }
 .bano i.proj { background: color-mix(in oklch, var(--bc) 30%, transparent); outline: 1.5px dashed var(--bc); outline-offset: -2px; }
+
+/* ---------------- PLD diário · Perfis e por tipo de dia ---------------- */
+.g-sombra-vale { fill: var(--vale); opacity: 0.08; } .g-sombra-ponta { fill: var(--ponta); opacity: 0.08; }
+.pf-ctl { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 2px 0 8px; }
+.seg.quebra { flex-wrap: wrap; }
+.pf-dias { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+.pf-dias button { min-width: 26px; border: 1px solid var(--line-soft); border-bottom: 2px solid var(--c); background: var(--surface); border-radius: 4px; padding: 1px 4px; font: inherit; font-size: 11px; color: var(--ink-2); cursor: pointer; font-variant-numeric: tabular-nums; }
+.pf-dias button[aria-pressed="true"] { background: var(--acc-soft); color: var(--ink); font-weight: 600; }
+.pf-anos { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--ink-2); margin-bottom: 4px; }
+.pf-anos i { display: inline-block; width: 14px; height: 3px; background: var(--c); border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+.pf-12 { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 12px; }
+.pf-12 h3, .pf-sem h3, .pf-h3 { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 4px 0 0; }
+.pf-12 .graf-leg, .pf-sem .graf-leg { display: none; }
+.pf-sem { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 12px; }
+table.calor { border-collapse: separate; border-spacing: 1px; font-size: 9.5px; font-variant-numeric: tabular-nums; width: 100%; table-layout: fixed; }
+table.calor th { font-weight: 500; color: var(--ink-3); padding: 1px 2px; text-align: center; white-space: nowrap; }
+table.calor thead th.vale { color: var(--s1); font-weight: 600; } table.calor thead th.ponta { color: var(--ruim); font-weight: 600; }
+table.calor tbody th { text-align: right; width: 44px; }
+table.calor thead th:first-child { width: 44px; } table.calor th.med, table.calor td.med { width: 40px; }
+table.calor td { background: color-mix(in oklch, var(--ruim) var(--t, 0%), var(--surface)); color: var(--ink); text-align: center; padding: 2px 0; border-radius: 2px; cursor: default; }
+table.calor td.esc { color: oklch(0.99 0 0); }
+table.calor td.med { border-left: 3px solid var(--bg); }
+table.calor tr.tot td, table.calor tr.tot th { border-top: 2px solid var(--line); font-weight: 600; }
+table.calor tr.dest td { outline: 1px solid var(--ink); }
+.td-tab tr.td-ini td { border-top: 1px solid var(--line); }
+.td-barra { position: relative; display: block; height: 16px; min-width: 120px; background: linear-gradient(to right, transparent calc(50% - 0.5px), var(--line) calc(50% - 0.5px), var(--line) calc(50% + 0.5px), transparent calc(50% + 0.5px)); }
+.td-barra i { position: absolute; top: 3px; height: 10px; left: var(--l); width: var(--w); background: var(--c); border-radius: 2px; }
+.td-cont { display: flex; align-items: center; gap: 8px; } .td-cont .td-barra { flex: 1; }
+.td-cont b { width: 40px; text-align: right; font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tab.pf-ind th { white-space: nowrap; line-height: 1.2; } .tab.pf-ind td, .tab.pf-ind th { padding-left: 6px; padding-right: 6px; }
+.td-horas { position: relative; display: block; height: 14px; min-width: 110px; background: var(--sunken); border-radius: 3px; }
+.td-horas i { position: absolute; left: 0; border-radius: 2px; }
+.td-horas i.ab { top: 1px; height: 6px; background: color-mix(in oklch, var(--c) 45%, transparent); }
+.td-horas i.pi { top: 1px; height: 6px; background: var(--c); }
+.td-horas i.ac { top: 8px; height: 5px; border: 1px solid var(--c); box-sizing: border-box; }
+.td-tab small { display: block; font-size: 10.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
