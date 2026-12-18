@@ -5,6 +5,18 @@ http://127.0.0.1:8000; páginas em `web/<função>/`, dados em `data/serving/<fu
 contas e dos dados. O terminal (variante 08 do laboratório `quantia-ui-lab`) entra só como referência de forma:
 compacidade, tudo numa tela, inspetor denso. O hub nasceu da hub do laboratório (marcação `v14-widget-completa`).
 
+## Situação em 18/12/26
+
+Bandeiras 26: 21 feitos, 5 a fazer · Pricing 41: 39 feitos, 2 fora por decisão · PLD diário 32: 31 feitos, 1 a fazer · Hidrologia 30: 30 feitos.
+
+- **A fazer:** o **Relato do DECOMP** das Bandeiras (B18 a B22). A conta já está em `app/forecast_bandeiras/relato_conta.js`, mas a
+  página lê os arquivos `relato.rv0` da CCEE e do ONS, e não há relato de exemplo no `data/serving` do app para testar
+  (os do app ficam em `data/raw/`, fora do que o hub pode ler). Falta decidir com o Arthur de onde vêm os relatos de teste.
+- **Fora por decisão:** o choque no SE (P9) e o swap (P24). **Não copiada:** a metodologia antiga do PLD diário (R32,
+  `metodologia-v1.html`): o MAPA pedia só as diferenças, e o app não as resume.
+- As metodologias passaram a ser **abas** (decisão do Pricing estendida às outras funções), com o texto do app copiado em
+  `metodologia/` e mostrado por `Q.documento` (índice + capítulos).
+
 ## Resumo
 
 - **Maiores lacunas.** (1) **Relato do DECOMP** das Bandeiras inteiro: é a única entrada de verdade da função (arquivos
@@ -196,7 +208,7 @@ SE entra na própria Compra e venda. `#nen/descolamento` leva a `#nen/compra`.
 | R9 | index › Indicadores por ano | Carga líquida no vale e na ponta, rampa, demanda sem MMGD, renováveis no vale, PLD, PLD ponta e vale; Ano \| Q1–Q4 | **feito** (18/12/26): Perfis › Indicadores por ano (ano ou trimestre; clique = detalhe) | **Perfis › Indicadores**; clique numa linha → **inspetor** |
 | R10 | index › Horas no piso | % das horas no piso (ou abaixo/acima do DECOMP) por hora e tipo de dia; por semana operativa do mês | **feito** (18/12/26): Perfis › Horas no piso, abaixo ou acima do DECOMP por hora e tipo; por semana operativa | **Perfis › Horas no piso** |
 | R11 | index › Mecanismos do vale · SE/CO | Folga hidráulica no vale (necessária × mínima) e acoplamento SE–Norte / Belo Monte | **feito** (18/12/26): Perfis › Mecanismos do vale (recolhida): folga hidráulica e acoplamento SE–N / Belo Monte | **Perfis › Mecanismos** *recolhida* |
-| R12 | index › aviso | "Análise estatística, não é PLD oficial"; fontes | **parcial** (frescor e "calculado do deck"; sem o aviso fixo) | rodapé fixo da função + "Origem e cálculo" |
+| R12 | index › aviso | "Análise estatística, não é PLD oficial"; fontes | **feito** (18/12/26): aviso fixo e fontes no fim de Hoje e mês, Simulador e Perfis | rodapé fixo da função + "Origem e cálculo" |
 | R13 | simulador › veredito | A frase do mês | **igual** (resposta principal do Simulador) | sem mudança |
 | R14 | simulador › entrada | Mês M+1…M+6, DECOMP + "vigente", janela 7/14/30/60 | **igual** (Simulador; também no widget) | sem mudança |
 | R15 | simulador › premissas | Tabela **editável** por tipo de dia: horas do vale no piso, outras horas (% do espaço), preço da ponta; "No mês", "Peso"; ↺ padrão | **feito** (17/12/26): Simulador: tabela única editável (premissa × tipo de dia, No mês e Peso), ↺ padrão, selo de editadas | **Simulador › Premissas**: células editáveis (Esc desfaz), selo "premissas editadas" |
@@ -257,7 +269,7 @@ SE entra na própria Compra e venda. `#nen/descolamento` leva a `#nen/compra`.
 | H15 | clima › Leitura de hoje | Resumo + tabela dos 14 índices (hoje, fase, 3 meses, percentil) | **feito** (18/12/26): Clima › resposta + tabela dos 14 índices (hoje, fase, 3 meses, percentil, papel) | **Clima › resposta** + tabela |
 | H16 | clima › Previsão oficial do ENSO | Probabilidades La Niña, neutro, El Niño por trimestre (CPC/NOAA) + tabela | **feito** (18/12/26): Clima › Previsão oficial do CPC (força em pilha + tabela) | **Clima** › seção |
 | H17 | clima › Os índices, um a um | Ficha por índice: o que é, literatura, papel no estudo, o que medimos, histórico, anos parecidos, tabela completa | **feito** (18/12/26): Clima › ficha de cada índice no inspetor (o que é, literatura, papel, o que medimos, anos parecidos, histórico) | **Clima** › lista agrupada (como na 13: Pacífico, Atlântico, Índico, Hemisfério Sul, Décadas); ficha no **inspetor** |
-| H18 | clima › Fontes | — | **não tem** | **Clima** › rodapé + "Origem e cálculo" |
+| H18 | clima › Fontes | — | **feito** (18/12/26): Clima › rodapé com as fontes; Origem e cálculo nas fichas | **Clima** › rodapé + "Origem e cálculo" |
 | H19 | fundamentos › cap. 1 | O normal mudou (ENA anual × normal de 30 anos) | **feito** (18/12/26): Hidrologia › Fundamentos (aba, texto do app; gráficos e tabelas refeitos com fundamentos.json) | **Método › Fundamentos** cap. 1 |
 | H20 | fundamentos › cap. 2 | El Niño forte separa o Sul do Norte (úmido por fase) | **feito** (18/12/26): Hidrologia › Fundamentos (aba, texto do app; gráficos e tabelas refeitos com fundamentos.json) | **Método › Fundamentos** cap. 2 |
 | H21 | fundamentos › cap. 3 | Sinal geográfico (bacias por fase) | **feito** (18/12/26): Hidrologia › Fundamentos (aba, texto do app; gráficos e tabelas refeitos com fundamentos.json) | **Método › Fundamentos** cap. 3 |

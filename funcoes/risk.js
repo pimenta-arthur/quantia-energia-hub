@@ -211,7 +211,8 @@ function abaHoje(el) {
         <div class="tab-rola"><table class="tab"><thead><tr><th>Mês</th><th class="num">DECOMP</th><th class="num">DESSEM</th><th class="num">Desvio</th><th class="num">Vale</th><th class="num">Ponta</th><th class="num">Demais</th></tr></thead>
         <tbody>${ms.slice(-12).reverse().map(r => `<tr ${Q.item(itemMes(sub, r))}>
           <td>${rot(r.mes)}${r.parcial ? ` <span class="fraco">parcial</span>` : ""}</td><td class="num">${n(r.decomp, 1)}</td><td class="num">${n(r.dessem, 1)}</td><td class="num forte">${seta(r.delta, 0.05)} ${sn(r.delta, 1)}</td><td class="num">${sn(r.vale, 1)}</td><td class="num">${sn(r.ponta, 1)}</td><td class="num">${sn(r.demais, 1)}</td></tr>`).join("")}</tbody></table></div></div>
-      ${recolhidoR("risk-td", `Por tipo de dia: contribuição e horas abaixo ou acima do DECOMP · ${SUBN[sub]}`, `<div id="risk-td">${htmlTipoDia(sub)}</div>`)}`;
+      ${recolhidoR("risk-td", `Por tipo de dia: contribuição e horas abaixo ou acima do DECOMP · ${SUBN[sub]}`, `<div id="risk-td">${htmlTipoDia(sub)}</div>`)}
+      <p class="cartao-nota">Análise estatística, não é PLD oficial. O PLD horário é publicado pela CCEE com os decks do DESSEM. Fontes: decks do DESSEM e do DECOMP da CCEE, PLD horário publicado pela CCEE e limites do PLD de cada ano; dados até ${dataBr(D.estado.ultimo_deck)}${D.estado.calculados ? ` (${ddmm(D.estado.calculados[0])} a ${ddmm(D.estado.calculados[1])} calculados do deck pela regra da CCEE)` : ""}.</p>`;
     ligarRec(el);
     const ligarTD = () => el.querySelectorAll("[data-td]").forEach(b => b.onclick = () => { UI_TD.per = b.dataset.td; el.querySelector("#risk-td").innerHTML = htmlTipoDia(sub); ligarTD(); });
     ligarTD();
