@@ -1285,3 +1285,6 @@ table.calor tr.dest td { outline: 1px solid var(--ink); }
 .td-horas i.pi { top: 1px; height: 6px; background: var(--c); }
 .td-horas i.ac { top: 8px; height: 5px; border: 1px solid var(--c); box-sizing: border-box; }
 .td-tab small { display: block; font-size: 10.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+/* ---------------- Hidrologia · similares, clima ---------------- */
+.cor-sim { color: var(--s1); font-weight: 600; } .cor-enf { color: var(--ruim); font-weight: 600; } .cor-lnf { color: var(--s3); font-weight: 600; }

@@ -240,29 +240,29 @@ SE entra na própria Compra e venda. `#nen/descolamento` leva a `#nen/compra`.
 
 | # | Página › seção | O que mostra / permite | Situação no hub | Destino proposto |
 |---|---|---|---|---|
-| H1 | index › ENA por subsistema | 4 gráficos: realizado, mês parcial, modelo-v1 com p10–p90, **recomposição dos similares tracejada**, 100% MLT; resumo de cada | **parcial** (sem a linha dos similares e sem o resumo) | **ENA** › mesmos 4 gráficos + série "similares" |
-| H2 | index › recorte do SE | Agregado \| SE-sul \| SE-resto | **parcial** (SE-sul e SE-resto só na tabela do inspetor) | **ENA** › seletor no gráfico do SE |
-| H3 | index › tabela mês a mês | Modelo-v1 e similares; recortes: visão geral, SE-sul, SE-resto, SE, S, NE, N | **parcial** (tabela por subsistema só com o modelo) | **ENA** › tabela com o recorte e a coluna dos similares |
+| H1 | index › ENA por subsistema | 4 gráficos: realizado, mês parcial, modelo-v1 com p10–p90, **recomposição dos similares tracejada**, 100% MLT; resumo de cada | **feito** (18/12/26): ENA: 4 gráficos com a recomposição dos similares tracejada | **ENA** › mesmos 4 gráficos + série "similares" |
+| H2 | index › recorte do SE | Agregado \| SE-sul \| SE-resto | **feito** (18/12/26): ENA: seletor Agregado | SE-sul | SE-resto no gráfico do SE | **ENA** › seletor no gráfico do SE |
+| H3 | index › tabela mês a mês | Modelo-v1 e similares; recortes: visão geral, SE-sul, SE-resto, SE, S, NE, N | **feito** (18/12/26): ENA › tabela com SE-sul e SE-resto e o seletor Modelo-v1 | Similares | **ENA** › tabela com o recorte e a coluna dos similares |
 | H4 | index › mês em curso | Atualização com o mês em curso (h = 0) | **igual** (resposta, gráficos, widget) | sem mudança |
-| H5 | index › Anos similares · os 5 anos | Ano, mês, distância do ENSO de hoje | **parcial** (só os anos de um mês no inspetor) | **Similares e El Niño** › resposta |
-| H6 | index › Onde a recomposição merece peso | CRPSS dos similares (El Niño forte × todos) | **não tem** | **Similares e El Niño** › tabela ao lado |
-| H7 | index › 2026 ao lado dos similares | Trajetória jul–jun; similares \| El Niños fortes; Dispersão; ENA armazenável; subsistema | **não tem** | **Similares e El Niño › Trajetória** (abrange também o H23) |
-| H8 | index › Os anos similares no histórico | Período úmido (nov–abr) por ano; destaque similares, El Niño forte, La Niña forte; SE por bloco | **não tem** | **Similares e El Niño › Período úmido**; clique num ano → **inspetor** |
-| H9 | index › Contribuição de cada bacia | GWmed acima ou abaixo da MLT; blocos \| bacias; subsistema | **não tem** | **ENA › porquê** (de onde vem a anomalia); bacia → **inspetor** |
-| H10 | index › Camada de El Niño forte | Tabela do viés histórico (direção, média, mín., máx., positivos, eventos) | **parcial** (só "ativa/inativa" na aba Clima) | **Similares e El Niño › Camada**; estado também no rodapé do widget |
-| H11 | index › Niño 3.4 relativo | Só 2026 \| com os anos similares | **parcial** (Clima: 36 meses, sem os similares) | **Clima** › seletor "com os anos similares" |
-| H12 | index › Modelos-sombra 2026/27 | T2 e T7 por subsistema e horizonte | **não tem** | **Desempenho e rodadas** › tabela; sombra no **inspetor** do mês |
-| H13 | index › Desempenho do modelo-v1 | CRPSS por antecedência e subsistema, IC | **não tem** | **Desempenho e rodadas** |
-| H14 | index › Rodadas | Registro das rodadas (id, emissão, tipo, versão, regime, Niño 3 m) | **não tem** | **Desempenho e rodadas**; última rodada no frescor |
-| H15 | clima › Leitura de hoje | Resumo + tabela dos 14 índices (hoje, fase, 3 meses, percentil) | **não tem** | **Clima › resposta** + tabela |
-| H16 | clima › Previsão oficial do ENSO | Probabilidades La Niña, neutro, El Niño por trimestre (CPC/NOAA) + tabela | **não tem** | **Clima** › seção |
-| H17 | clima › Os índices, um a um | Ficha por índice: o que é, literatura, papel no estudo, o que medimos, histórico, anos parecidos, tabela completa | **não tem** | **Clima** › lista agrupada (como na 13: Pacífico, Atlântico, Índico, Hemisfério Sul, Décadas); ficha no **inspetor** |
+| H5 | index › Anos similares · os 5 anos | Ano, mês, distância do ENSO de hoje | **feito** (18/12/26): Similares e El Niño › os 5 anos (Niño 3.4, variação, distância, úmido seguinte) | **Similares e El Niño** › resposta |
+| H6 | index › Onde a recomposição merece peso | CRPSS dos similares (El Niño forte × todos) | **feito** (18/12/26): Similares e El Niño › Onde a recomposição merece peso (CRPSS por recorte, IC) | **Similares e El Niño** › tabela ao lado |
+| H7 | index › 2026 ao lado dos similares | Trajetória jul–jun; similares \| El Niños fortes; Dispersão; ENA armazenável; subsistema | **feito** (18/12/26): Similares e El Niño › Trajetória jul–jun (similares | El Niños fortes; 6 recortes) | **Similares e El Niño › Trajetória** (abrange também o H23) |
+| H8 | index › Os anos similares no histórico | Período úmido (nov–abr) por ano; destaque similares, El Niño forte, La Niña forte; SE por bloco | **feito** (18/12/26): Similares e El Niño › Período úmido de todos os anos (cor por fase; clique = detalhe) | **Similares e El Niño › Período úmido**; clique num ano → **inspetor** |
+| H9 | index › Contribuição de cada bacia | GWmed acima ou abaixo da MLT; blocos \| bacias; subsistema | **feito** (18/12/26): ENA › De onde vem a anomalia: bacias em GWmed (pilha) + total | **ENA › porquê** (de onde vem a anomalia); bacia → **inspetor** |
+| H10 | index › Camada de El Niño forte | Tabela do viés histórico (direção, média, mín., máx., positivos, eventos) | **feito** (18/12/26): Similares e El Niño › Camada de El Niño forte (tabela do viés, estado) | **Similares e El Niño › Camada**; estado também no rodapé do widget |
+| H11 | index › Niño 3.4 relativo | Só 2026 \| com os anos similares | **feito** (18/12/26): Clima › Niño 3.4 com seletor "com os anos similares" | **Clima** › seletor "com os anos similares" |
+| H12 | index › Modelos-sombra 2026/27 | T2 e T7 por subsistema e horizonte | **feito** (18/12/26): Desempenho e rodadas › Modelos-sombra T2 e T7 × modelo-v1 por antecedência | **Desempenho e rodadas** › tabela; sombra no **inspetor** do mês |
+| H13 | index › Desempenho do modelo-v1 | CRPSS por antecedência e subsistema, IC | **feito** (18/12/26): Desempenho e rodadas › CRPSS do modelo-v1 por antecedência com IC | **Desempenho e rodadas** |
+| H14 | index › Rodadas | Registro das rodadas (id, emissão, tipo, versão, regime, Niño 3 m) | **feito** (18/12/26): Desempenho e rodadas › Rodadas | **Desempenho e rodadas**; última rodada no frescor |
+| H15 | clima › Leitura de hoje | Resumo + tabela dos 14 índices (hoje, fase, 3 meses, percentil) | **feito** (18/12/26): Clima › resposta + tabela dos 14 índices (hoje, fase, 3 meses, percentil, papel) | **Clima › resposta** + tabela |
+| H16 | clima › Previsão oficial do ENSO | Probabilidades La Niña, neutro, El Niño por trimestre (CPC/NOAA) + tabela | **feito** (18/12/26): Clima › Previsão oficial do CPC (força em pilha + tabela) | **Clima** › seção |
+| H17 | clima › Os índices, um a um | Ficha por índice: o que é, literatura, papel no estudo, o que medimos, histórico, anos parecidos, tabela completa | **feito** (18/12/26): Clima › ficha de cada índice no inspetor (o que é, literatura, papel, o que medimos, anos parecidos, histórico) | **Clima** › lista agrupada (como na 13: Pacífico, Atlântico, Índico, Hemisfério Sul, Décadas); ficha no **inspetor** |
 | H18 | clima › Fontes | — | **não tem** | **Clima** › rodapé + "Origem e cálculo" |
 | H19 | fundamentos › cap. 1 | O normal mudou (ENA anual × normal de 30 anos) | **não tem** | **Método › Fundamentos** cap. 1 |
 | H20 | fundamentos › cap. 2 | El Niño forte separa o Sul do Norte (úmido por fase) | **não tem** | **Método › Fundamentos** cap. 2 |
 | H21 | fundamentos › cap. 3 | Sinal geográfico (bacias por fase) | **não tem** | **Método › Fundamentos** cap. 3 |
 | H22 | fundamentos › cap. 4 | O SE tem duas metades | **não tem** | **Método › Fundamentos** cap. 4 |
-| H23 | fundamentos › cap. 5 | 2026 ao lado dos El Niños fortes | **não tem** | fusão com H7 (mesmo gráfico na opção "El Niños fortes") + cap. 5 com link |
+| H23 | fundamentos › cap. 5 | 2026 ao lado dos El Niños fortes | **feito** (18/12/26): fundido no H7 (opção El Niños fortes) | fusão com H7 (mesmo gráfico na opção "El Niños fortes") + cap. 5 com link |
 | H24 | fundamentos › cap. 6 | Quando o sinal aparece: correlação jul–set × mês-alvo; ONI no pico | **não tem** | **Método › Fundamentos** cap. 6 |
 | H25 | fundamentos › cap. 7 | Memória dos rios | **não tem** | **Método › Fundamentos** cap. 7 |
 | H26 | fundamentos › cap. 8 | Outras variáveis (pesos) | **não tem** | **Método › Fundamentos** cap. 8 |

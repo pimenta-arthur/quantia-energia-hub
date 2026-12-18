@@ -1,7 +1,8 @@
 /* funcoes/hyd.js · Hidrologia (Hydro Inflow Similarity) · variante 14
  * Dados reais de dados/hydro_inflow_similarity/produto.json: ENA observada em % da MLT, previsão
  * do modelo-v1 (persistência ajustada) com faixa p10–p90 até M+12 e, quando existe, a atualização com o mês em curso
- * (h = 0). Nenhuma conta no navegador, como no app. Abas: ENA · Clima. */
+ * (h = 0). Nenhuma conta no navegador, como no app. Abas: ENA (com similares, recorte do SE e bacias) · Similares e El Niño ·
+ * Clima (14 índices, CPC, fichas; clima.json carrega na aba) · Desempenho e rodadas. Referência: index.html e clima.html do app. */
 (function () {
 "use strict";
 const { n, sn, esc, rot, dataBr, dh, somaMes, hojeIso } = Q.u;
@@ -49,43 +50,204 @@ function itemSub(k) {
   return { ...base, id: `hyd:sub:${k}`,
     resumo: base.resumo + (b ? `<p>${rot(b.alvo)}: ${n(b.media, 0)}% (${n(b.p10, 0)}–${n(b.p90, 0)}).</p>` : "") };
 }
+const UI_HY = { rec: "SE", tval: "modelo", trSub: "SE", trVis: "sim", umSub: "SE", ninoSim: false, desSub: "SE" };
+const ABERTO_H = {};
+const segH = (chave, ops, atual, rotulo) => `<span class="seg mini" role="group" aria-label="${esc(rotulo)}">${ops.map(([v, t]) => `<button type="button" data-hy="${chave}" data-v="${esc(v)}" aria-pressed="${String(v) === String(atual)}">${t}</button>`).join("")}</span>`;
+const recH = (id, titulo, corpo, dica = "abrir") => `<details class="cartao rec" data-rech="${id}"${ABERTO_H[id] ? " open" : ""}><summary><span class="rec-tit">${titulo}</span><span class="rec-seta fraco">${dica}</span></summary><div class="rec-corpo">${corpo}</div></details>`;
+const ligarH = (el, f) => { el.querySelectorAll("[data-hy]").forEach(b => b.onclick = () => { const v = b.dataset.v; UI_HY[b.dataset.hy] = v === "true" ? true : v === "false" ? false : v; f(); });
+  el.querySelectorAll("details[data-rech]").forEach(d => d.addEventListener("toggle", () => { ABERTO_H[d.dataset.rech] = d.open; })); };
+const SUB6 = [["SE", "SE/CO"], ["SE-sul", "SE-sul"], ["SE-resto", "SE-resto"], ["S", "S"], ["NE", "NE"], ["N", "N"]];
+
 function graf(el, k, h, eixo) {
   const O = obs(k).slice(-12), L = prev(k), xs = [...new Set([...O.map(o => o.mes), ...L.map(p => p.alvo)])].sort();
   const vo = m => { const o = O.find(x => x.mes === m); return o ? o.v : null; }, vp = (m, c) => { const p = L.find(x => x.alvo === m); return p ? p[c] : null; };
   return Q.grafico(el, { xs, rotX: rot, h, eixo, titulo: `ENA ${NOME[k]}`, legTitulo: NOME[k],
     series: [{ nome: "p10–p90", cor: "var(--s1)", tipo: "faixa", lo: xs.map(m => vp(m, "p10")), hi: xs.map(m => vp(m, "p90")) },
       { nome: "Observada", cor: "var(--ink)", v: xs.map(vo), pontos: i => { const o = O.find(x => x.mes === xs[i]); return o && o.parcial; } },
-      { nome: "Modelo-v1", cor: "var(--s1)", v: xs.map(m => vp(m, "media")), tracejado: true }],
+      { nome: "Modelo-v1", cor: "var(--s1)", v: xs.map(m => vp(m, "media")), tracejado: true },
+      { nome: "Similares", cor: "var(--s3)", v: xs.map(m => { const s = simDe(k, m); return s ? s.media : null; }), tracejado: true, larg: 1.4 }],
     refs: [{ v: 100, nome: "100% MLT" }], casas: 0, fmtY: v => n(v, 0), clique: eixo ? m => { const it = itemMesHyd(k, m); if (it) { Q.item(it); Q.abrirPainel(it.id); } } : null });
 }
 function abaEna(el) {
   const wid = "hyd:ena", gp = "azul";
   const desenhar = () => {
     const sel = Q.selecao(wid, { sub: "SE" }, gp), sub = SUBS.some(s => s[0] === sel.sub) ? sel.sub : "SE";
-    const meses = prev(sub).map(p => p.alvo);
+    const meses = prev(sub).map(p => p.alvo), sim = UI_HY.tval === "sim";
+    const C = (P.contribuicao || {})[sub] || {}, bac = Object.keys(C), Om = P.observado.meses;
+    const CORB = ["var(--s1)", "var(--s3)", "var(--s4)", "var(--s2)", "var(--s5)", "var(--ink-4)"];
     el.innerHTML = `<div class="resposta">${SUBS.map(([k, nome]) => { const a = emCurso(k), b = prev(k)[1];
         return `<div class="resp-it${k === sub ? " principal" : ""}" ${Q.item(itemSub(k))}><span class="resp-rot">${NOME[k]} · ${rot(a.alvo)}${X.A && a.h === 0 ? ` (${X.A.dias} dias)` : ""}</span><span class="resp-val velho-v">${n(a.media, 0)}% <span class="stat-un">da MLT</span></span>
           <span class="resp-sub">${b ? `${rot(b.alvo)}: ${n(b.media, 0)}% (${n(b.p10, 0)}–${n(b.p90, 0)})` : ""}</span>${k === sub ? frHtml() : ""}</div>`; }).join("")}</div>
-      <div class="cartao"><div class="cartao-cab"><h2>${Q.botaoGrupo(wid, gp)}ENA por subsistema · observada e modelo-v1</h2><div class="ctl">${Q.seletor(wid, "sub", SUBS, sub, "Destaque")}<span class="fraco">% da MLT · mira compartilhada nos quatro</span></div></div>
+      <div class="cartao"><div class="cartao-cab"><h2>${Q.botaoGrupo(wid, gp)}ENA por subsistema · observada, modelo-v1 e similares</h2><div class="ctl">${Q.seletor(wid, "sub", SUBS, sub, "Destaque")}<span class="rot-seg">SE</span>${segH("rec", [["SE", "Agregado"], ["SE-sul", "SE-sul"], ["SE-resto", "SE-resto"]], UI_HY.rec, "Recorte do SE")}</div></div>
         <div class="grade-hyd">${SUBS.map(([k]) => `<div class="hyd-g${k === sub ? " em-destaque" : ""}" id="g-hyd-${k}"></div>`).join("")}</div>
-        <p class="cartao-nota">Ponto cheio no mês parcial. A previsão parte da atualização com o mês em curso${X.A ? ` (${X.A.dias} dias de ${rot(X.A.mes)})` : ""}.</p></div>
-      <div class="cartao"><div class="cartao-cab"><h2>Mês a mês · ${NOME[sub]}</h2><span class="fraco">% da MLT; clique para o detalhe</span></div>
+        <p class="cartao-nota">% da MLT. Ponto cheio no mês parcial; tracejado verde: a recomposição pelos ${P.similares.anos.length} anos similares (um cenário ao lado, não a previsão). A previsão parte da atualização com o mês em curso${X.A ? ` (${X.A.dias} dias de ${rot(X.A.mes)})` : ""}. Mira compartilhada nos quatro.</p></div>
+      <div class="cartao"><div class="cartao-cab"><h2>De onde vem a anomalia · bacias de ${NOME[sub]}</h2><span class="fraco">GWmed acima ou abaixo da MLT</span></div><div id="g-bac"></div>
+        <p class="cartao-nota">Contribuição de cada bacia para a diferença entre a ENA observada e a MLT do subsistema, nos últimos ${Om.length} meses (a linha é o total). ${bac.includes("demais") ? "\"Demais\" junta as bacias menores." : ""}</p></div>
+      <div class="cartao"><div class="cartao-cab"><h2>Mês a mês · % da MLT</h2><div class="ctl">${segH("tval", [["modelo", "Modelo-v1"], ["sim", "Similares"]], UI_HY.tval, "Valores")}<span class="fraco">clique para o detalhe</span></div></div>
         <div class="tab-rola livre"><table class="tab"><thead><tr><th>Subsistema</th>${meses.map(m => `<th class="num">${rot(m)}</th>`).join("")}</tr></thead>
-        <tbody>${SUBS.map(([k, nome]) => `<tr${k === sub ? ' class="lin-sel"' : ""}><th scope="row" ${Q.item(itemSub(k))}>${nome}</th>${meses.map(m => { const p = prev(k).find(x => x.alvo === m); return p ? `<td class="num" ${Q.item(itemMesHyd(k, m))}>${n(p.media, 0)}<small>${n(p.p10, 0)}–${n(p.p90, 0)}</small></td>` : `<td class="num">—</td>`; }).join("")}</tr>`).join("")}</tbody></table></div></div>`;
-    SUBS.forEach(([k]) => graf(el.querySelector(`#g-hyd-${k}`), k, k === sub ? 200 : 170, "hyd-meses"));
+        <tbody>${SUB6.map(([k, nome]) => `<tr${k === sub ? ' class="lin-sel"' : ""}><th scope="row">${k.startsWith("SE-") ? `<span class="fraco">↳</span> ` : ""}${nome}</th>${meses.map(m => { const p = prev(k).find(x => x.alvo === m), s = simDe(k, m);
+          if (sim) return s ? `<td class="num" ${p ? Q.item(itemMesHyd(k, m)) : ""}>${n(s.media, 0)}<small>${n(s.minimo, 0)}–${n(s.maximo, 0)}</small></td>` : `<td class="num">—</td>`;
+          return p ? `<td class="num" ${Q.item(itemMesHyd(k, m))}>${n(p.media, 0)}<small>${n(p.p10, 0)}–${n(p.p90, 0)}</small></td>` : `<td class="num">—</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
+        <p class="cartao-nota">${sim ? "Similares: média dos anos similares (embaixo, o menor e o maior)." : "Modelo-v1: média (embaixo, a faixa p10–p90)."} SE-sul e SE-resto são as duas metades do SE (Paranapanema, Tietê e Paraná × Grande, Paranaíba e demais).</p></div>`;
+    SUBS.forEach(([k]) => graf(el.querySelector(`#g-hyd-${k}`), k === "SE" ? UI_HY.rec : k, k === sub ? 200 : 170, "hyd-meses"));
+    if (bac.length) Q.grafico(el.querySelector("#g-bac"), { xs: Om, rotX: (m, i) => +m.slice(5, 7) === 1 || i === 0 ? rot(m) : +m.slice(5, 7) % 3 === 1 ? Q.u.MESC[+m.slice(5, 7) - 1] : "", rotDica: rot, h: 180, larguraRot: 30,
+      series: [...bac.map((b, i) => ({ nome: b === "demais" ? "Demais" : b[0] + b.slice(1).toLowerCase(), cor: CORB[i % CORB.length], tipo: "pilha", v: C[b], fmt: v => sn(v, 2) })),
+        { nome: "Total", cor: "var(--ink)", v: (P.observado.gw[sub] || []), pontos: true, fmt: v => sn(v, 2) }], casas: 2, fmtY: v => sn(v, 0) });
+    ligarH(el, desenhar);
   };
   desenhar();
   Q.ouvirVinculo(wid, el, desenhar, gp);
 }
-function abaClima(el) {
-  const E = P.enso, ms = E.meses.slice(-36), i0 = E.meses.length - ms.length;
-  el.innerHTML = `<div class="resposta">
-      <div class="resp-it principal" ${Q.item({ id: "hyd:nino", titulo: "Niño 3.4 relativo", valor: n(E.mensal[E.mensal.length - 1], 2), resumo: `<p>Último mês (${rot(E.meses[E.meses.length - 1])}): ${n(E.mensal[E.mensal.length - 1], 2)}; média de 3 meses da rodada: ${n(X.I.nino34_rel_3m, 2)} (${esc(X.I.regime_enso)}). A camada de El Niño forte ativa com a média de 3 meses ≥ 1,50.</p>`, dados: () => ({ colunas: ["Mês", "Mensal", "3 meses"], linhas: ms.map((m, i) => [rot(m), E.mensal[i0 + i], E.tres_meses ? E.tres_meses[i0 + i] : null]).reverse(), casas: 2 }), origem: origem() })}>
-        <span class="resp-rot">Niño 3.4 relativo · ${rot(E.meses[E.meses.length - 1])}</span><span class="resp-val velho-v">${n(E.mensal[E.mensal.length - 1], 2)}</span><span class="resp-sub">média de 3 meses ${n(X.I.nino34_rel_3m, 2)} · ${esc(X.I.regime_enso)}</span>${Q.frescor(somaMes(E.meses[E.meses.length - 1], 1) + "-05", 35, "Índice mensal").html}</div>
-      <div class="resp-it"><span class="resp-rot">Camada de El Niño forte</span><span class="resp-val">${P.rodada.vies_el_nino_forte.ativa ? "ativa" : "inativa"}</span><span class="resp-sub">liga com a média de 3 meses ≥ 1,50</span></div></div>
-    <div class="cartao"><div class="cartao-cab"><h2>Niño 3.4 relativo · últimos 36 meses</h2><span class="fraco">limiares ±1,5 (forte)</span></div><div id="g-nino"></div></div>`;
-  Q.grafico(el.querySelector("#g-nino"), { xs: ms, rotX: rot, h: 220, series: [{ nome: "Mensal", cor: "var(--s1)", v: ms.map((_, i) => E.mensal[i0 + i]) }, ...(E.tres_meses ? [{ nome: "3 meses", cor: "var(--ink)", v: ms.map((_, i) => E.tres_meses[i0 + i]) }] : [])], refs: [{ v: 1.5, nome: "+1,5" }, { v: -1.5, nome: "−1,5" }], casas: 2, fmtY: v => n(v, 1) });
+
+/* ---------------- Similares e El Niño (index do app): os 5 anos e onde merecem peso → trajetória ao lado de 2026
+ * (similares | El Niños fortes) → período úmido de todos os anos → camada de El Niño forte ---------------- */
+function itemAnoUmido(ano) {
+  const U = P.umido, i = U.anos.indexOf(ano); if (i < 0) return null;
+  const sim = P.similares.anos.some(a => a.ano === ano), fase = U.fase[i];
+  return { id: `hyd:umido:${ano}`, titulo: `Período úmido ${ano}–${String(ano + 1).slice(2)} (nov–abr)`, rota: "#hyd/similares", valor: `${n(U.SE[i], 0)}% <span class="stat-un">da MLT no SE</span>`,
+    chaves: [...SUB6.map(([k, nm]) => ({ r: nm, v: U[k] && U[k][i] != null ? `${n(U[k][i], 0)}%` : "—", forte: k === "SE" })), { r: "ENSO (Niño 3.4 relativo)", v: sn(U.enso[i], 2), d: fase === "outro" ? "sem fase forte" : fase }],
+    resumo: `<p>De novembro de ${ano} a abril de ${ano + 1}, a ENA ficou em ${n(U.SE[i], 0)}% da MLT no SE, ${n(U.S[i], 0)}% no Sul, ${n(U.NE[i], 0)}% no NE e ${n(U.N[i], 0)}% no Norte.${sim ? " É um dos anos similares a 2026." : ""}${fase !== "outro" ? ` Ano de ${fase}.` : ""}</p>`, origem: origem() };
 }
+function abaSimilares(el) {
+  const desenhar = () => {
+    const A = P.similares.anos, SD = P.similares_desempenho || [], V = P.rodada.vies_el_nino_forte, T = P.trajetorias, U = P.umido;
+    const recs = [...new Set(SD.map(r => r.recorte))], nomesSD = [...new Set(SD.map(r => r.nome))];
+    const anosTr = UI_HY.trVis === "sim" ? A.map(a => a.ano) : T.fortes, ini = 7;  // trajetória de jul do ano a jun de dois anos depois
+    const MS = Array.from({ length: 24 }, (_, i) => i), rotT = i => { const m = (ini - 1 + i) % 12; return m === 0 ? `jan/+${Math.floor((ini - 1 + i) / 12)}` : Q.u.MESC[m]; };
+    const k = UI_HY.trSub, atual = T.anos[String(T.ano_atual)] || {}, med = MS.map(i => { const vs = anosTr.map(a => (T.anos[String(a)] || {})[k]).filter(Boolean).map(v => v[i]).filter(v => v != null); return vs.length ? vs.reduce((x, y) => x + y, 0) / vs.length : null; });
+    const corA = ["var(--s3)", "var(--s4)", "var(--s2)", "var(--s5)", "var(--ink-4)", "var(--s1)"];
+    el.innerHTML = `<div class="grade2"><div class="cartao"><div class="cartao-cab"><h2>Os ${A.length} anos mais parecidos com hoje</h2><span class="fraco">pelo ENSO de ${rot(A[0].mes.replace(/^\d{4}/, String(T.ano_atual)))}</span></div>
+          <div class="tab-rola livre"><table class="tab"><thead><tr><th>Ano</th><th class="num">Niño 3.4</th><th class="num">Variação</th><th class="num">Distância</th><th class="num">Úmido seguinte · SE</th></tr></thead>
+          <tbody>${A.map(a => { const i = U.anos.indexOf(a.ano); return `<tr ${Q.item(itemAnoUmido(a.ano) || { id: "hyd:sa:" + a.ano, titulo: String(a.ano) })}><td>${a.ano}</td><td class="num">${sn(a.n, 2)}</td><td class="num">${sn(a.dn, 2)}</td><td class="num forte">${n(a.distancia, 2)}</td><td class="num">${i >= 0 ? n(U.SE[i], 0) + "%" : "—"}</td></tr>`; }).join("")}</tbody></table></div>
+          <p class="cartao-nota">Distância = quão perto o Niño 3.4 relativo de ${rot(A[0].mes).slice(0, 3)} e a sua variação em 3 meses estão dos de hoje (menor = mais parecido). Clique num ano para o período úmido dele.</p></div>
+        <div class="cartao"><div class="cartao-cab"><h2>Onde a recomposição merece peso</h2><span class="fraco">CRPSS contra o normal de 30 anos</span></div>
+          <div class="tab-rola livre"><table class="tab"><thead><tr><th>Subsistema</th>${recs.map(r => `<th class="num">${r === "todos" ? "Todos os anos" : esc(r)}</th>`).join("")}</tr></thead>
+          <tbody>${nomesSD.map(nm => `<tr><td>${nm === "SE" ? "SE/CO" : nm}</td>${recs.map(r => { const x = SD.find(z => z.nome === nm && z.recorte === r); return x ? `<td class="num${x.ic05 > 0 ? " forte" : ""}">${sn(x.crpss, 3)}<small>${sn(x.ic05, 2)} a ${sn(x.ic95, 2)}</small></td>` : `<td class="num">—</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
+          <p class="cartao-nota">CRPSS acima de zero = a recomposição pelos anos similares erra menos que o normal de 30 anos; em negrito, quando o intervalo de 90% (embaixo) fica todo acima de zero. É onde vale olhar o cenário dos similares.</p></div></div>
+      <div class="cartao"><div class="cartao-cab"><h2>${T.ano_atual} ao lado dos ${UI_HY.trVis === "sim" ? "anos similares" : "El Niños fortes"}</h2><div class="ctl">${segH("trVis", [["sim", "Similares"], ["fortes", "El Niños fortes"]], UI_HY.trVis, "Anos")}${segH("trSub", SUB6, k, "Subsistema")}</div></div>
+        <div id="g-traj"></div>
+        <p class="cartao-nota">% da MLT de julho do ano a junho de dois anos depois (jan/+1 e jan/+2 marcam a virada). Linha grossa: ${T.ano_atual} até ${rot(X.A ? X.A.mes : X.R.emissao)}; tracejado: a média dos anos escolhidos. ${UI_HY.trVis === "fortes" ? "El Niños fortes pelo Niño 3.4 relativo desde 1961." : "Anos similares pelo ENSO de hoje."}</p></div>
+      <div class="cartao"><div class="cartao-cab"><h2>Período úmido de cada ano · nov–abr</h2><div class="ctl">${segH("umSub", SUB6, UI_HY.umSub, "Subsistema")}</div></div>
+        <div id="g-umido"></div>
+        <p class="cartao-nota">ENA de novembro a abril seguinte, % da MLT, desde ${U.anos[0]}. Cor: <span class="cor-sim">anos similares</span>, <span class="cor-enf">El Niño forte</span>, <span class="cor-lnf">La Niña forte</span>; os demais em cinza. Clique num ano para o detalhe.</p></div>
+      <div class="cartao"><div class="cartao-cab"><h2>Camada de El Niño forte</h2><span class="tag${V.ativa ? " ed" : ""}">${V.ativa ? "ativa" : "inativa"}</span></div>
+        <div class="tab-rola livre"><table class="tab"><thead><tr><th>Subsistema</th><th>Direção</th><th class="num">Viés médio</th><th class="num">Mín.</th><th class="num">Máx.</th><th class="num">Eventos para o mesmo lado</th></tr></thead>
+        <tbody>${SUB6.map(([kk, nm]) => { const r = V.por_nome[kk]; return r ? `<tr><td>${nm}</td><td>${esc(r.direcao)}</td><td class="num forte">${sn(r.media, 1)}</td><td class="num">${sn(r.minimo, 1)}</td><td class="num">${sn(r.maximo, 1)}</td><td class="num">${r.direcao === "para baixo" ? r.eventos - r.positivos : r.positivos} de ${r.eventos}</td></tr>` : ""; }).join("")}</tbody></table></div>
+        <p class="cartao-nota">Quanto a ENA veio acima (ou abaixo) do que a persistência previa nos ${V.por_nome.SE ? V.por_nome.SE.eventos : ""} El Niños fortes desde 1961, em pontos de % da MLT. A camada liga com a média de 3 meses do Niño 3.4 relativo ≥ 1,50 (hoje ${n(X.I.nino34_rel_3m, 2)}) e só mostra a direção ao lado do número: a direção é confiável, o tamanho não.</p></div>`;
+    Q.grafico(el.querySelector("#g-traj"), { xs: MS, rotX: rotT, rotDica: i => rotT(i), h: 230, titulo: "Trajetórias", larguraRot: 26,
+      series: [...anosTr.map((a, j) => ({ nome: String(a), cor: corA[j % corA.length], v: ((T.anos[String(a)] || {})[k] || []).slice(0, 24), larg: 1.2 })),
+        { nome: "Média dos anos", cor: "var(--ink-2)", v: med, tracejado: true, larg: 1.6 }, { nome: String(T.ano_atual), cor: "var(--ink)", v: (atual[k] || []).slice(0, 24), larg: 2.6, pontos: true }],
+      refs: [{ v: 100, nome: "MLT" }], casas: 0, fmtY: v => n(v, 0) });
+    const simSet = new Set(A.map(a => a.ano)), us = UI_HY.umSub;
+    Q.grafico(el.querySelector("#g-umido"), { xs: U.anos, rotX: a => a % 10 === 0 ? String(a) : "", rotDica: a => `${a}–${String(a + 1).slice(2)}`, h: 190, larguraRot: 24,
+      series: [{ nome: "Úmido (% MLT)", cor: "var(--ink-4)", tipo: "barra", v: U[us] || [], corDe: (v, i) => simSet.has(U.anos[i]) ? "var(--s1)" : U.fase[i] === "El Niño forte" ? "var(--ruim)" : U.fase[i] === "La Niña forte" ? "var(--s3)" : "var(--ink-4)", fmt: v => n(v, 0) + "%" }],
+      refs: [{ v: 100, nome: "MLT" }], casas: 0, fmtY: v => n(v, 0), clique: a => { const it = itemAnoUmido(a); if (it) { Q.item(it); Q.abrirPainel(it.id); } } });
+    ligarH(el, desenhar);
+  };
+  desenhar();
+}
+
+/* ---------------- Clima (clima.html do app): leitura de hoje e os 14 índices → previsão oficial do ENSO (CPC) → Niño 3.4
+ * relativo com os anos similares → fichas por grupo (no inspetor). clima.json carrega só quando a aba abre. ---------------- */
+let CL = null, CL_CARGA = null;
+const carregarClima = () => CL_CARGA || (CL_CARGA = Q.json("hydro_inflow_similarity/clima.json").then(d => { CL = d; }));
+const faseEnso = v => v >= 1.5 ? "El Niño forte" : v >= 1.0 ? "El Niño moderado" : v >= 0.5 ? "El Niño fraco" : v > -0.5 ? "Neutro" : v > -1.0 ? "La Niña fraca" : "La Niña forte";
+const faixaF = (v, lim, alto, baixo, meio = "Perto do normal") => v >= lim ? alto : v <= -lim ? baixo : meio;
+const SELO = { cenario: "Entra no cenário", teste: "Em teste (modelo-sombra)", contexto: "Só contexto", referencia: "Referência oficial" };
+const GRUPOS_C = [["pacifico", "Pacífico", "El Niño e La Niña (ENSO): o principal sinal climático para a ENA, sobretudo no Sul, no SE-sul e no Norte."], ["atlantico", "Atlântico", "Temperatura do Atlântico tropical e subtropical: posiciona a ZCIT (Norte e Nordeste) e influencia a ZCAS (Sudeste)."],
+  ["indico", "Índico", "Dipolo do Índico (IOD): efeito remoto sobre a América do Sul, muitas vezes junto com o ENSO."], ["hemisferio", "Hemisfério Sul", "Oscilação Antártica (AAO): trajetória das frentes frias no Sul."], ["decadas", "Décadas", "PDO e AMO: oscilações lentas, de décadas, que podem reforçar ou atenuar o ENSO."]];
+// textos de cada índice: os mesmos do clima.html do app (o que é, literatura, papel no estudo)
+const INFO = [
+  { k: "nino34_rel", g: "pacifico", nome: "Niño 3.4 relativo", unid: "°C", fase: faseEnso, lims: [0.5, 1.5, -0.5, -1.0], oque: "Anomalia da temperatura da superfície do mar no Pacífico equatorial central (5°S–5°N, 170°W–120°W) menos a anomalia média de todos os trópicos. Descontar o aquecimento comum dos trópicos é a ideia do RONI, que o CPC passou a usar para a força dos eventos. Calculado na ERSST v6 desde 1850; reproduz o RONI oficial com correlação de 0,999.", lit: "El Niño traz chuva acima do normal no Sul do Brasil e em parte de MS, SP e sul de MG, e chuva abaixo no Norte e no Nordeste (CPTEC/INPE; ANA).", papel: "É o índice central do estudo: define os anos similares, a camada de El Niño forte e o regime do modelo-sombra. No número do modelo-v1 não entra (o número é a persistência)." },
+  { k: "roni", g: "pacifico", nome: "RONI (oficial)", unid: "°C", fase: faseEnso, lims: [0.5, 1.5, -0.5, -1.0], oque: "Índice oficial do CPC para a força do ENSO: a média de 3 meses do Niño 3.4 relativo (ERSST v6). O valor mostrado é o do trimestre centrado no mês indicado.", lit: "Mesma leitura do Niño 3.4 relativo (CPC/NOAA).", papel: "Referência oficial para conferir o cálculo e para a previsão do CPC, que é verificada pelo RONI." },
+  { k: "oni", g: "pacifico", nome: "ONI (oficial)", unid: "°C", fase: faseEnso, lims: [0.5, 1.5, -0.5, -1.0], oque: "Índice tradicional do CPC: média de 3 meses da anomalia do Niño 3.4, sem descontar os trópicos. Com o aquecimento dos oceanos, o ONI tende a mostrar eventos mais fortes que o RONI.", lit: "É o índice mais citado no noticiário e nos boletins (CPC/NOAA).", papel: "Referência. Pelo ONI, 2023 seria El Niño forte; pelo índice relativo, moderado. O estudo usa o relativo." },
+  { k: "nino12", g: "pacifico", nome: "Niño 1+2", unid: "°C", fase: v => faixaF(v, 0.5, v >= 2 ? "Pacífico leste muito quente" : "Pacífico leste quente", "Pacífico leste frio"), lims: [0.5, -0.5], oque: "Anomalia de temperatura do mar junto à costa do Peru e do Equador (10°S–0, 90°W–80°W). Mostra se o El Niño está concentrado no leste do Pacífico (\"El Niño costeiro\") ou no centro.", lit: "O El Niño do leste do Pacífico tem o padrão clássico mais marcado (chuva no sudeste da América do Sul); o do centro tem efeito mais fraco e às vezes oposto (Frontiers in Earth Science, 2024).", papel: "Só contexto: entrou nas correlações, mas não nos modelos." },
+  { k: "soi", g: "pacifico", nome: "SOI (Oscilação Sul)", unid: "padronizado", fase: v => v <= -1 ? "Atmosfera em modo El Niño" : v <= -0.5 ? "Tendendo a El Niño" : v >= 1 ? "Atmosfera em modo La Niña" : v >= 0.5 ? "Tendendo a La Niña" : "Neutro", lims: [0.5, -0.5], oque: "Diferença padronizada de pressão ao nível do mar entre Taiti e Darwin: a parte atmosférica do ENSO. Negativo = El Niño (alísios enfraquecidos).", lit: "Confirma se a atmosfera está acoplada ao aquecimento do oceano; um El Niño com SOI muito negativo costuma ter impactos mais consistentes (CPC/NOAA).", papel: "Só contexto: é redundante com o Niño 3.4 nos testes." },
+  { k: "tna", g: "atlantico", nome: "Atlântico Norte tropical (TNA)", unid: "°C", fase: v => faixaF(v, 0.25, "Mais quente que o normal", "Mais frio que o normal"), lims: [0.25, -0.25], oque: "Anomalia de temperatura do mar no Atlântico tropical norte (5,5°N–23,5°N, 57,5°W–15°W), calculada na ERSST v6.", lit: "Junto com o Atlântico Sul, define o gradiente que posiciona a ZCIT, a faixa de chuva tropical do Atlântico.", papel: "Só contexto: isolado, não teve relação significativa com a ENA. O que importa é o gradiente." },
+  { k: "tsa", g: "atlantico", nome: "Atlântico Sul tropical (TSA)", unid: "°C", fase: v => faixaF(v, 0.25, "Mais quente que o normal", "Mais frio que o normal"), lims: [0.25, -0.25], oque: "Anomalia de temperatura do mar no Atlântico tropical sul (20°S–0, 30°W–10°E), calculada na ERSST v6.", lit: "Atlântico Sul mais quente puxa a ZCIT para o sul e favorece chuva no norte do Nordeste em fev–mai.", papel: "Só contexto, pelo mesmo motivo do TNA." },
+  { k: "grad_atl", g: "atlantico", nome: "Gradiente do Atlântico (TNA − TSA)", unid: "°C", fase: v => v > 0.25 ? "Norte mais quente: ZCIT ao norte" : v < -0.25 ? "Sul mais quente: ZCIT ao sul" : "Sem gradiente marcado", lims: [0.25, -0.25], oque: "Diferença entre o Atlântico tropical norte e o sul (o \"dipolo do Atlântico\"). Positivo: norte mais quente.", lit: "Gradiente positivo afasta a ZCIT do Brasil e reduz a chuva no norte do Nordeste e na Amazônia oriental; negativo faz o contrário.", papel: "Em teste: é a segunda variável de maior peso no modelo do Norte (T7), no modelo-sombra. Positivo reduz a ENA do Norte." },
+  { k: "atl_sul_se", g: "atlantico", nome: "Atlântico Sul na costa do Sudeste", unid: "°C", fase: v => faixaF(v, 0.25, "Mais quente que o normal", "Mais frio que o normal"), lims: [0.25, -0.25], oque: "Anomalia de temperatura do mar entre 30°S–20°S e 50°W–40°W, em frente ao Sudeste. Definição própria do estudo, calculada na ERSST v6.", lit: "A temperatura do Atlântico Sul subtropical influencia a posição da ZCAS, a faixa de chuva de verão do Sudeste.", papel: "Só contexto: o teste multivariado deu peso perto de zero em todos os subsistemas." },
+  { k: "dmi", g: "indico", nome: "Dipolo do Índico (DMI/IOD)", unid: "°C", fase: v => v >= 0.4 ? "IOD positivo" : v <= -0.4 ? "IOD negativo" : "Neutro", lims: [0.4, -0.4], oque: "Diferença de temperatura do mar entre o oeste (50°E–70°E, 10°S–10°N) e o sudeste do Índico (90°E–110°E, 10°S–0). Positivo acima de 0,4.", lit: "IOD positivo foi associado a déficit de chuva na primavera em grande parte do Brasil; costuma ocorrer junto com o ENSO, o que dificulta separar os efeitos.", papel: "Só contexto: peso pequeno no teste multivariado." },
+  { k: "aao", g: "hemisferio", nome: "Oscilação Antártica (AAO/SAM)", unid: "padronizado", fase: v => v >= 1 ? "Positiva forte" : v >= 0.5 ? "Positiva" : v <= -1 ? "Negativa forte" : v <= -0.5 ? "Negativa" : "Neutra", lims: [0.5, -0.5], oque: "Padrão de pressão entre as latitudes médias e a Antártica (CPC, desde 1979). Muda a trajetória das frentes frias no Sul.", lit: "Fase negativa associada a chuva acima do normal no Sul do Brasil no verão e no outono.", papel: "Só contexto: sem relação significativa com a ENA nos testes; a série começa em 1979." },
+  { k: "pdo", g: "decadas", nome: "Oscilação Decenal do Pacífico (PDO)", unid: "padronizado", fase: v => v >= 0.5 ? "Positiva (fase quente)" : v <= -0.5 ? "Negativa (fase fria)" : "Neutra", lims: [0.5, -0.5], oque: "Padrão de temperatura do mar no Pacífico Norte que muda de fase a cada 20 a 30 anos (NCEI, ERSST v5).", lit: "Quando PDO e ENSO estão na mesma fase, as teleconexões do ENSO com a chuva na América do Sul ficam mais fortes; em fases opostas, mais fracas.", papel: "Só contexto. O filtro por PDO ainda não foi testado (fila de testes)." },
+  { k: "amo_rel", g: "decadas", nome: "Oscilação Multidecenal do Atlântico (AMO, relativa)", unid: "°C", fase: v => faixaF(v, 0.1, "Fase quente", "Fase fria"), lims: [0.1, -0.1], oque: "Temperatura do Atlântico Norte (0–60°N) menos a média global de 60°S a 60°N: remove o aquecimento global e deixa a oscilação de 60 a 80 anos.", lit: "AMO quente associada a menos chuva no norte do Nordeste em mar–mai; secas e cheias longas nos rios brasileiros acompanham a AMO e a PDO.", papel: "Só contexto: teve correlação negativa com o Nordeste e o Sudeste, mas pode ser coincidência com a queda de ENA desde os anos 1990. Não usada." },
+  { k: "amo_ncei", g: "decadas", nome: "AMO (NCEI, sem remover tendência)", unid: "°C", fase: v => faixaF(v, 0.2, "Atlântico Norte quente", "Atlântico Norte frio"), lims: [0.2, -0.2], oque: "Anomalia de temperatura do Atlântico Norte (0–60°N) publicada pela NCEI, sem descontar o aquecimento global; por isso fica em recordes nos anos recentes.", lit: "Mesma leitura da AMO relativa, misturada com a tendência de aquecimento.", papel: "Referência. Para comparar anos, o estudo usa a versão relativa." },
+];
+const SUBN4 = { SE: "Sudeste", S: "Sul", NE: "Nordeste", N: "Norte" };
+function itemIndice(x) {
+  const d = CL.indices[x.k], v = d.serie.valores, a0 = +d.serie.inicio.slice(0, 4), m0 = +d.serie.inicio.slice(5, 7) - 1, N = Math.min(120, v.length);
+  const xs = Array.from({ length: N }, (_, j) => { const mm = m0 + v.length - N + j; return `${a0 + Math.floor(mm / 12)}-${String(mm % 12 + 1).padStart(2, "0")}`; });
+  const med = d.medido && Object.keys(d.medido).length ? ["SE", "S", "NE", "N"].filter(k => d.medido[k]).map(k => { const r = d.medido[k]; return [SUBN4[k], { h: sn(r.r, 2) }, `${r.mes_indice} → ${r.mes_alvo}`, r.significativo ? `sim (${r.n_sig})` : "não"]; }) : [];
+  return { id: `hyd:ind:${x.k}`, titulo: x.nome, rota: "#hyd/clima", valor: `${sn(d.valor, 2)} <span class="stat-un">${esc(x.unid)} · ${esc(x.fase(d.valor))}</span>`,
+    chaves: [{ r: "Hoje", v: `${sn(d.valor, 2)}`, d: rot(d.ultimo_mes), forte: true }, { r: "Média de 3 meses", v: sn(d.tres_meses, 2) }, { r: "Variação em 3 meses", v: sn(d.variacao_3m, 2) }, { r: "Percentil desde 1950", v: n(d.percentil, 0) }, { r: "Papel no estudo", v: SELO[d.peso] || "—" }],
+    resumo: `<p><b>O que é.</b> ${esc(x.oque)}</p><p><b>O que a literatura associa ao Brasil.</b> ${esc(x.lit)}</p><p><b>Papel no estudo.</b> ${esc(x.papel)}</p>`,
+    grafico: el => Q.grafico(el, { xs, rotX: (m, j) => m.endsWith("-01") && +m.slice(0, 4) % 2 === 0 ? m.slice(0, 4) : "", rotDica: rot, h: 150, titulo: x.nome, larguraRot: 30,
+      series: [{ nome: `${x.nome} (últimos ${N} meses)`, cor: "var(--s1)", v: v.slice(-N), fmt: q => sn(q, 2) }], refs: x.lims.map(l => ({ v: l })), casas: 2, fmtY: q => n(q, 1) }),
+    secoes: () => [...(med.length ? [{ titulo: "O que medimos", tabela: { colunas: ["Subsistema", "Correlação mais forte", "Índice → ENA", "Significativa"], linhas: med, esq: [2, 3] }, nota: "Spearman entre o índice dos 3 meses até um mês e a ENA de 1 a 6 meses depois, com correção para os milhares de testes do estudo." }] : []),
+      ...(d.parecidos && d.parecidos.length ? [{ titulo: `Anos com valor parecido em ${Q.u.MESC[+d.ultimo_mes.slice(5, 7) - 1]} e o período úmido seguinte`, tabela: { colunas: ["Ano", "Valor", "SE", "Sul", "NE", "Norte"], casas: 0, casasCol: [null, 2],
+          linhas: d.parecidos.map(p => [String(p.ano), p.valor, ...["SE", "S", "NE", "N"].map(k => p.umido[k] != null ? { h: n(p.umido[k], 0) + "%" } : null)]) }, nota: `Média de 3 meses mais próxima da de hoje (${sn(d.tres_meses, 2)}); ENA de nov a abr seguinte, % da MLT. É leitura, não previsão.` }] : [])],
+    origem: `<h4>De onde vem</h4><p><code>clima.json</code> da Hidrologia do app (NOAA: CPC, PSL, NCEI; ERSST). Mensal desde ${rot(d.serie.inicio)}. O que a literatura associa a cada índice é resumido de estudos publicados e não foi verificado, exceto em "O que medimos".</p>` };
+}
+function abaClima(el) {
+  el.innerHTML = `<p class="fraco">Carregando os índices de clima…</p>`;
+  carregarClima().then(() => { if (el.isConnected) montarClima(el); }).catch(e => { el.innerHTML = `<p class="aviso-faixa">Não foi possível carregar o clima: ${esc(e.message)}</p>`; });
+}
+function montarClima(el) {
+  const desenhar = () => {
+    const I = CL.indices, n34 = I.nino34_rel, FZ = CL.cpc_forca, FS = CL.cpc_fases, E = P.enso, ES = P.enso_similares;
+    const sobe = n34.variacao_3m > 0.1 ? "subindo" : n34.variacao_3m < -0.1 ? "caindo" : "estável", prox = FZ.linhas[1] || FZ.linhas[0];
+    const CORF = ["var(--s3)", "var(--s3)", "var(--s3)", "var(--s4)", "var(--ink-4)", "var(--am)", "var(--ponta)", "var(--ruim)", "var(--v2)"];
+    const NOMEF = ["La Niña muito forte (≤ −2,0)", "La Niña muito forte", "La Niña forte (−1,5 a −1,0)", "La Niña fraca/moderada", "Neutro", "El Niño fraco (0,5 a 1,0)", "El Niño moderado (1,0 a 1,5)", "El Niño forte (1,5 a 2,0)", "El Niño muito forte (≥ 2,0)"];
+    const ms = E.meses.slice(-36), i0 = E.meses.length - ms.length;
+    el.innerHTML = `<div class="resposta">
+        <div class="resp-it principal" ${Q.item(itemIndice(INFO[0]))}><span class="resp-rot">ENSO hoje · Niño 3.4 relativo · ${rot(n34.ultimo_mes)}</span><span class="resp-val">${sn(n34.valor, 2)} <span class="stat-un">${faseEnso(n34.valor)}, ${sobe}</span></span>
+          <span class="resp-sub">maior que ${n(n34.percentil, 0)}% dos meses desde 1950 · média de 3 meses ${sn(n34.tres_meses, 2)}${prox ? ` · CPC: ${prox.valores[8]}% de passar de 2,0 em ${prox.trimestre}` : ""}</span></div>
+        <div class="resp-it"><span class="resp-rot">Camada de El Niño forte</span><span class="resp-val">${P.rodada.vies_el_nino_forte.ativa ? "ativa" : "inativa"}</span><span class="resp-sub">liga com a média de 3 meses ≥ 1,50 (rodada: ${n(X.I.nino34_rel_3m, 2)})</span></div></div>
+      <div class="cartao"><div class="cartao-cab"><h2>Leitura de hoje · os 14 índices</h2><span class="fraco">clique num índice para a ficha</span></div>
+        <div class="tab-rola livre"><table class="tab"><thead><tr><th>Índice · papel no estudo</th><th class="num">Hoje</th><th>Fase</th><th class="num">3 meses</th><th class="num">Pct.</th></tr></thead>
+        <tbody>${GRUPOS_C.map(([g, nome]) => `<tr class="sep"><td colspan="5">${nome}</td></tr>` + INFO.filter(x => x.g === g).map(x => { const d = I[x.k];
+          return `<tr ${Q.item(itemIndice(x))}><td>${esc(x.nome)}<small${d.peso === "cenario" ? ' class="cor-sim"' : ""}>${SELO[d.peso] || "—"}</small></td><td class="num forte">${sn(d.valor, 2)}</td><td>${esc(x.fase(d.valor))}</td><td class="num" data-dica="variação em 3 meses">${sn(d.variacao_3m, 2)}</td><td class="num" data-dica="percentil desde 1950">${n(d.percentil, 0)}</td></tr>`; }).join("")).join("")}</tbody></table></div>
+        <p class="cartao-nota">Valores até ${rot(n34.ultimo_mes)}. Grupos: ${GRUPOS_C.map(g => `<b>${g[1]}</b>: ${g[2]}`).join(" ")}</p></div>
+      <div class="grade2"><div class="cartao"><div class="cartao-cab"><h2>Previsão oficial do ENSO · CPC/NOAA</h2><span class="fraco">força do evento por trimestre</span></div><div id="g-cpc"></div>
+          <div class="tab-rola livre"><table class="tab"><thead><tr><th>Trimestre</th><th class="num">La Niña</th><th class="num">Neutro</th><th class="num">El Niño</th><th class="num">≥ 2,0</th></tr></thead>
+          <tbody>${FS.linhas.map((l, i) => `<tr><td>${l.trimestre}</td><td class="num">${l.valores[0]}%</td><td class="num">${l.valores[1]}%</td><td class="num forte">${l.valores[2]}%</td><td class="num">${FZ.linhas[i] ? FZ.linhas[i].valores[8] + "%" : "—"}</td></tr>`).join("")}</tbody></table></div>
+          <p class="cartao-nota">Emitida em ${esc(FS.emitida)} pelo CPC/NOAA; trimestres móveis (SON = set–out–nov). Atualizada na segunda quinta-feira de cada mês.</p></div>
+        <div class="cartao"><div class="cartao-cab"><h2>Niño 3.4 relativo</h2><div class="ctl">${segH("ninoSim", [["false", "Só " + X.R.emissao.slice(0, 4)], ["true", "Com os anos similares"]], String(UI_HY.ninoSim), "Comparação")}</div></div><div id="g-nino"></div>
+          <p class="cartao-nota">${UI_HY.ninoSim ? `Mesmos meses do calendário nos anos similares (${Object.keys(ES.anos).join(", ")}), alinhados a hoje.` : "Últimos 36 meses, mensal e média de 3 meses."} Limiares ±1,5 (forte).</p></div></div>`;
+    Q.grafico(el.querySelector("#g-cpc"), { xs: FZ.linhas.map(l => l.trimestre), rotX: String, h: 190, y0: 0, y1: 100, larguraRot: 28,
+      series: [8, 7, 6, 5, 4, 3, 2].map(j => ({ nome: NOMEF[j], cor: CORF[j], tipo: "pilha", v: FZ.linhas.map(l => l.valores[j] + (j === 2 ? l.valores[1] + l.valores[0] : 0)), fmt: v => n(v, 0) + "%" })), fmtY: v => n(v, 0) + "%" });
+    if (UI_HY.ninoSim) Q.grafico(el.querySelector("#g-nino"), { xs: ES.meses, rotX: (m, i) => i % 3 === 0 ? rot(m) : "", rotDica: rot, h: 220, larguraRot: 30,
+      series: [...Object.entries(ES.anos).map(([a, vs], j) => ({ nome: a, cor: ["var(--s3)", "var(--s4)", "var(--s2)", "var(--s5)", "var(--ink-4)"][j % 5], v: vs, larg: 1.2 })), { nome: X.R.emissao.slice(0, 4), cor: "var(--ink)", v: ES.meses.map(m => { const i = E.meses.indexOf(m); return i >= 0 ? E.mensal[i] : null; }), larg: 2.4, pontos: true }],
+      refs: [{ v: 1.5, nome: "+1,5" }, { v: -1.5, nome: "−1,5" }], casas: 2, fmtY: v => n(v, 1) });
+    else Q.grafico(el.querySelector("#g-nino"), { xs: ms, rotX: rot, h: 220, series: [{ nome: "Mensal", cor: "var(--s1)", v: ms.map((_, i) => E.mensal[i0 + i]) }, ...(E.tres_meses ? [{ nome: "3 meses", cor: "var(--ink)", v: ms.map((_, i) => E.tres_meses[i0 + i]) }] : [])], refs: [{ v: 1.5, nome: "+1,5" }, { v: -1.5, nome: "−1,5" }], casas: 2, fmtY: v => n(v, 1) });
+    ligarH(el, desenhar);
+  };
+  desenhar();
+}
+
+/* ---------------- Desempenho e rodadas (index do app): CRPSS do modelo-v1 por antecedência → modelos-sombra 2026/27 →
+ * registro das rodadas ---------------- */
+function abaDesempenhoHyd(el) {
+  const desenhar = () => {
+    const k = UI_HY.desSub, H = (P.habilidade || {})[k], SB = (P.rodada.sombra || []).filter(s => s.nome === k), mods = [...new Set(SB.map(s => s.modelo))], hs = [...new Set(SB.map(s => s.h))].sort((a, b) => a - b);
+    const v1 = h => X.R.previsoes.find(p => p.nome === k && p.h === h), RS = P.rodadas || [];
+    el.innerHTML = `<div class="cartao"><div class="cartao-cab"><h2>Desempenho do modelo-v1 · CRPSS por antecedência</h2><div class="ctl">${segH("desSub", SUBS, k, "Subsistema")}</div></div><div id="g-crpss"></div>
+        <p class="cartao-nota">CRPSS contra o normal de 30 anos: acima de zero, o modelo-v1 erra menos que usar a MLT recente; a faixa é o intervalo de 90%. Teste fora da amostra.</p></div>
+      <div class="cartao"><div class="cartao-cab"><h2>Modelos-sombra ${X.R.emissao.slice(0, 4)}/${String(+X.R.emissao.slice(0, 4) + 1).slice(2)} · ${NOME[k]}</h2><span class="fraco">% da MLT · rodam ao lado, não entram no número</span></div>
+        ${SB.length ? `<div class="tab-rola livre"><table class="tab"><thead><tr><th>Antecedência</th><th class="num">Modelo-v1</th>${mods.map(m => `<th class="num">${esc(m)}</th>`).join("")}</tr></thead>
+        <tbody>${hs.map(h => { const p = v1(h); return `<tr><td>M+${h}${p ? ` <span class="fraco">${rot(p.alvo)}</span>` : ""}</td><td class="num forte">${p ? `${n(p.media, 0)}<small>${n(p.p10, 0)}–${n(p.p90, 0)}</small>` : "—"}</td>${mods.map(m => { const s = SB.find(z => z.modelo === m && z.h === h); return `<td class="num">${s ? `${n(s.media, 0)}<small>${n(s.p10, 0)}–${n(s.p90, 0)}</small>` : "—"}</td>`; }).join("")}</tr>`; }).join("")}</tbody></table></div>
+        <p class="cartao-nota">T2 e T7 são candidatos em teste: entram variáveis de clima (o Niño 3.4 no T2; o gradiente do Atlântico e outras no T7). Ficam registrados para comparar com o que vier antes de qualquer troca de modelo.</p>` : `<p class="fraco">Sem modelo-sombra para este subsistema.</p>`}</div>
+      <div class="cartao"><div class="cartao-cab"><h2>Rodadas</h2><span class="fraco">${RS.length} ${RS.length === 1 ? "rodada" : "rodadas"} registradas</span></div>
+        <div class="tab-rola livre"><table class="tab"><thead><tr><th>Rodada</th><th>Emissão</th><th>Tipo</th><th>Versão</th><th>Regime</th><th class="num">Niño 3 meses</th><th>Registrada em</th></tr></thead>
+        <tbody>${RS.map(r => `<tr><td>${esc(r.id)}</td><td>${rot(r.emissao)}</td><td>${esc(r.tipo)}</td><td>${esc(r.versao)}</td><td>${esc(r.regime)}</td><td class="num">${n(r.nino3m, 2)}</td><td>${dh(r.registrada_em)}</td></tr>`).join("")}</tbody></table></div>
+        <p class="cartao-nota">Cada rodada fica registrada com os insumos (último mês de ENA e de temperatura do mar, hashes dos arquivos), para refazer o número depois.</p></div>`;
+    if (H) Q.grafico(el.querySelector("#g-crpss"), { xs: H.h, rotX: h => `M+${h}`, h: 190, larguraRot: 26,
+      series: [{ nome: "Intervalo de 90%", cor: "var(--s1)", tipo: "faixa", lo: H.ic05, hi: H.ic95 }, { nome: "CRPSS", cor: "var(--s1)", v: H.crpss, pontos: true, fmt: v => sn(v, 3) }], refs: [{ v: 0, nome: "igual ao normal" }], casas: 3, fmtY: v => n(v, 2) });
+    ligarH(el, desenhar);
+  };
+  desenhar();
+}
+
 /* ---------------- widget da Mesa: ENA % MLT por subsistema × mês (faixa de calor: abaixo × acima da MLT) ---------------- */
 function widgetHyd(corpo, ctx) {
   const sel = Q.selecao(ctx.wid, { sub: "SE" }, ctx.gp), sub = SUBS.some(s => s[0] === sel.sub) ? sel.sub : "SE", meses = prev("SE").map(p => p.alvo).slice(0, { P: 5, M: 7, G: 10, GG: 13 }[ctx.tam] || 5);
@@ -119,7 +281,8 @@ Q.registrar({
   pergunta: "Quanta água vai chegar nos próximos meses?",
   carregar: () => Q.json("hydro_inflow_similarity/produto.json").then(d => { P = d; X = { R: d.rodada, A: d.atualizacao, O: d.observado, I: d.rodada.insumos }; X.PREV = X.A ? X.A.previsoes : X.R.previsoes; }),
   frescor: () => `<span class="fr-lbl">ENA até</span>${frHtml()}`,
-  abas: [{ id: "ena", nome: "ENA", montar: abaEna, chaves: ["subsistema", "mlt"] }, { id: "clima", nome: "Clima", montar: abaClima, chaves: ["nino", "enso"] }],
+  abas: [{ id: "ena", nome: "ENA", montar: abaEna, chaves: ["subsistema", "mlt", "bacias"] }, { id: "similares", nome: "Similares e El Niño", montar: abaSimilares, chaves: ["anos", "trajetoria", "umido", "el nino forte"] },
+    { id: "clima", nome: "Clima", montar: abaClima, chaves: ["nino", "enso", "indices", "cpc"] }, { id: "desempenho", nome: "Desempenho e rodadas", montar: abaDesempenhoHyd, chaves: ["crpss", "sombra", "rodadas"] }],
   widgets, alertas,
   comandos: () => SUBS.map(([k, nome]) => ({ titulo: `Hidrologia · ENA ${NOME[k]}`, sub: "observada e modelo-v1, M+0 a M+12", chaves: ["ena", k, nome, NOME[k]], acao: () => { Q.selecionar("hyd:ena", { sub: k }, "azul"); Q.ir("#hyd/ena"); } })),
 });
