@@ -113,6 +113,14 @@ Q.ausente = motivo => `<span class="ausente" data-dica="${esc(motivo)}">—</spa
    ===================================================================================================================== */
 const ITENS = new Map();
 Q.item = def => { ITENS.set(def.id, def); return `data-item="${esc(def.id)}" tabindex="0"${def.dica ? ` data-dica="${esc(def.dica)}"` : ""}`; };
+/* botão "Premissas ⓘ" do cabeçalho da função: a dica resume os insumos; o clique abre a lista completa no inspetor.
+ * Q.premissas({ id, funcao, itens: [{ r, v, d? }], origem? }) → html */
+Q.premissas = o => {
+  const curto = o.itens.map(x => `${x.r} ${x.v}`).join(" · ");
+  return `<button type="button" class="prem-btn" ${Q.item({ id: `${o.id}:premissas`, titulo: `Premissas · ${o.funcao}`, dica: curto, valor: `${o.itens.length} <span class="stat-un">insumos desta rodada</span>`,
+    chaves: o.itens.map(x => ({ r: x.r, v: x.v, d: x.d })), resumo: `<p>Com o que os números de ${esc(o.funcao)} foram calculados:</p><ul class="prem-lista">${o.itens.map(x => `<li><b>${x.r}</b> ${x.v}${x.d ? ` <span class="fraco">— ${x.d}</span>` : ""}</li>`).join("")}</ul>`,
+    origem: o.origem || "" })}>Premissas <span aria-hidden="true">ⓘ</span></button>`;
+};
 Q.itemDe = id => ITENS.get(id);
 const valorDe = (d, k) => typeof d[k] === "function" ? d[k]() : d[k];
 

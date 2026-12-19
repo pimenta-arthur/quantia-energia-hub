@@ -992,8 +992,12 @@ Q.registrar({
   id: "risk", codigo: "risk", tecla: 2, nome: "PLD diário", icone: "risk", sinonimos: ["dessem", "pld", "decomp", "simulador"],
   pergunta: "Onde está o PLD do dia contra o DECOMP, e o que esperar do mês?",
   carregar: () => Promise.all(K.map(k => Q.json(`risk_lab_dessem/${k}.json`).then(v => { D[k] = v; }))).then(() => { if (!window.ContaSimulador) throw new Error("Falta a conta do app: simulador_conta.js."); }),
-  frescor: () => { const E = D.estado, det = `CCEE publicou até ${dataBr(E.ultimo_publicado)}${E.calculados ? ` · ${ddmm(E.calculados[0])} a ${ddmm(E.calculados[1])} calculado do deck` : ""} · modelo ${E.modelo} · vale ${E.vale ? `${E.vale[0]}h–${E.vale[1]}h` : "8h–15h"} · ponta ${E.ponta ? `${E.ponta[0]}h–${E.ponta[1]}h` : "18h–21h"}`;
-    return `<span class="fr-lbl" data-dica="${esc(det)}">Último deck</span>${frHtml()}<span class="fr-lbl">rodada</span>${Q.frescor(E.gerado_em, 7, "Rodada").html}`; },
+  frescor: () => { const E = D.estado, vale = E.vale ? `${E.vale[0]}h–${E.vale[1]}h` : "8h–15h", ponta = E.ponta ? `${E.ponta[0]}h–${E.ponta[1]}h` : "18h–21h";
+    return `<span class="fr-lbl">Último deck</span>${frHtml()}<span class="fr-lbl">rodada</span>${Q.frescor(E.gerado_em, 7, "Rodada").html}${Q.premissas({ id: "risk", funcao: "PLD diário", itens: [
+      { r: "CCEE publicou até", v: dataBr(E.ultimo_publicado), d: "último dia com PLD horário oficial" },
+      ...(E.calculados ? [{ r: "Calculado do deck", v: `${ddmm(E.calculados[0])} a ${ddmm(E.calculados[1])}`, d: "dias ainda sem publicação, a partir do deck do DESSEM" }] : []),
+      { r: "Modelo", v: esc(E.modelo), d: "versão do simulador" }, { r: "Vale", v: vale, d: "horas do vale" }, { r: "Ponta", v: ponta, d: "horas da ponta" }],
+      origem: "<p>Risk Lab DESSEM do app: <code>estado.json</code> e <code>referencia.json</code>.</p>" })}`; },
   abas: [{ id: "hoje", nome: "Hoje e mês", montar: abaHoje, chaves: ["nivel", "desvio"] }, { id: "simulador", nome: "Simulador", montar: abaSimulador, chaves: ["simular", "previsao"] }, { id: "perfis", nome: "Perfis", montar: abaPerfis, chaves: ["perfil", "calor", "sazonalidade", "indicadores", "piso", "mecanismos", "carga"] }, { id: "desempenho", nome: "Desempenho", montar: abaDesempenho, chaves: ["backtest", "erro"] },
     { id: "metodologia", nome: "Metodologia", montar: el => Q.documento(el, { arquivo: "metodologia/risk_lab_dessem.html" }), chaves: ["metodologia", "passo a passo", "glossario"] }],
   widgets, alertas, comandos,

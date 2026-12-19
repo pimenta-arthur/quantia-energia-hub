@@ -440,7 +440,9 @@ Q.registrar({
   id: "band", codigo: "band", tecla: 1, nome: "Bandeiras", icone: "band", sinonimos: ["bandeira", "tarifa", "gsf", "aneel"],
   pergunta: "Qual a bandeira tarifária dos próximos meses?",
   carregar: () => Q.script("forecast_bandeiras/produto_dados.js").then(() => { D = window.DADOS; if (!D || !D.projecoes) throw new Error("produto_dados.js não definiu window.DADOS."); P = D.projecoes; }),
-  frescor: () => `<span class="fr-lbl" data-dica="${esc(`Deck NEWAVE ${rot(D.deck)} (versão ${D.rodada.insumos.deck_versao}) · ECMWF emissão ${dataBr(D.rodada.insumos.ecmwf_emissao)} · modelo ${D.modelo.versao} · rodada de ${dh(D.rodada.publicada_em)}`)}">Rodada</span>${frHtml()}`,
+  frescor: () => `<span class="fr-lbl">Rodada</span>${frHtml()}${Q.premissas({ id: "band", funcao: "Bandeiras", itens: [
+    { r: "Deck NEWAVE", v: rot(D.deck), d: `versão ${D.rodada.insumos.deck_versao}` }, { r: "ECMWF emissão", v: dataBr(D.rodada.insumos.ecmwf_emissao), d: "previsão sazonal SEAS5" },
+    { r: "Modelo", v: esc(D.modelo.versao), d: `${D.modelo.k} séries do NEWAVE por mês` }, { r: "Rodada", v: dh(D.rodada.publicada_em), d: esc(D.rodada.motivo) }], origem: origem() })}`,
   abas: [{ id: "projecao", nome: "Projeção", montar: abaProjecao, chaves: ["chance", "cor", "abaco"] }, { id: "cenarios", nome: "Cenários", montar: abaCenarios, chaves: ["seco", "umido", "series", "newave", "composicao"] }, { id: "historico", nome: "Histórico e desempenho", montar: abaHistorico, chaves: ["acerto", "desempenho"] },
     { id: "metodologia", nome: "Metodologia", montar: el => Q.documento(el, { arquivo: "metodologia/forecast_bandeiras.html" }), chaves: ["metodologia", "regra", "glossario"] }],
   widgets, alertas, comandos,
