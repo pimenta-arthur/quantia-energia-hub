@@ -296,9 +296,13 @@ function abaHistorico(el) {
           <p class="cartao-nota">Quando o modelo diz X%, a cor acontece em quantos % dos casos? Na diagonal, perfeito. Tamanho do ponto: número de casos.</p></div></div>
       <p class="cartao-nota">Backtest com ${ds.n_decks} decks (${rot(ds.periodo[0])} a ${rot(ds.periodo[1])}) e ${ds.n_previsoes} previsões, feitas só com a informação disponível na data de cada deck.</p>`;
     el.querySelectorAll(".resposta.enxuta .resp-sub").forEach(x => { x.dataset.dica = x.textContent.trim(); });
-    Q.grafico(el.querySelector("#g-ac-l"), { xs: ac.modelo.map((_, i) => `M+${i + 1}`), rotX: String, h: 230, series: [
+    // acerto (linhas) com a altura que sobra no cartão, para acompanhar o da bandeira de cada mês ao lado
+    const acL = hh => Q.grafico(el.querySelector("#g-ac-l"), { xs: ac.modelo.map((_, i) => `M+${i + 1}`), rotX: String, rotSempre: true, h: hh, series: [
       { nome: "Teto (chuva real)", cor: "var(--ink-4)", v: ac.oraculo.map(v => v * 100), tracejado: true }, { nome: "Modelo", cor: "var(--s1)", v: ac.modelo.map(v => v * 100), pontos: true },
       { nome: "Repetir a bandeira", cor: "var(--s3)", v: ac.persistencia.map(v => v * 100) }, { nome: "Ano anterior", cor: "var(--s4)", v: ac.ano_anterior.map(v => v * 100) }], y0: 0, y1: 100, casas: 0, fmtY: v => n(v, 0) + "%" });
+    acL(230);
+    { const Rc = el.querySelector("#g-ac-l").closest(".cartao"), Lc = Rc.previousElementSibling;
+      if (Lc && Lc.offsetTop === Rc.offsetTop) { Rc.style.alignSelf = "start"; const folga = Lc.offsetHeight - Rc.offsetHeight; Rc.style.alignSelf = ""; if (folga > 8) acL(230 + folga - 4); } }
     desenharAdic(el.querySelector("#g-adic")); desenharAcerto(el.querySelector("#g-ac")); desenharCal(el.querySelector("#g-cal"));
     el.querySelectorAll("[data-hv]").forEach(b => b.onclick = () => { UI_HIS.v = b.dataset.hv; desenhar(); });
     el.querySelectorAll("[data-hn]").forEach(b => b.onclick = () => { UI_HIS.nr = b.dataset.hn; desenhar(); });
