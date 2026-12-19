@@ -286,9 +286,11 @@ function abaHistorico(el) {
           return `<i class="vazio"></i>`; }).join("")}</div>`).join("")}</div>
         <div class="legenda-b">${ORD.map(chip).join("")}${chip("Escassez hídrica")}<span class="bchip"><i style="background:transparent;outline:1.5px dashed var(--ink-3);outline-offset:-1px"></i>Projeção</span></div></div>
         <div class="cartao"><div class="cartao-cab"><h2>Acerto da cor por horizonte</h2><span class="fraco">${ds.n_previsoes} previsões</span></div><div id="g-ac-l"></div></div></div>
-      <div class="cartao"><div class="cartao-cab"><h2>Adicional tarifário na conta de energia · R$ por 100 kWh</h2><div class="ctl"><span class="seg mini" role="group" aria-label="Período">${[["rec", "Últimos 24 meses + projeção"], ["todo", "Desde 2015"]].map(([k, t]) => `<button type="button" data-had="${k}" aria-pressed="${k === UI_HIS.ad}">${t}</button>`).join("")}</span></div></div>
+      <div class="bdes"><div class="cartao"><div class="cartao-cab"><h2>Adicional tarifário na conta de energia · R$ por 100 kWh</h2><div class="ctl"><span class="seg mini" role="group" aria-label="Período">${[["rec", "Últimos 24 meses + projeção"], ["todo", "Desde 2015"]].map(([k, t]) => `<button type="button" data-had="${k}" aria-pressed="${k === UI_HIS.ad}">${t}</button>`).join("")}</span></div></div>
         <div id="g-adic"></div>
         <p class="cartao-nota">Barras: o adicional da bandeira oficial. Na projeção, a linha tracejada é o adicional esperado pela chance de cada cor e a faixa vai do adicional no cenário úmido ao do seco, com os valores vigentes: amarela R$ ${n(D.adicional_vigente.Amarela / 10, 3)}, vermelha 1 R$ ${n(D.adicional_vigente["Vermelha 1"] / 10, 3)}, vermelha 2 R$ ${n(D.adicional_vigente["Vermelha 2"] / 10, 3)}.</p></div>
+        <div class="cartao"><div class="cartao-cab"><h2>Calibração das probabilidades</h2><span class="fraco">prevista × observada</span></div><div id="g-cal-l"></div>
+          <p class="cartao-nota">Cada ponto junta as previsões com chance parecida para uma cor: no eixo, a chance média prevista; na altura, quantas vezes a cor veio. Na diagonal, a chance prevista acontece na mesma proporção. Tamanho do ponto e "n": quantos casos; ponto pequeno pesa pouco.</p></div></div>
       <div class="resposta quatro enxuta">${tilesD.map(([v, d, id, res]) => `<div class="resp-it" ${Q.item({ id, titulo: "Desempenho das Bandeiras", valor: v, resumo: `<p>${res}</p><p>Backtest com ${ds.n_decks} decks (${rot(ds.periodo[0])} a ${rot(ds.periodo[1])}) e ${ds.n_previsoes} previsões.</p>`, origem: origem() })}><span class="resp-val">${v}</span><span class="resp-sub">${d}</span></div>`).join("")}</div>
       <div class="bdes"><div class="cartao"><div class="cartao-cab"><h2>Taxa de acerto por horizonte de projeção</h2></div>
           <div class="legenda-b"><span class="leg-s"><i class="barra" style="--c:var(--s1)"></i>Modelo</span><span class="leg-s"><i class="barra" style="--c:var(--ink-3)"></i>Mesmo mês do ano anterior</span><span class="leg-s"><i class="barra" style="--c:var(--line)"></i>Repetir a bandeira atual</span><span class="leg-s"><i class="trac" style="--c:var(--ink)"></i>Teto (chuva real)</span></div><div id="g-ac"></div></div>
@@ -305,7 +307,20 @@ function abaHistorico(el) {
     acL(230);
     { const Rc = el.querySelector("#g-ac-l").closest(".cartao"), Lc = Rc.previousElementSibling;
       if (Lc && Lc.offsetTop === Rc.offsetTop) { Rc.style.alignSelf = "start"; const folga = Lc.offsetHeight - Rc.offsetHeight; Rc.style.alignSelf = ""; if (folga > 8) acL(230 + folga - 4); } }
-    desenharAdic(el.querySelector("#g-adic")); desenharAcerto(el.querySelector("#g-ac")); desenharCal(el.querySelector("#g-cal"));
+    desenharAdic(el.querySelector("#g-adic"));
+    // calibração (linha, como antes da auditoria): bolha do tamanho da amostra com o n escrito; dica com prevista, observada, casos e diferença
+    { const C = ds.confiabilidade || [], nmax = Math.max(...C.map(c => c.n)), xsC = C.map(c => c.prevista), cal = hh => Q.grafico(el.querySelector("#g-cal-l"), { xs: xsC, rotX: v => pct(v), rotSempre: () => true, h: hh, y0: 0, y1: 100,
+        rotDica: v => `Chance prevista ≈ ${pct(v)}`,
+        series: [{ nome: "Calibração perfeita", cor: "var(--ink-4)", v: C.map(c => c.prevista * 100), tracejado: true, fmt: v => `${n(v, 0)}%` },
+          { nome: "Aconteceu", cor: "var(--s1)", v: C.map(c => c.observada * 100), larg: 1.4, fmt: v => `${n(v, 0)}%` },
+          { nome: "Casos", cor: "var(--ink-3)", v: C.map(c => c.n), semLegenda: true, naDica: true, semEscala: true, opac: 0, fmt: v => `${n(v, 0)} ${v === 1 ? "caso" : "casos"}` },
+          { nome: "Diferença", cor: "var(--ink-3)", v: C.map(c => (c.observada - c.prevista) * 100), semLegenda: true, naDica: true, semEscala: true, opac: 0, fmt: v => `${sn(v, 0)} p.p.` }], casas: 0, fmtY: v => n(v, 0) + "%",
+        depois: ({ svg, S, x, y }) => C.forEach((c, k) => { const r = 4 + 10 * Math.sqrt(c.n / nmax);
+          S(svg, "circle", { cx: x(k), cy: y(c.observada * 100), r, fill: "var(--s1)", opacity: 0.35, stroke: "var(--s1)", "stroke-width": 1.2 });
+          S(svg, "text", { x: x(k) + r + 3, y: y(c.observada * 100) + 3.5, class: "g-val", style: "fill:var(--ink-2)" }, `n ${c.n}`); }) });
+      cal(220);
+      const Rc = el.querySelector("#g-cal-l").closest(".cartao"), Lc = Rc.previousElementSibling;
+      if (Lc && Lc.offsetTop === Rc.offsetTop) { Rc.style.alignSelf = "start"; const folga = Lc.offsetHeight - Rc.offsetHeight; Rc.style.alignSelf = ""; if (folga > 8) cal(220 + folga - 4); } } desenharAcerto(el.querySelector("#g-ac")); desenharCal(el.querySelector("#g-cal"));
     el.querySelectorAll("[data-hv]").forEach(b => b.onclick = () => { UI_HIS.v = b.dataset.hv; desenhar(); });
     el.querySelectorAll("[data-hn]").forEach(b => b.onclick = () => { UI_HIS.nr = b.dataset.hn; desenhar(); });
     el.querySelectorAll("[data-had]").forEach(b => b.onclick = () => { UI_HIS.ad = b.dataset.had; desenhar(); });
@@ -315,7 +330,7 @@ function abaHistorico(el) {
     const fut = P.filter(p => !H.some(h => h.mes === p.alvo)), todo = [...H.map(h => ({ mes: h.mes, v: h.adicional / 10, cor: h.cor })), ...fut.map(p => ({ mes: p.alvo, v: p.adicional / 10, cor: p.cor_esp, lo: D.adicional_vigente[p.cor_ls] / 10 || 0, hi: D.adicional_vigente[p.cor_li] / 10 || 0, proj: true }))];
     const nR = todo.filter(s => !s.proj).length, serie = UI_HIS.ad === "rec" ? todo.slice(Math.max(0, nR - 24)) : todo, xs = serie.map(s => s.mes), i0 = serie.findIndex(s => s.proj);
     const ult = i0 > 0 ? i0 - 1 : serie.length - 1;
-    Q.grafico(box, { xs, rotX: (m, i) => +m.slice(5, 7) === 1 || i === 0 ? rot(m) : UI_HIS.ad === "rec" && +m.slice(5, 7) % 3 === 1 ? Q.u.MESC[+m.slice(5, 7) - 1] : "", rotDica: rot, h: 190, larguraRot: 30,
+    Q.grafico(box, { xs, rotX: (m, i) => +m.slice(5, 7) === 1 || i === 0 ? rot(m) : UI_HIS.ad === "rec" && +m.slice(5, 7) % 3 === 1 ? Q.u.MESC[+m.slice(5, 7) - 1] : "", rotDica: rot, rotSempre: m => +m.slice(5, 7) === 1, h: 190, larguraRot: 30,
       series: [{ nome: "Oficial", cor: "var(--am)", tipo: "barra", v: serie.map(s => s.proj ? null : s.v), fmt: v => `R$ ${n(v, 3)}` },
         { nome: "Faixa úmido–seco", cor: "var(--am)", tipo: "faixa", lo: serie.map(s => s.proj ? s.lo : null), hi: serie.map(s => s.proj ? s.hi : null), opac: 0.18, fmt: v => `R$ ${n(v, 3)}` },
         { nome: "Esperado", cor: "var(--ink)", v: serie.map(s => s.proj ? s.v : null), pontos: true, tracejado: true, fmt: v => `R$ ${n(v, 3)}` }], casas: 3, fmtY: v => n(v, 1),
