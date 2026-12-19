@@ -357,6 +357,35 @@ function tabelaPremissas(c, R, mix) {
         <td colspan="4" class="fraco">ponta do dia útil <span class="info" data-dica="${esc(legSens)}">ⓘ</span> · ${FS != null ? `fixado · prêmio ${sn(FS - Dm, 0)}` : `p90 de ${rot(D.sensibilidade.mes)}`}</td></tr>
       <tr class="sim-sens-l"><th scope="row"><small>% dos dias úteis</small></th><td colspan="5"><span class="regua" role="group" aria-label="% dos dias úteis com a ponta nesse preço">${[0, 5, 25, 50, 75, 100].map(q => `<button type="button" data-pct="${q}" aria-pressed="${q === SIM.pct}"><b>${q}%</b>${n(mix(q / 100), 1)}</button>`).join("")}</span></td></tr></tbody></table></div>`;
 }
+// versão de antes da auditoria (escolhida pelo Arthur em 19/12/26): tabela de premissas e, abaixo, a sensibilidade
+function tabelaPremissasV1(c, R) {
+  const r = R._r, Dm = SIM.dec, pad = premPadrao(SIM.jan), J = D.premissas_janelas[SIM.jan];
+  const absTot = Math.abs(r.vpiso) + Math.abs(r.fora) + Math.abs(r.ponta) || 1;
+  const ef = (t, g) => r.porTipo[t] ? `efeito ${sn(r.porTipo[t].s * r.porTipo[t][g], 1)}` : "—";
+  const campo = (k, t, val, ph, edt, rotulo, dica) => `<input type="text" class="campo cel${edt ? " dig" : ""}" inputmode="decimal" data-pk="${k}" data-pt="${t}" value="${edt ? val : ""}" placeholder="${ph}" aria-label="${esc(rotulo)}"${dica ? ` title="${esc(dica)}"` : ""}>`;
+  const colMes = g => `<td class="num forte">${sn(r[g], 1)}</td><td class="num">${pct(Math.abs(r[g]) / absTot)}</td>`;
+  const parte = { "útil": c.parte_util, "sábado": c.parte_sabado, "domingo/feriado": c.parte_domingo };
+  const esp = Math.max(Dm - c.piso, 0), fora = SIM.prem["útil"].frac_fora, foraEd = Math.abs(fora - pad["útil"].frac_fora) > 1e-6;
+  const lPiso = TIPOS.map(t => { const edt = Math.abs(SIM.prem[t].horas_piso - pad[t].horas_piso) > 1e-6;
+    return `<td class="num">${campo("horas_piso", t, n(SIM.prem[t].horas_piso, 1), n(pad[t].horas_piso, 1), edt, `Vale no piso · ${t}`, `Horas do vale (8h–15h) no piso por dia: média dos ${n(J[t].dias, 0)} dias de ${t} da janela.`)}<small>${ef(t, "vpiso")}</small></td>`; }).join("");
+  const lFora = `<td class="num" colspan="3">${campo("frac_fora", "todos", sn(fora * 100, 1), sn(pad["útil"].frac_fora * 100, 1), foraEd, "Outras horas · todos os dias", "Desconto das horas fora do piso e da ponta sobre o DECOMP, em % do espaço DECOMP − piso, um número para os três tipos de dia. Padrão: média dos 12 meses encerrados (D087).")}<small>${esp > 0 ? `${sn(fora * esp, 1)} R$/h sobre o DECOMP · ${TIPOS.map(t => `${CURTO_T[t]} ${r.porTipo[t] ? sn(r.porTipo[t].s * r.porTipo[t].fora, 1) : "—"}`).join(" · ")}` : "DECOMP no piso: sem efeito"}</small></td>`;
+  const lPonta = TIPOS.map(t => { const F = SIM.fix[t].ponta, outro = Math.abs(SIM.prem[t].premio_ponta - pad[t].premio_ponta) > 0.05, edt = F != null || outro, pr = premioEf(t, "ponta", Dm);
+    return `<td class="num">${campo("ponta", t, n(precoEf(t, "ponta", Dm, c.piso), 0), n(precoEf(t, "ponta", Dm, c.piso), 0), edt, `Preço da ponta · ${t}`, `Na janela: média ${n(J[t].ponta_media, 0)} · menor dia ${n(J[t].ponta_min_dia, 0)} · maior dia ${n(J[t].ponta_max_dia, 0)} · hora mais cara ${n(J[t].ponta_max_hora, 0)}. Digite um preço para fixá-lo.`)}<small>${F != null ? `fixado · prêmio ${sn(pr, 0)}` : `${n(Dm, 0)} ${pr < 0 ? "−" : "+"} ${n(Math.abs(pr), 0)}${outro ? " (histórico)" : ""}`}</small></td>`; }).join("");
+  return `<div class="tab-rola livre"><table class="tab sim-prem"><colgroup><col class="c-rot"><col span="3"><col class="c-m"><col class="c-m"></colgroup>
+    <thead><tr><th>Premissa</th>${TIPOS.map(t => `<th class="num">${NOME_T[t]}<small data-dica="${pct(parte[t])} dos dias do mês; ${n(J[t].dias, 0)} dias deste tipo na janela">${pct(parte[t])} · ${n(J[t].dias, 0)} d</small></th>`).join("")}<th class="num">No mês</th><th class="num">Peso</th></tr></thead>
+    <tbody><tr><th scope="row">Vale no piso<small>h/dia, de 8</small></th>${lPiso}${colMes("vpiso")}</tr>
+      <tr><th scope="row">Outras horas<small>% do espaço · todos os dias</small></th>${lFora}${colMes("fora")}</tr>
+      <tr><th scope="row">Preço da ponta<small>R$/MWh, 18h–21h</small></th>${lPonta}${colMes("ponta")}</tr>
+      <tr class="sim-tot"><th scope="row">Desvio do mês</th>${TIPOS.map(t => { const d = r.porTipo[t]; return `<td class="num">${d ? sn(d.s * (d.vpiso + d.fora + d.ponta), 1) : "—"}</td>`; }).join("")}<td class="num forte">${sn(R.desvio, 1)}</td><td class="num">100%</td></tr></tbody></table></div>`;
+}
+// sensibilidade presa à tabela (D090, D093): preço da ponta útil no cenário e régua do % dos dias úteis
+function linhaSens(c, R, mix) {
+  const pu = precoEf("útil", "sens", SIM.dec, c.piso), F = SIM.fix["útil"].sens, dias_ = (D.ponta_dias || {})["útil"] || [], k = dias_.filter(v => v >= pu).length;
+  return `<div class="sim-sens"><span class="rot-seg">Estresse: ponta do dia útil a R$</span><input type="text" class="campo cel curto${F != null ? " dig" : ""}" inputmode="decimal" data-pk="sens" data-pt="útil" value="${F != null ? n(F, 0) : ""}" placeholder="${n(pu, 0)}" aria-label="Preço da ponta do dia útil no estresse (R$/MWh)">
+    <span class="fraco">${F != null ? "fixado" : `p90 de ${rot(D.sensibilidade.mes)}`}</span>
+    <span class="regua" role="group" aria-label="% dos dias úteis com a ponta nesse preço">${[0, 5, 25, 50, 75, 100].map(q => `<button type="button" data-pct="${q}" aria-pressed="${q === SIM.pct}"><b>${q}%</b>${n(mix(q / 100), 1)}</button>`).join("")}</span>
+    <span class="fraco sim-sens-n">12 meses: ponta útil ≥ R$ ${n(pu, 0)} em ${pct(dias_.length ? k / dias_.length : null)} dos dias (${k} de ${dias_.length})</span></div>`;
+}
 // resumo para a mesa (D091): número, direção na cor e os cinco itens com o método na dica (ⓘ); alertas no pé
 function resumoMesa(c, R, it, ed) {
   const h = c.h, ante = h === 1 ? "1 mês" : `${h} meses`, nomeDir = DIR[R.direcao], H = R.direcao_hist, f = R.faixa_10_90, E = R.erro_medio, ow = R.de_onde_vem, A = R.alertas;
@@ -433,8 +462,14 @@ function abaSimulador(el) {
   const janelas = Object.keys(D.premissas_janelas).filter(x => /^\d+$/.test(x)).sort((a, b) => a - b);
   const desenharTopo = foco => {
     const it = itemSim(SIM.mes, SIM.dec), { c, R, mix, ed, diasM } = simular(SIM.mes, SIM.dec), f = R.faixa_10_90, J = D.premissas_janelas[SIM.jan], ante = c.h === 1 ? "1 mês" : `${c.h} meses`, H = R.direcao_hist;
-    const dirTxt = DIR[R.direcao], sensTxt = SIM.pct > 0 ? ` Com a ponta do dia útil em R$ ${n(R.sensibilidade.preco_ponta_util, 0)} em ${n(SIM.pct, 0)}% dos dias úteis, ${n(R.sensibilidade.pld, 1)}.` : "";
-    const k = D.confianca.find(x => x.h === c.h && x.direcao_prevista === R.direcao);
+    const sensTxt = SIM.pct > 0 ? ` Com a ponta do dia útil em R$ ${n(R.sensibilidade.preco_ponta_util, 0)} em ${n(SIM.pct, 0)}% dos dias úteis, ${n(R.sensibilidade.pld, 1)}.` : "";
+    const ow = R.de_onde_vem;
+    const tot = Math.abs(ow.vpiso.valor) + Math.abs(ow.fora.valor) + Math.abs(ow.ponta.valor) || 1;
+    const barra = (nome, v, cor) => `<div class="sim-b"><span>${nome}</span><span class="sim-trilho"><i style="width:${(Math.abs(v) / tot * 100).toFixed(1)}%;background:${cor}"></i></span><b>${sn(v, 1)}</b></div>`;
+    const al = R.alertas, hp = al.historico_no_piso, pju = R.premio_ponta.janela["útil"], p12u = R.premio_ponta.media_12m["útil"], esp = SIM.dec - c.piso;
+    const alertas = [al.decomp_perto_do_piso ? `DECOMP ${esp < 5 ? "no piso" : "perto do piso"}: só há espaço para prêmio; o desconto das outras horas não atua.${hp ? ` Nos ${hp.meses} meses no piso desde 2021: média ${sn(hp.media, 1)}, máx. ${sn(hp.max, 1)} (${rot(hp.mes_max)}).` : ""}` : null,
+      al.ponta_afastada_da_media_12m ? `Prêmio da ponta útil (${sn(pju, 0)}) ${pju > p12u ? "bem acima" : "bem abaixo"} da média de 12 meses (${sn(p12u, 0)}): o resultado depende disso.` : null,
+      ed ? "Premissas editadas: o histórico de acerto e a faixa valem para as premissas padrão." : null].filter(Boolean);
     topo.innerHTML = `<div class="cartao sim-ent"><div class="sim-linha"><span class="rot-seg">Mês</span><span class="seg">${D.calendario.map(x => `<button type="button" data-mes="${x.mes}" aria-pressed="${x.mes === SIM.mes}" data-dica="${x.h} ${x.h === 1 ? "mês" : "meses"} de antecedência">${rot(x.mes)}</button>`).join("")}</span>
           <label class="rot-seg" for="sim-dec">DECOMP médio</label><input type="text" id="sim-dec" class="campo cel curto" inputmode="decimal" value="${n(SIM.dec, SIM.dec % 1 ? 2 : 0)}" aria-describedby="sim-dec-n">
           <button type="button" class="btn mini" id="sim-vig" data-dica="DECOMP vigente na semana do último dia">Vigente ${n(D.referencia[0].decomp_vigente, 2)}</button></div>
@@ -442,10 +477,21 @@ function abaSimulador(el) {
           <span class="fraco">${dataBr(J.inicio)} a ${dataBr(J.fim)} · piso ${n(c.piso, 2)}${c.piso_estimado ? " (estimado)" : ""} · ${c.rv0_publicada ? `RV0 publicada em ${ddmm(c.rv0)}` : `RV0 prevista ~${ddmm(c.rv0)}`}</span>
           ${ed ? `<span class="tag ed">premissas editadas</span>` : ""}<button type="button" class="btn mini" id="sim-padrao" ${ed || SIM.jan !== String(D.janela_padrao) || SIM.pct !== D.sensibilidade.pct ? "" : "disabled"} data-dica="Volta às premissas padrão: janela de ${D.janela_padrao} dias, sem edições, estresse em ${D.sensibilidade.pct}%">↺ Premissas padrão</button></div>
         <p class="fraco" id="sim-dec-n">Digite e tecle Enter (Esc desfaz). Em branco, cada premissa usa o padrão da janela (cinza); digitada, fica em negrito.</p></div>
-      <div class="cartao"><div class="cartao-cab"><h2>Premissas do mês e o peso de cada uma</h2><span class="fraco">R$/MWh na média do mês</span></div>
-        <div class="sim-grade"><div>${tabelaPremissas(c, R, mix)}</div><div class="sim-res">${resumoMesa(c, R, it, ed)}</div></div>
-        ${recolhidoR("sim-dias", "Ver os dias do mês", `<div id="sim-dias">${htmlDiasMes(c, R, diasM)}</div>`)}
-      </div>`;
+      <div class="resposta quatro">
+        <div class="resp-it" ${Q.item(it)}><span class="resp-rot">PLD médio previsto · ${rot(SIM.mes)} · SE/CO</span><span class="resp-val">R$ ${n(R.pld_previsto, 1)}</span>
+          <span class="resp-sub d-neutro">${seta(R.desvio, 5)} ${DIR[R.direcao]} de ${sn(R.desvio, 1)} sobre o DECOMP de ${n(SIM.dec, 0)}</span>${Q.frescor(D.estado.gerado_em, 7, "Premissas").html}</div>
+        <div class="resp-it" ${Q.item({ ...it, id: it.id + ":sens", titulo: `Estresse da ponta · ${rot(SIM.mes)}`, valor: `R$ ${n(R.sensibilidade.pld, 1)}` })}><span class="resp-rot">Com estresse na ponta</span><span class="resp-val">R$ ${n(R.sensibilidade.pld, 1)}</span><span class="resp-sub">${n(R.sensibilidade.pct_dias_uteis, 0)}% dos dias úteis com a ponta a R$ ${n(R.sensibilidade.preco_ponta_util, 0)}</span></div>
+        <div class="resp-it" ${Q.item({ ...it, id: it.id + ":faixa", titulo: `Faixa provável · ${rot(SIM.mes)}`, valor: `${n(f[0], 0)} a ${n(f[1], 0)}` })}><span class="resp-rot">Faixa 10–90%</span><span class="resp-val">${n(f[0], 0)}–${n(f[1], 0)}</span><span class="resp-sub">erro histórico com ${c.h} ${c.h === 1 ? "mês" : "meses"} de antecedência</span></div>
+        <div class="resp-it" ${Q.item({ ...it, id: it.id + ":dir", titulo: "Direção no histórico" })}><span class="resp-rot">Direção acertada desde mar/25</span><span class="resp-val">${R.direcao_hist.acertos_desde_mar25} de ${R.direcao_hist.previsoes_desde_mar25}</span><span class="resp-sub">${R.direcao_hist.pouco_historico ? "pouco histórico nesta direção" : `erro médio ${n(R.erro_medio.antecedencia, 1)}`}</span></div>
+      </div>
+      <div class="sim-grade"><div class="cartao"><div class="cartao-cab"><h2>Premissas do mês e o peso de cada uma</h2><span class="fraco">R$/MWh na média do mês</span></div>
+          ${tabelaPremissasV1(c, R)}${linhaSens(c, R, mix)}</div>
+        <div class="cartao"><div class="cartao-cab"><h2>De onde vem o desvio</h2></div>
+          ${barra("Vale no piso", ow.vpiso.valor, "var(--vale)")}${barra("Outras horas", ow.fora.valor, "var(--demais)")}${barra("Ponta 18h–21h", ow.ponta.valor, "var(--ponta)")}
+          <p class="cartao-nota">Com o prêmio da ponta na média de 12 meses (${TIPOS.map(t => sn(R.premio_ponta.media_12m[t], 0)).join(" / ")}): PLD ${n(R.pld_ponta_na_media_12m, 1)}.</p>
+          ${alertas.length ? `<ul class="sim-al">${alertas.map(a => `<li>${a}</li>`).join("")}</ul>` : `<p class="cartao-nota">Sem alertas da conta para estas premissas.</p>`}</div></div>
+      ${recolhidoR("sim-dias", "Ver os dias do mês", `<div id="sim-dias">${htmlDiasMes(c, R, diasM)}</div>`)}`;
+
     ligarTopo(c, R, diasM);
     if (foco) { const i = topo.querySelector(`[data-pk="${foco.k}"][data-pt="${foco.t}"]`) || (foco.k === "dec" ? topo.querySelector("#sim-dec") : null); if (i) { i.focus(); i.select && i.select(); } }
   };
