@@ -1406,3 +1406,49 @@ table.calor tr.dest td { outline: 1px solid var(--ink); }
 table.calor td[data-cd], table.calor td[data-ch] { cursor: pointer; }
 table.calor td[data-cd]:hover, table.calor td[data-ch]:hover { outline: 1.5px solid var(--ink-2); outline-offset: -1.5px; }
 .pf-12 h3.clicavel { cursor: pointer; } .pf-12 h3.clicavel:hover { color: var(--acento, var(--s1)); text-decoration: underline; }
+
+/* Bandeiras (auditoria 19/12/26): grade de chances como no app, minis de cenários, evolução por rodada, gráficos próprios */
+.bgrade th.bmes b { display: block; font-size: 13px; color: var(--ink); }
+.bgrade th.bmes small, .bgrade th small { display: block; font-weight: 400; color: var(--ink-3); font-size: 10.5px; }
+.bgrade td.bcel { text-align: center; font-weight: 600; font-size: 12px; border: 2px solid var(--surface); border-radius: 4px; }
+.bgrade td.bcel.passado { opacity: 0.55; }
+.bgrade .bof { color: var(--ink-2); font-weight: 600; }
+.bgrade tr.bval td { font-size: 11.5px; color: var(--ink-2); text-align: center; }
+.bgrade td.bcen { text-align: center; }
+.bcen-c { display: block; background: var(--bc); color: oklch(0.99 0 0); font-size: 10.5px; font-weight: 600; border-radius: 3px; padding: 1px 0; }
+.bgrade td.bcen small { display: block; font-size: 10.5px; color: var(--ink-3); margin-top: 2px; }
+.cen-grade.b2 { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.cen-mini { border: 1px solid var(--line-soft); border-radius: 10px; padding: 10px 12px 6px; }
+.cen-mini-cab { justify-content: flex-start; } .cen-mini-cab .fraco { margin-left: auto; font-weight: 400; font-size: 11.5px; }
+svg.bmini, svg.bsvg { width: 100%; height: auto; display: block; overflow: visible; }
+.bmini-t { font-size: 9px; fill: var(--ink-3); } .bmini-v { font-size: 10px; font-weight: 600; fill: var(--ink); } .bmini-v.grande { font-size: 13px; }
+.bmini-faixa { fill: var(--sunken); }
+.bmini-pt { cursor: pointer; } .bmini-pt:hover { opacity: 1; stroke: var(--ink); stroke-width: 1; }
+.leg-s i.bola { width: 9px; height: 9px; border-radius: 50%; background: var(--c); display: inline-block; }
+.leg-s i.losango { width: 8px; height: 8px; background: var(--c); transform: rotate(45deg); display: inline-block; }
+.leg-s i.bola-l { width: 13px; height: 13px; border-radius: 50%; border: 1px solid var(--ink-2); font-size: 8.5px; font-style: normal; font-weight: 700; display: inline-grid; place-items: center; color: var(--ink); }
+.legenda-b .leg-s { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-2); }
+.legenda-b .leg-s i:not(.bola):not(.losango):not(.bola-l) { width: 14px; height: 3px; background: var(--c); display: inline-block; border-radius: 2px; }
+.legenda-b .leg-s i.barra { height: 9px; width: 9px; }
+.legenda-b .leg-s i.faixa { height: 9px; width: 14px; opacity: 0.35; }
+.legenda-b .leg-s i.trac { background: none; border-top: 2px dashed var(--c); height: 0; }
+.legenda-b + .cen-grade, .cartao-cab + .legenda-b { margin-top: 4px; margin-bottom: 10px; }
+.tab.ev th.ev-rot { line-height: 1.2; } .tab.ev th.ev-rot small { display: block; font-size: 10px; color: var(--ink-3); font-weight: 400; }
+.tab.ev th.ev-rot.atual b { color: var(--acc); } .tab.ev th.ev-rot.recon { color: var(--ink-3); }
+.tab.ev td.ev-cor { position: relative; white-space: nowrap; cursor: pointer; }
+.tab.ev td.ev-proj { outline: 1.5px dashed var(--ink-3); outline-offset: -3px; }
+.tab.ev td.ev-num { cursor: pointer; text-align: center; font-size: 11.5px; } .tab.ev td.ev-num small { display: block; font-size: 9.5px; color: var(--ink-2); }
+.ev-seta { font-size: 9px; margin-left: 2px; } .ev-x { position: absolute; top: 0; right: 2px; font-size: 9px; color: var(--ink); }
+.tab.ev th.ano { color: var(--ink); font-weight: 700; }
+.resposta.enxuta .resp-it:not(:has(.resp-rot)) .resp-val { margin-top: 2px; }
+
+.legenda-b .leg-s i.barra { height: 9px !important; width: 9px !important; }
+.legenda-b .leg-s i.faixa { height: 9px !important; width: 14px !important; }
+.legenda-b .leg-s i.trac { height: 0 !important; background: none !important; }
+.tab.ev { table-layout: fixed; width: 100%; min-width: calc(110px + var(--nc) * 46px); }
+.tab.ev th:first-child { width: 110px; }
+.tab.ev td, .tab.ev thead th { padding-left: 2px; padding-right: 2px; font-size: 11px; text-align: center; }
+.tab.ev td.ev-cor { line-height: 1.15; padding-top: 4px; padding-bottom: 4px; } .tab.ev td.ev-cor small { display: block; font-size: 9.5px; font-weight: 500; }
+.bdes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 700px) { .bdes { grid-template-columns: 1fr; } }
+.bdes > .cartao { margin: 0 !important; }
