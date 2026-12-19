@@ -1259,10 +1259,13 @@ input[type="text"]::placeholder, .campo::placeholder, .campo.cel::placeholder { 
 .pf-dias button[aria-pressed="true"] { background: var(--acc-soft); color: var(--ink); font-weight: 600; }
 .pf-anos { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--ink-2); margin-bottom: 4px; }
 .pf-anos i { display: inline-block; width: 14px; height: 3px; background: var(--c); border-radius: 2px; vertical-align: middle; margin-right: 4px; }
-.pf-12 { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 12px; }
+.pf-12 { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 14px; }
 .pf-12 h3, .pf-sem h3, .pf-h3 { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 4px 0 0; }
 .pf-12 .graf-leg, .pf-sem .graf-leg { display: none; }
-.pf-sem { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 12px; }
+.pf-12 > div, .pf-sem > div { border: 1px solid var(--line-soft); border-radius: 8px; padding: 6px 8px 2px; }
+.pf-dias .limpar { border-bottom-color: transparent; color: var(--acc); }
+.tab tr.unid th { font-size: 10px; font-weight: 400; color: var(--ink-3); padding-top: 0; }
+.pf-sem { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 14px; }
 table.calor { border-collapse: separate; border-spacing: 1px; font-size: 9.5px; font-variant-numeric: tabular-nums; width: 100%; table-layout: fixed; }
 table.calor th { font-weight: 500; color: var(--ink-3); padding: 1px 2px; text-align: center; white-space: nowrap; }
 table.calor thead th.vale { color: var(--s1); font-weight: 600; } table.calor thead th.ponta { color: var(--ruim); font-weight: 600; }
@@ -1308,3 +1311,68 @@ table.calor tr.dest td { outline: 1px solid var(--ink); }
 .fund-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 6px 16px; }
 .tab.pesos td { font-variant-numeric: tabular-nums; }
 .doc-app .cap .tab td, .doc-app .cap .tab th { white-space: normal; vertical-align: top; }
+
+/* ganchos do Q.grafico: rótulo no fim da linha, faixas de revisão, rótulos e marcas desenhados pelas funções */
+.g-fim { font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.g-rev { fill: var(--sunken); opacity: 0.75; } .g-rev-l { stroke: var(--ink-3); stroke-width: 1; opacity: 0.7; }
+.g-rev-t { font-size: 10.5px; font-weight: 600; fill: var(--ink); } .g-rev-s { font-size: 10px; fill: var(--ink-3); }
+.g-dia { stroke: var(--ink-3); stroke-dasharray: 2 3; opacity: 0.3; }
+.g-val { font-size: 9.5px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+.g-ok { font-size: 11px; font-weight: 700; fill: var(--bom); } .g-erro { font-size: 11px; font-weight: 700; fill: var(--ruim); }
+.g-neutra { fill: var(--sunken); opacity: 0.9; } .g-parcial { fill: none; stroke: var(--ink-2); stroke-dasharray: 3 2; }
+.g-sel { fill: var(--acc-soft); stroke: var(--acc); stroke-width: 1; }
+
+/* ---------------- PLD diário · Hoje e mês: desvio por bloco (histórico + mês por dia) e por tipo de dia em dois gráficos ---------------- */
+.hj-desvio { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 900px) { .hj-desvio, .td-grade2 { grid-template-columns: minmax(0, 1fr); } }
+.sel-mes { font: inherit; font-size: 12.5px; padding: 3px 6px; border-radius: 6px; width: auto; }
+.fr-txt { font-size: 12px; color: var(--ink-2); } .fr-txt.fraco { color: var(--ink-3); }
+.td-grade2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+.td-tit { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 600; color: var(--ink-2); margin-bottom: 4px; }
+.td-lin { display: grid; grid-template-columns: 74px 80px minmax(0, 1fr); align-items: center; height: 26px; font-size: 11.5px; }
+.td-grade2 > div:first-child .td-trilho { margin-left: 40px; }
+.td-lin.ini { border-top: 1px solid var(--line-soft); }
+.td-t { font-weight: 600; color: var(--ink); } .td-f { color: var(--ink-3); text-align: right; padding-right: 8px; white-space: nowrap; }
+.td-trilho { position: relative; height: 100%; display: block; }
+.td-grade { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line-soft); }
+.td-grade.zero { background: var(--ink-3); }
+.td-b { position: absolute; top: 6px; height: 14px; background: var(--c); border-radius: 2px; }
+.td-trilho em { position: absolute; top: 5px; font-style: normal; font-size: 11px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.td-trilho.h b { position: absolute; left: 0; border-radius: 2px; }
+.td-nh { top: 4px; height: 18px; background: var(--sunken); }
+.td-ab { top: 5px; height: 7px; background: color-mix(in oklch, var(--c) 45%, transparent); }
+.td-pi { top: 5px; height: 7px; background: var(--c); }
+.td-ac { top: 14px; height: 7px; border: 1.2px solid var(--c); box-sizing: border-box; }
+.td-lin.eixo { height: 18px; } .td-trilho.eixo i { position: absolute; top: 2px; transform: translateX(-50%); font-style: normal; font-size: 10.5px; color: var(--ink-3); }
+.leg-t::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 2px; background: var(--c); margin-right: 4px; vertical-align: -1px; }
+#g-dias .graf-leg { visibility: hidden; height: 0; margin: 0; overflow: hidden; }
+
+/* ---------------- PLD diário · Simulador como o app: veredito, tabela com sensibilidade, resumo para a mesa ---------------- */
+.sim-veredito { font-size: 14px; line-height: 1.5; color: var(--ink); max-width: 90ch; margin: 0 0 12px; }
+.sim-grade { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.sim-grade > div:first-child { flex: 2 1 540px; min-width: 0; } .sim-grade > .sim-res { flex: 1 1 260px; min-width: 0; }
+.sim-res { border: 1px solid var(--line-soft); border-radius: 10px; padding: 10px 12px; background: var(--surface-2); }
+.res-k { font-size: 11px; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.04em; }
+.res-num { display: flex; align-items: baseline; gap: 8px; margin: 4px 0 0; cursor: pointer; }
+.res-num b { font-size: 26px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; } .res-num span { font-size: 12px; color: var(--ink-2); }
+.res-dir { font-size: 14px; font-weight: 600; margin: 2px 0 6px; } .res-dir.d-premio { color: var(--ruim); } .res-dir.d-desconto { color: var(--s1); } .res-dir.d-neutro { color: var(--ink-2); }
+.res-it { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 8px; padding: 6px 0; border-top: 1px solid var(--line-soft); font-size: 12.5px; }
+.res-l { font-size: 11px; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.03em; }
+.res-v { color: var(--ink); font-weight: 600; } .res-v small { display: block; font-weight: 400; color: var(--ink-2); font-size: 11.5px; margin-top: 2px; }
+.res-v .sim-b { grid-template-columns: 84px 1fr 44px 34px; font-weight: 400; font-size: 12px; padding: 2px 0; } .res-v .sim-b em { font-style: normal; color: var(--ink-3); text-align: right; }
+.info { color: var(--ink-3); cursor: help; font-size: 11px; }
+.sim-um { display: flex; align-items: center; gap: 6px; } .sim-um .campo { flex: 1; }
+.tab.sim-prem tr.sim-sens-l th, .tab.sim-prem tr.sim-sens-l td { border-bottom: 0; padding-top: 6px; }
+.tab.sim-prem th small + small { margin-top: 0; }
+.tab tr.fds td { color: var(--ink-3); }
+.sim-h2col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 10px; }
+@media (max-width: 900px) { .sim-h2col { grid-template-columns: minmax(0, 1fr); } }
+.pf-h3.mini { font-size: 11px; font-weight: 500; color: var(--ink-3); margin-top: 6px; }
+.sim-padrao { border-left: 3px solid var(--am); padding: 4px 8px; font-size: 12px; color: var(--ink-2); margin: 2px 0 4px; background: var(--surface-2); }
+.sim-padrao small { font-size: 11px; }
+#g-tr-ponta .graf-leg { display: none; }
+.des-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-2); margin: 2px 0 4px; } .des-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--c); margin-right: 4px; vertical-align: -1px; } .des-leg i.los { transform: rotate(45deg) scale(0.8); border-radius: 0; }
+#g-des .graf-leg { display: none; }
+#g-tr-piso .graf-leg, #g-tr-fora .graf-leg { display: none; }
+.rec-corpo > #pf-saz > .cartao-cab h2, .rec-corpo > #pf-horas > .cartao-cab h2 { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.det-dl.texto { grid-template-columns: 110px minmax(0, 1fr); } .det-dl.texto dd { text-align: left; font-variant-numeric: normal; }

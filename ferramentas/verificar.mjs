@@ -3,6 +3,7 @@
 // Por tela: "over" = rolagem horizontal da página (px), "nan" = NaN/undefined no texto, ERROS = exceções de JS.
 // Limite de 25 s por tela. Se o Chrome travar, encerre pelo PID (o pkill -f chrome-cdp também casa com o próprio shell
 // que o chama e o derruba): pgrep -f "user-data-dir=.*chrome-cdp" | xargs kill
+// Opcional: INTEIRA=1 captura a página toda em fatias de 1.400 px (-p1, -p2…).
 // Opcional: PRE="<expressão JS>" roda na página antes; CLICAR="<seletor CSS>" clica no primeiro elemento que casar antes de medir e capturar.
 import { spawn } from "node:child_process";
 import { writeFileSync, mkdirSync, rmSync } from "node:fs";
@@ -40,6 +41,10 @@ for (const L of largs.split(",").map(Number)) for (const u of urls) {
   if (r.travou) { console.log(`${L} ${u}: TRAVOU`); proc.kill("SIGKILL"); process.exit(3); }
   await espera(400);
   console.log(`${L} ${u}: ${JSON.stringify(r.result.result?.value ?? r.result)}${excecoes.length ? " ERROS " + excecoes.join(" | ") : ""}`);
-  if (capDir !== "-") { const c = await cdp("Page.captureScreenshot", { format: "png" }); writeFileSync(`${capDir}/${L}-${tema}-${u.replace(/[^\w]+/g, "_")}.png`, Buffer.from(c.result.data, "base64")); }
+  if (capDir !== "-" && process.env.INTEIRA) {   // página inteira, em fatias de 1.400 px (legíveis uma a uma)
+    const hr = await cdp("Runtime.evaluate", { expression: "Math.max(document.documentElement.scrollHeight, document.body.scrollHeight)", returnByValue: true }), H = hr.result.result.value, F = 1400;
+    for (let y = 0, k = 1; y < H; y += F, k++) { const c = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { x: 0, y, width: L, height: Math.min(F, H - y), scale: 1 } });
+      writeFileSync(`${capDir}/${L}-${tema}-${u.replace(/[^\w]+/g, "_")}-p${k}.png`, Buffer.from(c.result.data, "base64")); }
+  } else if (capDir !== "-") { const c = await cdp("Page.captureScreenshot", { format: "png" }); writeFileSync(`${capDir}/${L}-${tema}-${u.replace(/[^\w]+/g, "_")}.png`, Buffer.from(c.result.data, "base64")); }
 }
 ws.close(); proc.kill(); await espera(300); try { rmSync(dirDados, { recursive: true, force: true }); } catch { }

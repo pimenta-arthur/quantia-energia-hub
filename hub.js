@@ -711,7 +711,7 @@ Q.grafico = function (el, o) {
   function desenhar() {
     svg.replaceChildren();
     const w = Math.max(240, Math.round(el.clientWidth || 600)), h = o.h || 200;
-    const m = { l: o.ml ?? 44, r: o.mr ?? 10, t: 8, b: 22 };
+    const m = { l: o.ml ?? 44, r: o.mr ?? (o.series.some(s => s.fim) ? 74 : 10), t: o.mt ?? 8, b: o.mb ?? 22 };
     svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.setAttribute("width", w); svg.setAttribute("height", h);
     const xs = o.xs, N = xs.length, ix = new Map(xs.map((v, i) => [String(v), i]));
     const vals = [];
@@ -729,6 +729,9 @@ Q.grafico = function (el, o) {
     xs.forEach((v, i) => { const r = o.rotX ? o.rotX(v, i) : String(v); if (r && (i % passo === 0 || (o.rotSempre && o.rotSempre(v, i)))) S(svg, "text", { x: x(i), y: h - 6, "text-anchor": "middle", class: "g-eixo" }, r); });
     (o.sombras || []).forEach(([a, b, cls]) => { if (ix.has(String(a)) && ix.has(String(b))) S(svg, "rect", { x: x(ix.get(String(a))) - bw / 2, y: m.t, width: (ix.get(String(b)) - ix.get(String(a)) + 1) * bw, height: h - m.t - m.b, class: cls || "g-sombra" }); });
     (o.refs || []).forEach(r => { S(svg, "line", { x1: m.l, x2: w - m.r, y1: y(r.v), y2: y(r.v), class: "g-ref" }); if (r.nome) S(svg, "text", { x: w - m.r - 2, y: y(r.v) - 4, "text-anchor": "end", class: "g-eixo" }, r.nome); });
+    // gancho: desenho próprio do gráfico antes das séries (faixas de revisão, divisões de dia, faixa neutra…)
+    const ctx = { svg, S, x, y, bw, m, w, h, ix, ax, N, xs, fy };
+    if (o.antes) o.antes(ctx);
     // pilha (barras empilhadas positivas e negativas)
     if (pil.length) xs.forEach((_, i) => { let p = 0, q = 0; pil.forEach(s => { const v = s.v[i]; if (!ok(v) || v === 0) return; const a = v >= 0 ? p : q, b = a + v; if (v >= 0) p = b; else q = b;
       S(svg, "rect", { x: x(i) - bw * 0.36, y: y(Math.max(a, b)), width: Math.max(1, bw * 0.72), height: Math.max(0.6, Math.abs(y(a) - y(b))), fill: s.cor, rx: Math.min(2, bw * 0.2), opacity: s.opac }); }); });
@@ -743,6 +746,11 @@ Q.grafico = function (el, o) {
       if (d) S(svg, "path", { d, fill: "none", stroke: s.cor, "stroke-width": s.larg || 2, "stroke-dasharray": s.tracejado ? "5 4" : null, "stroke-linejoin": "round", "stroke-linecap": "round", opacity: s.opac });
       if (s.pontos) s.v.forEach((v, i) => { if (ok(v) && (s.pontos === true || s.pontos(i))) S(svg, "circle", { cx: x(i), cy: y(v), r: 3, fill: s.cor, stroke: "var(--surface)", "stroke-width": 1.2 }); });
     });
+    // rótulo no fim de cada linha marcada com fim (texto ou true = o último valor), afastados para não encostar
+    const fins = o.series.filter(s => s.fim && s.v).map(s => { let k = s.v.length - 1; while (k >= 0 && !ok(s.v[k])) k--; return k < 0 ? null : { s, k, yy: y(s.v[k]) }; }).filter(Boolean).sort((a, b) => a.yy - b.yy);
+    for (let i = 1; i < fins.length; i++) if (fins[i].yy - fins[i - 1].yy < 11) fins[i].yy = fins[i - 1].yy + 11;
+    fins.forEach(f => S(svg, "text", { x: w - m.r + 5, y: f.yy + 3.5, class: "g-fim", style: `fill:${f.s.cor}` }, f.s.fim === true ? (f.s.fmt || fy)(f.s.v[f.k]) : typeof f.s.fim === "function" ? f.s.fim(f.s.v[f.k]) : f.s.fim));
+    if (o.depois) o.depois(ctx);
     const mira = S(svg, "line", { x1: 0, x2: 0, y1: m.t, y2: h - m.b, class: "g-mira", visibility: "hidden" });
     const ponto = S(svg, "g", { visibility: "hidden" });
     const alvo = S(svg, "rect", { x: m.l, y: m.t, width: w - m.l - m.r, height: h - m.t - m.b, class: "g-alvo" });
