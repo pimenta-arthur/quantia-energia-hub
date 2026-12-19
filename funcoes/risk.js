@@ -323,8 +323,33 @@ function itemPontaMes(T, mes) {
     chaves: [{ r: "Prêmio sobre o DECOMP", v: sn(r.premio, 0), forte: true }, { r: "DECOMP médio", v: n(r.decomp, 0) }, { r: "Menor · maior dia", v: `${n(r.ponta_min_dia, 0)} · ${n(r.ponta_max_dia, 0)}` }, { r: "Hora mais cara", v: n(r.ponta_max_hora, 0) },
       { r: "p10 · p50 · p90", v: q.length ? q.map(v => n(v, 0)).join(" · ") : "—", d: `${vs.length} horas de ponta` }, { r: "Dias com prêmio ≥ 100", v: r.dias_premio_100 != null ? `${r.dias_premio_100} de ${r.dias}` : "—" }],
     resumo: `<p>Em ${Q.u.MESL[+mes.slice(5, 7) - 1]} de ${mes.slice(0, 4)}${parcial ? " (parcial)" : ""}, a ponta dos dias de ${T} ficou em média em R$ ${n(r.ponta, 0)}, ${sn(r.premio, 0)} sobre o DECOMP médio de ${n(r.decomp, 0)}; do menor ao maior dia, de ${n(r.ponta_min_dia, 0)} a ${n(r.ponta_max_dia, 0)}.${q.length ? ` Metade das horas ficou abaixo de R$ ${n(q[1], 0)}; 1 em 10 acima de ${n(q[2], 0)}.` : ""}</p>`,
-    grafico: B.length ? el => Q.grafico(el, { xs: B, rotX: b => n(b, 0), rotDica: b => `R$ ${n(b, 0)} a ${n(b + passo, 0)}`, h: 140, titulo: "Dispersão das horas de ponta", legTitulo: `Horas de ponta por faixa de R$ ${passo}`,
-      series: [{ nome: "Horas", cor: "var(--ponta)", tipo: "barra", v: B.map(b => bins.get(b) || 0) }], casas: 0, fmtY: v => n(v, 0) }) : null,
+    // por hora do dia (0h–23h): preço médio da hora no mês e, com os dias guardados (últimos meses), em quantos dias a hora
+    // passou de DECOMP + R$ 100 (recorrente × pico isolado); depois, a dispersão das horas de ponta
+    grafico: el => {
+      const gH = document.createElement("div"), gF = document.createElement("div"), nF = document.createElement("p"), gD = document.createElement("div");
+      nF.className = "det-nota"; el.append(gH, gF, nF, gD);
+      const nivel = Object.fromEntries(dias("SE").filter(x => x.data.startsWith(mes)).map(x => [x.data, x]));
+      const DD = ((D.dias_perfil.SE || {})[mes] || []).filter(x => x.tipo === T && nivel[x.data]);
+      const corH = h => VALE_H.includes(h) ? "var(--vale)" : PONTA_H.includes(h) ? "var(--ponta)" : "var(--demais)";
+      if (DD.length) {
+        const med = HORAS.map(h => DD.reduce((a, x) => a + x.pld[h], 0) / DD.length), mx = HORAS.map(h => Math.max(...DD.map(x => x.pld[h])));
+        const lim = x => nivel[x.data].dec + 100, freq = HORAS.map(h => DD.filter(x => x.pld[h] >= lim(x)).length);
+        Q.grafico(gH, { xs: HORAS, rotX: h => h % 3 === 0 ? `${h}h` : "", rotDica: h => `${h}h`, h: 160, y0: 0, titulo: "Preço médio por hora", legTitulo: `Preço por hora · ${NOME_T[T].toLowerCase()} · ${DD.length} dias`,
+          series: [{ nome: "Média da hora", cor: "var(--demais)", tipo: "barra", v: med, corDe: (v, h) => corH(h), fmt: v => "R$ " + n(v, 0) }, { nome: "Maior dia (na dica)", cor: "var(--ink)", v: mx, opac: 0, semEscala: true, semLegenda: false, fmt: v => "R$ " + n(v, 0) }],
+          refs: [{ v: r.decomp, nome: "DECOMP" }], fmtY: v => n(v, 0) });
+        Q.grafico(gF, { xs: HORAS, rotX: h => h % 3 === 0 ? `${h}h` : "", rotDica: h => `${h}h`, h: 130, y0: 0, y1: DD.length, titulo: "Frequência por hora", legTitulo: `Dias com a hora ≥ DECOMP + R$ 100 (de ${DD.length})`,
+          series: [{ nome: "Dias", cor: "var(--ponta)", tipo: "barra", v: freq, corDe: (v, h) => corH(h), fmt: v => `${n(v, 0)} de ${DD.length} dias (${pct(v / DD.length)})` }], fmtY: v => n(v, 0) });
+        const topo = HORAS.slice().sort((a, b) => med[b] - med[a])[0];
+        nF.textContent = `Barras: preço médio de cada hora nos ${DD.length} dias de ${T} do mês (vale em azul, ponta em vermelho); o maior dia de cada hora aparece na dica. Embaixo, em quantos desses dias a hora passou do DECOMP do dia + R$ 100: barra alta = recorrente; preço médio alto com poucos dias = pico isolado. Hora mais cara em média: ${topo}h (R$ ${n(med[topo], 0)}, acima do limite em ${freq[topo]} de ${DD.length} dias).`;
+      } else {
+        carregarPerfis().then(() => { const v = ((D.perfis.pld || {}).SE || {})[mes]; if (!v || !gH.isConnected) return;
+          Q.grafico(gH, { xs: HORAS, rotX: h => h % 3 === 0 ? `${h}h` : "", rotDica: h => `${h}h`, h: 160, y0: 0, titulo: "Preço médio por hora", legTitulo: "Preço médio por hora · todos os dias do mês",
+            series: [{ nome: "Média da hora", cor: "var(--demais)", tipo: "barra", v, corDe: (x, h) => corH(h), fmt: x => "R$ " + n(x, 0) }], refs: [{ v: r.decomp, nome: "DECOMP" }], fmtY: x => n(x, 0) }); });
+        nF.textContent = `Preço médio de cada hora no mês, com todos os dias juntos: os preços dia a dia por hora só estão guardados para os últimos meses (${Object.keys(D.dias_perfil.SE || {}).sort().map(rot).join(", ")}), por isso aqui não há a separação por tipo de dia nem a frequência por hora.`;
+      }
+      if (B.length) Q.grafico(gD, { xs: B, rotX: b => n(b, 0), rotDica: b => `R$ ${n(b, 0)} a ${n(b + passo, 0)}`, h: 140, titulo: "Dispersão das horas de ponta", legTitulo: `Horas de ponta por faixa de R$ ${passo}`,
+        series: [{ nome: "Horas", cor: "var(--ponta)", tipo: "barra", v: B.map(b => bins.get(b) || 0) }], casas: 0, fmtY: v => n(v, 0) });
+    },
     origem: `<h4>De onde vem</h4><p><code>ponta_mensal.json</code>, <code>ponta_horas.json</code> e <code>ponta_quantis.json</code> do Risk Lab DESSEM: o PLD das horas de 18h a 21h dos dias de ${T} do mês, SE/CO.</p>` };
 }
 

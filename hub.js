@@ -715,7 +715,7 @@ Q.grafico = function (el, o) {
     svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.setAttribute("width", w); svg.setAttribute("height", h);
     const xs = o.xs, N = xs.length, ix = new Map(xs.map((v, i) => [String(v), i]));
     const vals = [];
-    o.series.forEach(s => { if (s.tipo === "pilha") return; ["v", "lo", "hi"].forEach(k => (s[k] || []).forEach(v => { if (ok(v)) vals.push(v); })); });
+    o.series.forEach(s => { if (s.tipo === "pilha" || s.semEscala) return; ["v", "lo", "hi"].forEach(k => (s[k] || []).forEach(v => { if (ok(v)) vals.push(v); })); });   // semEscala: só na dica
     const pil = o.series.filter(s => s.tipo === "pilha");
     if (pil.length) xs.forEach((_, i) => { let p = 0, q = 0; pil.forEach(s => { const v = s.v[i] || 0; if (v >= 0) p += v; else q += v; }); vals.push(p, q); });
     (o.refs || []).forEach(r => vals.push(r.v));
