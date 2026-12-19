@@ -424,7 +424,7 @@ function dispersaoPonta(el, mes, T) {
 
 function abaSimulador(el) {
   iniciarSim();
-  el.innerHTML = `<p class="sim-veredito" id="sim-ver"></p><div id="sim-topo"></div>
+  el.innerHTML = `<div id="sim-topo"></div>
     <div class="cartao" id="sim-hist"></div>
     <div id="sim-mm"></div>
     <div class="cartao" id="sim-pm"></div>
@@ -435,16 +435,16 @@ function abaSimulador(el) {
     const it = itemSim(SIM.mes, SIM.dec), { c, R, mix, ed, diasM } = simular(SIM.mes, SIM.dec), f = R.faixa_10_90, J = D.premissas_janelas[SIM.jan], ante = c.h === 1 ? "1 mês" : `${c.h} meses`, H = R.direcao_hist;
     const dirTxt = DIR[R.direcao], sensTxt = SIM.pct > 0 ? ` Com a ponta do dia útil em R$ ${n(R.sensibilidade.preco_ponta_util, 0)} em ${n(SIM.pct, 0)}% dos dias úteis, ${n(R.sensibilidade.pld, 1)}.` : "";
     const k = D.confianca.find(x => x.h === c.h && x.direcao_prevista === R.direcao);
-    el.querySelector("#sim-ver").innerHTML = !k || H.pouco_historico ? `Com DECOMP de R$ ${n(SIM.dec, 0)} em ${Q.u.rotLongo(c.mes)}, o modelo indica <strong>${dirTxt}</strong> de ${sn(R.desvio, 1)} R$/MWh, sem histórico de acerto para essa direção. Faixa 10–90% pelo erro do backtest: ${n(f[0], 0)} a ${n(f[1], 0)}.${sensTxt}`
-      : `Com DECOMP de R$ ${n(SIM.dec, 0)} em ${Q.u.rotLongo(c.mes)}, o modelo indica <strong>${dirTxt} de ${sn(R.desvio, 1)} R$/MWh</strong>; no backtest, essa direção se confirmou em ${pct(k.acerto)} ${k.meses === 1 ? "do único mês" : `dos ${k.meses} meses`} em que foi prevista com ${ante} de antecedência. Faixa 10–90% pelo erro do backtest: ${n(f[0], 0)} a ${n(f[1], 0)}.${sensTxt}`;
     topo.innerHTML = `<div class="cartao"><div class="cartao-cab"><h2>Simulação de ${Q.u.rotLongo(c.mes)}</h2><div class="ctl">${ed ? `<span class="tag ed">premissas editadas</span>` : ""}<button type="button" class="btn mini" id="sim-padrao" ${ed || SIM.jan !== String(D.janela_padrao) || SIM.pct !== D.sensibilidade.pct ? "" : "disabled"} data-dica="Volta às premissas padrão: janela de ${D.janela_padrao} dias, sem edições, estresse em ${D.sensibilidade.pct}%">↺ Premissas padrão</button></div></div>
         <div class="sim-linha"><span class="rot-seg">Mês</span><span class="seg mini">${D.calendario.map(x => `<button type="button" data-mes="${x.mes}" aria-pressed="${x.mes === SIM.mes}" data-dica="${rot(x.mes)} · ${x.h} ${x.h === 1 ? "mês" : "meses"} de antecedência">${rot(x.mes)} <small>${x.h}m</small></button>`).join("")}</span><span class="fraco">${ante} de antecedência</span></div>
         <div class="sim-linha"><label class="rot-seg" for="sim-dec">DECOMP médio · R$/MWh</label><input type="text" id="sim-dec" class="campo cel curto" inputmode="decimal" value="${n(SIM.dec, SIM.dec % 1 ? 2 : 0)}">
           <button type="button" class="btn mini" id="sim-vig" data-dica="DECOMP vigente na semana do último dia: ${n(D.referencia[0].decomp_vigente, 2)}">vigente</button>
           <span class="rot-seg">Janela ${ddmm(J.inicio)}–${ddmm(J.fim)}</span><span class="seg mini">${janelas.map(j => `<button type="button" data-jan="${j}" aria-pressed="${j === SIM.jan}">${j}d${+j === D.janela_padrao ? " (padrão)" : ""}</button>`).join("")}</span></div>
+        <p class="cartao-nota">Piso R$ ${n(c.piso, 2)}${c.piso_estimado ? " (estimado)" : ""} · premissas de ${SIM.jan} dias (${ddmm(J.inicio)}–${ddmm(J.fim)})${ed ? ", editadas" : ""} · ${c.rv0_publicada ? `RV0 publicada em ${ddmm(c.rv0)}` : `RV0 prevista ~${ddmm(c.rv0)}`}. Digite e tecle Enter (Esc desfaz); em branco, cada premissa usa o padrão da janela (cinza); digitada, fica em negrito.</p></div>
+      <div class="cartao"><div class="cartao-cab"><h2>Premissas do mês e o peso de cada uma</h2><span class="fraco">R$/MWh na média do mês</span></div>
         <div class="sim-grade"><div>${tabelaPremissas(c, R, mix)}</div><div class="sim-res">${resumoMesa(c, R, it, ed)}</div></div>
         ${recolhidoR("sim-dias", "Ver os dias do mês", `<div id="sim-dias">${htmlDiasMes(c, R, diasM)}</div>`)}
-        <p class="cartao-nota">Piso R$ ${n(c.piso, 2)}${c.piso_estimado ? " (estimado)" : ""} · premissas de ${SIM.jan} dias (${ddmm(J.inicio)}–${ddmm(J.fim)})${ed ? ", editadas" : ""} · ${c.rv0_publicada ? `RV0 publicada em ${ddmm(c.rv0)}` : `RV0 prevista ~${ddmm(c.rv0)}`}. Digite e tecle Enter (Esc desfaz); em branco, cada premissa usa o padrão da janela (cinza); digitada, fica em negrito.</p></div>`;
+      </div>`;
     ligarTopo(c, R, diasM);
     if (foco) { const i = topo.querySelector(`[data-pk="${foco.k}"][data-pt="${foco.t}"]`) || (foco.k === "dec" ? topo.querySelector("#sim-dec") : null); if (i) { i.focus(); i.select && i.select(); } }
   };
