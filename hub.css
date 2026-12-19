@@ -1390,3 +1390,19 @@ table.calor tr.dest td { outline: 1px solid var(--ink); }
 /* dias do mês: tabela compacta, todos os dias sem rolagem */
 .tab.compacta th, .tab.compacta td { padding-top: 2px; padding-bottom: 2px; font-size: 12px; line-height: 1.3; }
 .tab.compacta th small { display: inline; margin-left: 4px; }
+
+/* 4 cartões do topo do Simulador: mesma altura com o inspetor aberto (rótulo em uma linha, complemento em até duas,
+   frescor só no ícone; o texto inteiro fica na dica) */
+.resposta.enxuta .resp-it { container-type: inline-size; position: relative; }
+@container (max-width: 250px) {
+  .resposta.enxuta .resp-rot { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 16px; }
+  .resposta.enxuta .resp-sub { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .resposta.enxuta .resp-val { font-size: 23px; }
+  .resposta.enxuta .fr { position: absolute; top: 12px; right: 12px; font-size: 0; margin: 0; gap: 0; }
+  .resposta.enxuta .fr svg { width: 13px; height: 13px; }
+}
+/* Perfis: mapa de calor no mesmo cartão do dia a dia; células e títulos clicáveis */
+.pf-sep { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+table.calor td[data-cd], table.calor td[data-ch] { cursor: pointer; }
+table.calor td[data-cd]:hover, table.calor td[data-ch]:hover { outline: 1.5px solid var(--ink-2); outline-offset: -1.5px; }
+.pf-12 h3.clicavel { cursor: pointer; } .pf-12 h3.clicavel:hover { color: var(--acento, var(--s1)); text-decoration: underline; }

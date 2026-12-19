@@ -502,7 +502,7 @@ function abaSimulador(el) {
           <span class="fraco">${dataBr(J.inicio)} a ${dataBr(J.fim)} · piso ${n(c.piso, 2)}${c.piso_estimado ? " (estimado)" : ""} · ${c.rv0_publicada ? `RV0 publicada em ${ddmm(c.rv0)}` : `RV0 prevista ~${ddmm(c.rv0)}`}</span>
           ${ed ? `<span class="tag ed">premissas editadas</span>` : ""}<button type="button" class="btn mini" id="sim-padrao" ${ed || SIM.jan !== String(D.janela_padrao) || SIM.pct !== D.sensibilidade.pct ? "" : "disabled"} data-dica="Volta às premissas padrão: janela de ${D.janela_padrao} dias, sem edições, estresse em ${D.sensibilidade.pct}%">↺ Premissas padrão</button></div>
         <p class="fraco" id="sim-dec-n">Digite e tecle Enter (Esc desfaz). Em branco, cada premissa usa o padrão da janela (cinza); digitada, fica em negrito.</p></div>
-      <div class="resposta quatro">
+      <div class="resposta quatro enxuta">
         <div class="resp-it" ${Q.item(it)}><span class="resp-rot">PLD médio previsto · ${rot(SIM.mes)} · SE/CO</span><span class="resp-val">R$ ${n(R.pld_previsto, 1)}</span>
           <span class="resp-sub d-neutro">${seta(R.desvio, 5)} ${DIR[R.direcao]} de ${sn(R.desvio, 1)} sobre o DECOMP de ${n(SIM.dec, 0)}</span>${Q.frescor(D.estado.gerado_em, 7, "Premissas").html}</div>
         <div class="resp-it" ${Q.item({ ...it, id: it.id + ":sens", titulo: `Estresse da ponta · ${rot(SIM.mes)}`, valor: `R$ ${n(R.sensibilidade.pld, 1)}` })}><span class="resp-rot">Com estresse na ponta</span><span class="resp-val">R$ ${n(R.sensibilidade.pld, 1)}</span><span class="resp-sub">${n(R.sensibilidade.pct_dias_uteis, 0)}% dos dias úteis com a ponta a R$ ${n(R.sensibilidade.preco_ponta_util, 0)}</span></div>
@@ -517,6 +517,7 @@ function abaSimulador(el) {
           ${alertas.length ? `<ul class="sim-al">${alertas.map(a => `<li>${a}</li>`).join("")}</ul>` : `<p class="cartao-nota">Sem alertas da conta para estas premissas.</p>`}</div></div>
       ${recolhidoR("sim-dias", "Ver os dias do mês", `<div id="sim-dias">${htmlDiasMes(c, R, diasM)}</div>`)}`;
 
+    topo.querySelectorAll(".resposta.quatro .resp-rot, .resposta.quatro .resp-sub").forEach(x => { if (!x.dataset.dica) x.dataset.dica = x.textContent.trim(); });
     ligarTopo(c, R, diasM);
     if (foco) { const i = topo.querySelector(`[data-pk="${foco.k}"][data-pt="${foco.t}"]`) || (foco.k === "dec" ? topo.querySelector("#sim-dec") : null); if (i) { i.focus(); i.select && i.select(); } }
   };
@@ -734,9 +735,76 @@ function abaPerfis(el) {
   el.innerHTML = `<p class="fraco">Carregando os perfis horários…</p>`;
   carregarPerfis().then(() => { if (el.isConnected) montarPerfis(el); }).catch(e => { el.innerHTML = `<p class="aviso-faixa">Não foi possível carregar os perfis: ${esc(e.message)}</p>`; });
 }
+/* ---------------- detalhes dos Perfis (clique em qualquer gráfico abre no inspetor) ---------------- */
+const abrirIt = it => { if (it) { Q.item(it); Q.abrirPainel(it.id); } };
+const nomeSub = s => s === "SE" ? "SE/CO" : s;
+const origemPerfis = arq => `<h4>De onde vem</h4><p>Risk Lab DESSEM do app (<code>${arq}</code>): perfis horários do deck do DESSEM — PLD, DECOMP vigente e as variáveis físicas (carga líquida, demanda, renováveis) — por submercado ou SIN.</p>`;
+const mediaArr = a => { const v = a.filter(x => x != null); return v.length ? v.reduce((p, q) => p + q, 0) / v.length : null; };
+// uma hora do dia ao longo do mês (dia a dia): o valor da hora em cada dia
+function itemHoraMes(V, sub, mes, h) {
+  const [, nomeV, un] = VARS.find(v => v[0] === V), M = ((D.perfis_dia[V] || {})[sub] || {})[mes], fv = fmtVar(un); if (!M) return null;
+  const L = M.dias.map((d, i) => ({ d, t: M.tipos[i], v: M.v[i][h] })).filter(x => x.v != null); if (!L.length) return null;
+  const med = mediaArr(L.map(x => x.v)), mx = L.reduce((a, x) => (x.v > a.v ? x : a)), mn = L.reduce((a, x) => (x.v < a.v ? x : a));
+  return { id: `risk:pfh:${V}:${sub}:${mes}:${h}`, titulo: `${nomeV} às ${h}h · ${rot(mes)} · ${nomeSub(sub)}`, rota: "#risk/perfis", valor: `${fv(med)} <span class="stat-un">média das ${h}h no mês</span>`,
+    chaves: [{ r: "Média", v: fv(med), forte: true }, { r: "Maior dia", v: fv(mx.v), d: `${ddmm(mx.d)} ${diaSem(mx.d)}` }, { r: "Menor dia", v: fv(mn.v), d: `${ddmm(mn.d)} ${diaSem(mn.d)}` },
+      ...TIPOS.map(t => { const z = L.filter(x => x.t === t); return { r: NOME_T[t], v: z.length ? fv(mediaArr(z.map(x => x.v))) : "—", d: `${z.length} dias` }; })],
+    resumo: `<p>${nomeV} às ${h}h em ${Q.u.rotLongo(mes)}: média de ${fv(med)} nos ${L.length} dias; o maior foi ${fv(mx.v)} (${dataBr(mx.d)}) e o menor ${fv(mn.v)} (${dataBr(mn.d)}).${VALE_H.includes(h) ? " Hora do vale (8h–15h)." : PONTA_H.includes(h) ? " Hora da ponta (18h–21h)." : ""}</p>`,
+    grafico: el => Q.grafico(el, { xs: L.map(x => x.d), rotX: d => d.slice(8, 10), rotDica: d => `${dataBr(d)} ${diaSem(d)}`, h: 150, legTitulo: `${nomeV} às ${h}h em cada dia (cor = tipo de dia)`, y0: ehPreco(V) ? 0 : null,
+      series: [{ nome: `${h}h`, cor: "var(--s1)", tipo: "barra", v: L.map(x => x.v), corDe: (v, i) => COR_T[L[i].t], fmt: fv }], refs: [{ v: med, nome: "média" }], fmtY: eixoVar(un) }),
+    secoes: () => [{ titulo: "Cada dia", tabela: { colunas: ["Dia", "Tipo", nomeV], linhas: L.map(x => [`${ddmm(x.d)} ${diaSem(x.d)}`, x.t, { h: fv(x.v) }]), esq: [1] } }],
+    origem: origemPerfis("perfis_dia.json") };
+}
+// um dia hora a hora (mapa de calor); no PLD, o detalhe completo do dia
+function itemDiaVar(V, sub, mes, i) {
+  const [, nomeV, un] = VARS.find(v => v[0] === V), M = ((D.perfis_dia[V] || {})[sub] || {})[mes], fv = fmtVar(un); if (!M) return null;
+  const d = M.dias[i], vs = M.v[i];
+  if (V === "pld" && sub !== "SIN") { const it = itemDia(sub, d); if (it) return it; }
+  const med = mediaArr(vs), hMax = vs.reduce((a, v, h) => (v != null && v > vs[a] ? h : a), 0), hMin = vs.reduce((a, v, h) => (v != null && v < vs[a] ? h : a), 0);
+  return { id: `risk:pfd:${V}:${sub}:${d}`, titulo: `${nomeV} · ${dataBr(d)} (${diaSem(d)}) · ${nomeSub(sub)}`, rota: "#risk/perfis", valor: `${fv(med)} <span class="stat-un">média do dia</span>`,
+    chaves: [{ r: "Tipo de dia", v: M.tipos[i] || "—" }, { r: "Média do dia", v: fv(med), forte: true }, { r: "Hora mais alta", v: `${hMax}h`, d: fv(vs[hMax]) }, { r: "Hora mais baixa", v: `${hMin}h`, d: fv(vs[hMin]) },
+      { r: "Vale 8h–15h", v: fv(mediaArr(VALE_H.map(h => vs[h]))) }, { r: "Ponta 18h–21h", v: fv(mediaArr(PONTA_H.map(h => vs[h]))) }],
+    resumo: `<p>${nomeV} em ${dataBr(d)} (${M.tipos[i] || "dia"}): média de ${fv(med)}, mais alta às ${hMax}h (${fv(vs[hMax])}) e mais baixa às ${hMin}h (${fv(vs[hMin])}).</p>`,
+    grafico: el => Q.grafico(el, { xs: HORAS, rotX: h => h % 3 === 0 ? `${h}h` : "", rotDica: h => `${h}h`, h: 150, legTitulo: `${nomeV} hora a hora`, y0: ehPreco(V) ? 0 : null, sombras: SOMBRAS_H,
+      series: [{ nome: nomeV, cor: "var(--s1)", tipo: "barra", v: vs, corDe: (v, h) => VALE_H.includes(h) ? "var(--vale)" : PONTA_H.includes(h) ? "var(--ponta)" : "var(--demais)", fmt: fv }], fmtY: eixoVar(un) }),
+    secoes: () => [{ titulo: "Hora a hora", tabela: { colunas: ["Hora", nomeV, "Hora", nomeV], linhas: HORAS.slice(0, 12).map(h => [`${h}h`, { h: fv(vs[h]) }, `${h + 12}h`, { h: fv(vs[h + 12]) }]) } }],
+    origem: origemPerfis("perfis_dia.json") };
+}
+// um mês do ano em todos os anos (perfil por mês do ano)
+function itemMesAno(V, sub, k, anos) {
+  const [, nomeV, un] = VARS.find(v => v[0] === V), dd = D.perfis[V][sub] || {}, mm = D.media_mes[V][sub] || {}, fv = fmtVar(un), ch = a => `${a}-${String(k).padStart(2, "0")}`;
+  const L = anos.filter(a => dd[ch(a)]).map(a => ({ a, v: dd[ch(a)], m: mm[ch(a)] })); if (!L.length) return null;
+  const ult = L[L.length - 1], nomeMes = Q.u.MESL[k - 1];
+  return { id: `risk:pfm:${V}:${sub}:${k}`, titulo: `${nomeV} em ${nomeMes}, todos os anos · ${nomeSub(sub)}`, rota: "#risk/perfis", valor: `${fv(ult.m)} <span class="stat-un">média de ${nomeMes} de ${ult.a}</span>`,
+    chaves: L.slice(-6).map(x => ({ r: String(x.a), v: fv(x.m), d: `ponta ${fv(mediaArr(PONTA_H.map(h => x.v[h])))} · vale ${fv(mediaArr(VALE_H.map(h => x.v[h])))}`, forte: x === ult })),
+    resumo: `<p>${nomeV} em ${nomeMes}, ano a ano: média do mês de ${fv(L[0].m)} em ${L[0].a} e ${fv(ult.m)} em ${ult.a}. A linha de cada ano é a média dos dias do mês em cada hora.</p>`,
+    grafico: el => Q.grafico(el, { xs: HORAS, rotX: h => h % 3 === 0 ? `${h}h` : "", rotDica: h => `${h}h`, h: 170, legTitulo: `${nomeV} por hora, ${nomeMes} de cada ano`, sombras: SOMBRAS_H, y0: ehPreco(V) ? 0 : null,
+      series: L.map(x => ({ nome: String(x.a), cor: corAno(x.a, anos), v: x.v, larg: x === ult ? 2.2 : 1.2, fmt: fv })), fmtY: eixoVar(un) }),
+    secoes: () => [{ titulo: `${nomeMes} em cada ano`, tabela: { colunas: ["Ano", "Média do mês", "Vale 8h–15h", "Ponta 18h–21h"], linhas: L.slice().reverse().map(x => [String(x.a), { h: fv(x.m) }, { h: fv(mediaArr(VALE_H.map(h => x.v[h]))) }, { h: fv(mediaArr(PONTA_H.map(h => x.v[h]))) }]) } }],
+    origem: origemPerfis("perfis.json e media_mes.json") };
+}
+// uma hora do dia em horas no piso (contagem por tipo de dia)
+function itemHoraPiso(sub, mes, h) {
+  const H = ((D.horas.mensal[sub] || {})[mes]) || {}, L = TIPOS.map(t => ({ t, a: H[t] && H[t][h] })).filter(x => x.a && x.a[0]); if (!L.length) return null;
+  const pc = (a, k) => pct(a[k] / a[0]);
+  return { id: `risk:pfp:${sub}:${mes}:${h}`, titulo: `${h}h em ${rot(mes)} · no piso, abaixo e acima do DECOMP · ${nomeSub(sub)}`, rota: "#risk/perfis", valor: `${pc(L[0].a, 1)} <span class="stat-un">no piso (${NOME_T[L[0].t].toLowerCase()})</span>`,
+    chaves: L.map(x => ({ r: NOME_T[x.t], v: `${pc(x.a, 1)} no piso`, d: `abaixo ${pc(x.a, 2)} · acima ${pc(x.a, 3)} · ${x.a[0]} h` })),
+    resumo: `<p>Às ${h}h de ${Q.u.rotLongo(mes)}: ${L.map(x => `${NOME_T[x.t].toLowerCase()} ${pc(x.a, 1)} das horas no piso (${x.a[1]} de ${x.a[0]})`).join("; ")}.</p>`,
+    secoes: () => [{ titulo: "Contagem", tabela: { colunas: ["Tipo de dia", "Horas", "No piso", "Abaixo do DECOMP", "Acima do DECOMP"], linhas: L.map(x => [NOME_T[x.t], String(x.a[0]), { h: `${x.a[1]} (${pc(x.a, 1)})` }, { h: `${x.a[2]} (${pc(x.a, 2)})` }, { h: `${x.a[3]} (${pc(x.a, 3)})` }]) }, nota: "Horas = número de dias daquele tipo no mês (uma hora por dia)." }],
+    origem: origemPerfis("horas.json") };
+}
+// um mês dos mecanismos do vale
+function itemMec(r) {
+  if (!r) return null; const folga = r.hid_nec != null && r.gh_min != null ? r.hid_nec - r.gh_min : null;
+  return { id: `risk:mec:${r.mes}`, titulo: `Mecanismos do vale · ${rot(r.mes)} · SE/CO`, rota: "#risk/perfis", valor: `${n(r.piso_util, 1)} h <span class="stat-un">do vale no piso no dia útil</span>`,
+    chaves: [{ r: "Hidráulica necessária", v: `${n(r.hid_nec, 1)} GW` }, { r: "Mínima revelada", v: r.gh_min == null ? "—" : `${n(r.gh_min, 1)} GW` }, { r: "Folga", v: folga == null ? "—" : `${sn(folga, 1)} GW`, forte: true }, { r: "Renovável cortada", v: `${n(r.corte, 1)} GW` },
+      { r: "SE acoplado ao N", v: r.acopl == null ? "—" : pct(r.acopl), d: "dias úteis, vale" }, { r: "Valor da água de Belo Monte", v: r.bm_vagua == null ? "—" : `R$ ${n(r.bm_vagua, 1)}`, d: r.bm_ger != null ? `geração ${n(r.bm_ger, 1)} GW` : "" }],
+    resumo: `<p>Em ${Q.u.rotLongo(r.mes)}, ${n(r.piso_util, 1)} das 8 horas do vale do dia útil ficaram no piso. ${folga == null ? "" : folga <= 0 ? "A hidráulica necessária ficou abaixo da mínima: o vale vai ao piso e sobra renovável cortada." : `Folga de ${n(folga, 1)} GW entre a hidráulica necessária e a mínima.`}${r.acopl != null ? ` O SE esteve acoplado ao Norte em ${pct(r.acopl)} dos dias úteis.` : ""}</p>`,
+    origem: origemPerfis("mecanismos_se.json") };
+}
+
 function montarPerfis(el) {
   el.innerHTML = `<div class="cartao" id="pf-dia"></div>
-    ${recolhidoR("pf-saz-r", "Perfil horário por mês do ano, todos os anos", `<div id="pf-saz"></div>`, "abrir")}
+    <div class="cartao" id="pf-saz"></div>
     <div class="cartao" id="pf-ind"></div>
     ${recolhidoR("pf-horas-r", "Horas no piso por hora e tipo de dia", `<div id="pf-horas"></div>`, "abrir")}
     ${recolhidoR("pf-mec", "Mecanismos do vale · SE/CO", `<div id="pf-mec"></div>`, "abrir")}
@@ -755,23 +823,25 @@ function montarPerfis(el) {
       ${UI_PF.sd === "SIN" && ehPreco(V) ? `<p class="fraco">PLD e DECOMP não têm SIN: mostrando o SE/CO.</p>` : ""}<div id="g-pfd"></div>
       <div class="pf-dias" role="group" aria-label="Destacar um dia">${M.dias.map((d, i) => `<button type="button" data-pf="dest" data-v="${i}" aria-pressed="${i === UI_PF.dest}" style="--c:${COR_T[M.tipos[i]] || "var(--ink-3)"}" data-dica="${dataBr(d)} ${diaSem(d)} · ${esc(M.tipos[i] || "")}">${d.slice(8, 10)}</button>`).join("")}${UI_PF.dest >= 0 ? `<button type="button" class="limpar" data-pflimpar>limpar</button>` : ""}</div>
       <p class="cartao-nota">Uma linha por dia, na cor do tipo de dia (útil, sábado, domingo/feriado); tracejado = média dos ${M.dias.length} dias. Clique num dia para destacá-lo, de novo para tirar. Faixas: vale 8h–15h e ponta 18h–21h.${UI_PF.md === ultMes ? ` Mês corrente até ${dataBr(D.referencia[0].ultimo_dia)}.` : ""} Últimos 6 meses disponíveis.</p>
-      ${recolhidoR("pf-calor", `Mapa de calor: dia × hora · ${esc(nomeV)} · ${Q.u.rotLongo(UI_PF.md)}`, `<div id="pf-calor"></div>`, "abrir")}`;
+      <h3 class="pf-h3 pf-sep">Mapa de calor: dia × hora · ${esc(nomeV)} · ${Q.u.rotLongo(UI_PF.md)}</h3><div id="pf-calor"></div>`;
     const dest = UI_PF.dest, fv = fmtVar(un);
     Q.grafico(box.querySelector("#g-pfd"), { xs: HORAS, rotX: h => h % 3 === 0 ? `${h}h` : "", rotDica: h => `${h}h`, h: 300, mr: 52, titulo: `${nomeV} hora a hora`, sombras: SOMBRAS_H, y0: ehPreco(V) ? 0 : null,
       series: [...M.dias.map((d, i) => ({ nome: `${d.slice(8, 10)} ${diaSem(d)}`, cor: COR_T[M.tipos[i]] || "var(--ink-3)", v: M.v[i], larg: i === dest ? 2.6 : 1, opac: dest >= 0 ? (i === dest ? 1 : 0.16) : 0.5, semLegenda: i !== dest, fmt: fv, fim: i === dest ? d.slice(8, 10) : null })),
-        { nome: "Média do mês", cor: "var(--ink)", v: C.hora, tracejado: true, larg: 2, fmt: fv, fim: "média" }], fmtY: eixoVar(un) });
-    ligar(box, desenharDia); ligarRec(box); desenharCalor(M, C, nomeV, un);
+        { nome: "Média do mês", cor: "var(--ink)", v: C.hora, tracejado: true, larg: 2, fmt: fv, fim: "média" }], fmtY: eixoVar(un),
+      clique: h => abrirIt(itemHoraMes(V, sub, UI_PF.md, h)) });
+    ligar(box, desenharDia); desenharCalor(M, C, nomeV, un, V, sub);
     box.querySelector("[data-pfmes]").onchange = e => { UI_PF.md = e.target.value; UI_PF.dest = null; desenharDia(); };
     const lp = box.querySelector("[data-pflimpar]"); if (lp) lp.onclick = () => { UI_PF.dest = -1; desenharDia(); };
   }
   // mapa de calor: escala de um só tom do percentil 5 ao 95 do mês; à direita a média do dia, embaixo a média de cada hora
-  function desenharCalor(M, C, nomeV, un) {
+  function desenharCalor(M, C, nomeV, un, V, sub) {
     const box = el.querySelector("#pf-calor"), tt = v => Math.max(0, Math.min(1, (v - C.lo) / ((C.hi - C.lo) || 1))), txt = v => v == null ? "" : un === "MW" ? n(v / 1000, 1) : n(v, 0);
-    const cel = (v, dica, med) => v == null ? `<td${med ? ' class="med"' : ""}></td>` : `<td style="--t:${(8 + 80 * tt(v)).toFixed(0)}%" class="${tt(v) > 0.6 ? "esc" : ""}${med ? " med" : ""}" data-dica="${esc(dica)}">${txt(v)}</td>`;
+    const cel = (v, dica, med, at) => v == null ? `<td${med ? ' class="med"' : ""}></td>` : `<td style="--t:${(8 + 80 * tt(v)).toFixed(0)}%" class="${tt(v) > 0.6 ? "esc" : ""}${med ? " med" : ""}" data-dica="${esc(dica)}"${at || ""}>${txt(v)}</td>`;
     box.innerHTML = `<div class="tab-rola"><table class="calor"><thead><tr><th></th>${HORAS.map(h => `<th class="${VALE_H.includes(h) ? "vale" : PONTA_H.includes(h) ? "ponta" : ""}">${h}</th>`).join("")}<th class="med">média</th></tr></thead><tbody>
-      ${M.dias.map((d, i) => `<tr class="${i === UI_PF.dest ? "dest" : ""}"><th style="color:${COR_T[M.tipos[i]] || "var(--ink-3)"}">${d.slice(8, 10)} ${diaSem(d)}</th>${HORAS.map(h => cel(M.v[i][h], `${dataBr(d)} ${diaSem(d)} · ${h}h: ${fmtVar(un)(M.v[i][h])}`)).join("")}${cel(C.dia[i], `${dataBr(d)}: média do dia ${fmtVar(un)(C.dia[i])}`, true)}</tr>`).join("")}
-      <tr class="tot"><th>média</th>${HORAS.map(h => cel(C.hora[h], `Média do mês às ${h}h: ${fmtVar(un)(C.hora[h])}`)).join("")}${cel(C.mes, `Média do mês: ${fmtVar(un)(C.mes)}`, true)}</tr></tbody></table></div>
-      <p class="cartao-nota">${esc(nomeV)} · ${rot(UI_PF.md)}, ${un === "MW" ? "GW" : "R$/MWh"}. Cor de um só tom, do claro (≤ ${txt(C.lo)}) ao forte (≥ ${txt(C.hi)}): a escala vai do percentil 5 ao 95 do mês, para um pico isolado não apagar o resto. Cabeçalho: vale em azul, ponta em vermelho. O dia destacado acima aparece contornado.</p>`;
+      ${M.dias.map((d, i) => `<tr class="${i === UI_PF.dest ? "dest" : ""}"><th style="color:${COR_T[M.tipos[i]] || "var(--ink-3)"}">${d.slice(8, 10)} ${diaSem(d)}</th>${HORAS.map(h => cel(M.v[i][h], `${dataBr(d)} ${diaSem(d)} · ${h}h: ${fmtVar(un)(M.v[i][h])}`, false, ` data-cd="${i}"`)).join("")}${cel(C.dia[i], `${dataBr(d)}: média do dia ${fmtVar(un)(C.dia[i])}`, true, ` data-cd="${i}"`)}</tr>`).join("")}
+      <tr class="tot"><th>média</th>${HORAS.map(h => cel(C.hora[h], `Média do mês às ${h}h: ${fmtVar(un)(C.hora[h])}`, false, ` data-ch="${h}"`)).join("")}${cel(C.mes, `Média do mês: ${fmtVar(un)(C.mes)}`, true)}</tr></tbody></table></div>
+      <p class="cartao-nota">${esc(nomeV)} · ${rot(UI_PF.md)}, ${un === "MW" ? "GW" : "R$/MWh"}. Cor de um só tom, do claro (≤ ${txt(C.lo)}) ao forte (≥ ${txt(C.hi)}): a escala vai do percentil 5 ao 95 do mês, para um pico isolado não apagar o resto. Cabeçalho: vale em azul, ponta em vermelho. O dia destacado acima aparece contornado. Clique numa célula para o dia hora a hora; na linha da média, para a hora ao longo do mês.</p>`;
+    box.querySelector("table.calor").onclick = e => { const td = e.target.closest("td[data-cd], td[data-ch]"); if (!td) return; abrirIt(td.dataset.cd != null ? itemDiaVar(V, sub, UI_PF.md, +td.dataset.cd) : itemHoraMes(V, sub, UI_PF.md, +td.dataset.ch)); };
   }
   // 2. sazonalidade: 12 painéis, uma linha por ano (ou a média do mês por ano)
   function desenharSaz() {
@@ -783,14 +853,15 @@ function montarPerfis(el) {
       ${UI_PF.ss === "SIN" && ehPreco(V) ? `<p class="fraco">PLD e DECOMP não têm SIN: mostrando o SE/CO.</p>` : ""}
       <div class="pf-anos">${anos.map(a => `<span><i style="--c:${corAno(a, anos)}"></i>${a}</span>`).join("")}</div>
       <div class="pf-12">${Q.u.MESC.map((m, i) => `<div><h3>${m}</h3><div data-m="${i + 1}"></div></div>`).join("")}</div>
-      <p class="cartao-nota">${UI_PF.visao === "mes" ? "Uma barra por ano com a média de todas as horas do mês" : "Uma linha por ano: a média dos dias do mês em cada hora"}; escala comum aos 12 painéis. ${rot(ultMes)} é parcial, até ${dataBr(D.referencia[0].ultimo_dia)}.${["demanda", "renov_com_mmgd"].includes(V) ? " Quebra em 29/04/2023: antes, a MMGD vinha descontada da demanda e não aparecia na renovável; compare só de 2024 em diante." : ""}</p>`;
-    box.querySelectorAll("[data-m]").forEach(g => { const k = +g.dataset.m, chave = a => `${a}-${String(k).padStart(2, "0")}`;
+      <p class="cartao-nota">${UI_PF.visao === "mes" ? "Uma barra por ano com a média de todas as horas do mês" : "Uma linha por ano: a média dos dias do mês em cada hora"}; escala comum aos 12 painéis. ${rot(ultMes)} é parcial, até ${dataBr(D.referencia[0].ultimo_dia)}.${["demanda", "renov_com_mmgd"].includes(V) ? " Quebra em 29/04/2023: antes, a MMGD vinha descontada da demanda e não aparecia na renovável; compare só de 2024 em diante." : ""} Clique num mês para comparar os anos no detalhe.</p>`;
+    box.querySelectorAll("[data-m]").forEach(g => { const k = +g.dataset.m, chave = a => `${a}-${String(k).padStart(2, "0")}`, abrir = () => abrirIt(itemMesAno(V, sub, k, anos));
+      g.parentElement.querySelector("h3").onclick = abrir; g.parentElement.querySelector("h3").classList.add("clicavel");
       if (UI_PF.visao === "mes") Q.grafico(g, { xs: anos, rotX: a => String(a).slice(2), rotDica: String, h: 170, ml: 36, mr: 4, mt: 16, nt: 3, y0: z0, y1: z1, larguraRot: 18,
         series: [{ nome: "Média do mês", cor: "var(--s1)", tipo: "barra", v: anos.map(a => mm[chave(a)] ?? null), corDe: (v, i) => corAno(anos[i], anos), opacDe: i => chave(anos[i]) === ultMes ? 0.5 : 1, fmt: fmtVar(un) }], fmtY: eixoVar(un),
         depois: ({ svg, S, x, y, bw }) => anos.forEach((a, i) => { const v = mm[chave(a)]; if (v == null) return; S(svg, "text", { x: x(i), y: y(Math.max(v, 0)) - 3, "text-anchor": "middle", class: "g-val" }, un === "MW" ? n(v / 1000, 1) : n(v, 0));
-          if (chave(a) === ultMes) S(svg, "rect", { x: x(i) - bw * 0.34, y: y(Math.max(v, 0)), width: bw * 0.68, height: Math.abs(y(v) - y(0)), class: "g-parcial" }); }) });
+          if (chave(a) === ultMes) S(svg, "rect", { x: x(i) - bw * 0.34, y: y(Math.max(v, 0)), width: bw * 0.68, height: Math.abs(y(v) - y(0)), class: "g-parcial" }); }), clique: abrir });
       else Q.grafico(g, { xs: HORAS, rotX: h => h % 6 === 0 ? `${h}h` : "", rotDica: h => `${h}h`, h: 170, ml: 36, mr: 4, nt: 3, y0, y1, sombras: SOMBRAS_H, larguraRot: 20,
-        series: anos.filter(a => dd[chave(a)]).map(a => ({ nome: String(a), cor: corAno(a, anos), v: dd[chave(a)], larg: a === anos[anos.length - 1] ? 2 : 1.2, semLegenda: true, fmt: fmtVar(un) })), fmtY: eixoVar(un) }); });
+        series: anos.filter(a => dd[chave(a)]).map(a => ({ nome: String(a), cor: corAno(a, anos), v: dd[chave(a)], larg: a === anos[anos.length - 1] ? 2 : 1.2, semLegenda: true, fmt: fmtVar(un) })), fmtY: eixoVar(un), clique: abrir }); });
     ligar(box, desenharSaz);
   }
   // 3. indicadores por ano
@@ -818,9 +889,9 @@ function montarPerfis(el) {
       <div class="pf-ctl">${segP("med", [["piso", "No piso"], ["abaixo", "Abaixo do DECOMP"], ["acima", "Acima do DECOMP"]], UI_PF.med, "Medida")}${segP("mh", ms.slice(-13).reverse().map(m => [m, rot(m)]), UI_PF.mh, "Mês", true)}</div>
       <div id="g-pfh"></div>
       ${sems.length ? `<h3 class="pf-h3">Por semana operativa (revisão do DECOMP) · só os dias de cada semana que caem no mês</h3><div class="pf-sem">${sems.map(s => `<div><h3>RV${Ws[s].rv} · ${ddmm(s)} <span class="fraco">${Ws[s].dias} ${Ws[s].dias === 1 ? "dia" : "dias"}</span></h3><div data-s="${s}"></div></div>`).join("")}</div>` : ""}
-      <p class="cartao-nota">% das horas de cada hora do dia em que o PLD ficou ${nomeM}, por tipo de dia. Semana operativa de sábado a sexta; RV = revisão do DECOMP vigente na semana.</p>`;
+      <p class="cartao-nota">% das horas de cada hora do dia em que o PLD ficou ${nomeM}, por tipo de dia. Semana operativa de sábado a sexta; RV = revisão do DECOMP vigente na semana. Clique numa hora para a contagem por tipo de dia.</p>`;
     Q.grafico(box.querySelector("#g-pfh"), { xs: HORAS, rotX: h => `${h}h`, h: 230, y0: 0, y1: 100, sombras: SOMBRAS_H, larguraRot: 26,
-      series: TIPOS.map(t => ({ nome: NOME_T[t], cor: COR_T[t], v: serie(H[UI_PF.mh] && H[UI_PF.mh][t]), pontos: true, fmt: v => n(v, 0) + "%" })), fmtY: v => n(v, 0) + "%" });
+      series: TIPOS.map(t => ({ nome: NOME_T[t], cor: COR_T[t], v: serie(H[UI_PF.mh] && H[UI_PF.mh][t]), pontos: true, fmt: v => n(v, 0) + "%" })), fmtY: v => n(v, 0) + "%", clique: h => abrirIt(itemHoraPiso(UI_PF.sh, UI_PF.mh, h)) });
     box.querySelectorAll("[data-s]").forEach(g => { const W = Ws[g.dataset.s];
       Q.grafico(g, { xs: HORAS, rotX: h => h % 6 === 0 ? `${h}h` : "", rotDica: h => `${h}h`, h: 150, ml: 34, mr: 4, nt: 2, y0: 0, y1: 100, sombras: SOMBRAS_H,
         series: TIPOS.map(t => ({ nome: NOME_T[t], cor: COR_T[t], v: serie(W[t]), larg: 1.6, semLegenda: true, fmt: v => n(v, 0) + "%" })), fmtY: v => n(v, 0) + "%" }); });
@@ -830,15 +901,15 @@ function montarPerfis(el) {
   function desenharMec() {
     const box = el.querySelector("#pf-mec"), MC = [...D.mecanismos_se].sort((a, b) => (a.mes < b.mes ? -1 : 1)).filter(r => r.mes >= "2024-07"), xs = MC.map(r => r.mes);
     const rM = (m, i) => +m.slice(5, 7) === 1 || i === 0 ? rot(m) : +m.slice(5, 7) % 3 === 1 ? Q.u.MESC[+m.slice(5, 7) - 1] : "", vmax = Math.max(400, ...MC.map(r => r.bm_vagua || 0));
-    box.innerHTML = `<p class="fraco">Por que o vale vai ao piso: quando a hidráulica necessária encosta na mínima, ou quando o SE se acopla ao Norte na cheia de Belo Monte.</p>
+    box.innerHTML = `<p class="fraco">Por que o vale vai ao piso: quando a hidráulica necessária encosta na mínima, ou quando o SE se acopla ao Norte na cheia de Belo Monte. Clique num mês para os números dele.</p>
       <div class="grade2"><div><h3 class="pf-h3">Folga hidráulica no vale do dia útil (SIN) · GW</h3><div id="g-folga"></div>
         <p class="cartao-nota">Necessária = demanda − renovável prevista − térmica mínima; mínima revelada = hidráulica do DESSEM nos dias com o vale todo no piso. Quando as linhas se encostam, o vale vai ao piso e sobra renovável cortada.</p></div>
       <div><h3 class="pf-h3">Acoplamento SE–Norte e Belo Monte</h3><div id="g-acopl"></div>
         <p class="cartao-nota">Barras: % dos dias úteis com o SE acoplado ao N no vale. Linha: valor da água de Belo Monte (100% = R$ ${n(vmax, 0)}), a partir de abr/2025. Na cheia do Xingu a água perde valor e, acoplado ao Norte, o vale do SE vai ao piso.</p></div></div>`;
     Q.grafico(box.querySelector("#g-folga"), { xs, rotX: rM, rotDica: rot, h: 240, y0: 0, larguraRot: 28, series: [{ nome: "Renovável cortada", cor: "var(--ink-4)", tipo: "barra", v: MC.map(r => r.corte) },
-      { nome: "Necessária", cor: "var(--s1)", v: MC.map(r => r.hid_nec), pontos: true }, { nome: "Mínima revelada", cor: "var(--ruim)", v: MC.map(r => r.gh_min), pontos: true }], casas: 1, fmtY: v => n(v, 0) });
+      { nome: "Necessária", cor: "var(--s1)", v: MC.map(r => r.hid_nec), pontos: true }, { nome: "Mínima revelada", cor: "var(--ruim)", v: MC.map(r => r.gh_min), pontos: true }], casas: 1, fmtY: v => n(v, 0), clique: m => abrirIt(itemMec(MC.find(r => r.mes === m))) });
     Q.grafico(box.querySelector("#g-acopl"), { xs, rotX: rM, rotDica: rot, h: 240, y0: 0, y1: 100, larguraRot: 28, mt: 16, depois: ({ svg, S, w, m }) => S(svg, "text", { x: w - m.r, y: 11, "text-anchor": "end", class: "g-rev-s", style: "fill:var(--ruim)" }, `valor da água: 100% = R$ ${n(vmax, 0)}`), series: [{ nome: "SE acoplado ao N (% dos úteis)", cor: "var(--s1)", tipo: "barra", v: MC.map(r => r.acopl == null ? null : 100 * r.acopl), opac: 0.5, fmt: v => n(v, 0) + "%" },
-      { nome: "Valor da água de Belo Monte", cor: "var(--ruim)", v: MC.map(r => r.bm_vagua == null ? null : 100 * Math.max(0, r.bm_vagua) / vmax), pontos: true, fmt: v => `R$ ${n(v * vmax / 100, 0)}` }], fmtY: v => n(v, 0) + "%" });
+      { nome: "Valor da água de Belo Monte", cor: "var(--ruim)", v: MC.map(r => r.bm_vagua == null ? null : 100 * Math.max(0, r.bm_vagua) / vmax), pontos: true, fmt: v => `R$ ${n(v * vmax / 100, 0)}` }], fmtY: v => n(v, 0) + "%", clique: m => abrirIt(itemMec(MC.find(r => r.mes === m))) });
   }
   desenharDia(); desenharSaz(); desenharInd(); desenharHoras(); desenharMec();
 }
