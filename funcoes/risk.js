@@ -636,51 +636,47 @@ function abaSimulador(el) {
 
 /* ---------------- Desempenho (como o bloco de desempenho do simulador.html): placas → mês a mês por antecedência com a
  * matriz previu × veio → resultado por antecedência → onde errou → faixa e premissas do teste (recolhidas) ---------------- */
-const UI_DES = { h: null, tipo: "útil" };   // h null = segue a antecedência do mês escolhido no Simulador (como no app)
-const hDes = () => UI_DES.h ?? ((iniciarSim(), D.calendario.find(c => c.mes === SIM.mes) || {}).h || 1);
+const UI_DES = { h: 1, tipo: "útil" };
 const COR_DIR = { desconto: "var(--vale)", neutro: "var(--ink-3)", "prêmio": "var(--ponta)" };
 function abaDesempenho(el) {
   const metr = D.desempenho, conf1 = D.confianca.find(r => r.h === 1 && r.direcao_prevista === "desconto");
   const h1 = D.backtest.filter(r => r.h === 1), pr = h1.filter(r => r.direcao_real === "prêmio"), acP = pr.filter(r => r.direcao_prevista === "prêmio").length;
   const desenhar = () => {
-    const H = hDes(), ante = H === 1 ? "1 mês" : `${H} meses`, rows = D.backtest.filter(r => r.h === H).sort((a, b) => (a.mes < b.mes ? -1 : 1));
+    const H = UI_DES.h, ante = H === 1 ? "1 mês" : `${H} meses`, rows = D.backtest.filter(r => r.h === H).sort((a, b) => (a.mes < b.mes ? -1 : 1));
     const cls = ["desconto", "neutro", "prêmio"], certos = rows.filter(r => r.direcao_prevista === r.direcao_real).length, x = metr.find(m => m.h === H);
     const i0 = rows.findIndex(r => r.mes >= "2025-03");
-    el.innerHTML = `<div class="resposta">
-        <div class="resp-it principal" ${Q.item(itemDesemp(metr[0]))}><span class="resp-rot">Erro médio no PLD do mês · 1 mês de antecedência</span><span class="resp-val">R$ ${n(metr[0].erro, 1)}</span><span class="resp-sub">contra ${n(metr[0].dec, 1)} supondo PLD = DECOMP · ${metr[0].meses} meses</span></div>
-        <div class="resp-it" ${Q.item(itemDesemp(metr[0]))}><span class="resp-rot">Direção certa · 1 mês</span><span class="resp-val">${pct(metr[0].dir)}</span><span class="resp-sub">desconto, neutro ou prêmio</span></div>
+    el.innerHTML = `<div class="resposta quatro enxuta">
+        <div class="resp-it" ${Q.item(itemDesemp(metr[0]))}><span class="resp-rot">Erro médio no PLD do mês · 1 mês de antecedência</span><span class="resp-val">R$ ${n(metr[0].erro, 1)}</span><span class="resp-sub">contra ${n(metr[0].dec, 1)} supondo PLD = DECOMP · ${metr[0].meses} meses</span></div>
+        <div class="resp-it" ${Q.item({ ...itemDesemp(metr[0]), id: "risk:desemp:dir" })}><span class="resp-rot">Direção certa · 1 mês</span><span class="resp-val">${pct(metr[0].dir)}</span><span class="resp-sub">desconto, neutro ou prêmio</span></div>
         <div class="resp-it" ${Q.item({ ...itemDesemp(metr[0]), id: "risk:desemp:desc" })}><span class="resp-rot">Previu desconto, veio desconto</span><span class="resp-val">${conf1 ? pct(conf1.acerto) : "—"}</span><span class="resp-sub">${conf1 ? `${conf1.meses} meses` : ""}</span></div>
         <div class="resp-it" ${Q.item({ ...itemDesemp(metr[0]), id: "risk:desemp:premio" })}><span class="resp-rot">Meses de prêmio previstos como prêmio</span><span class="resp-val">${acP} de ${pr.length}</span><span class="resp-sub">desde ${rot(h1.sort((a, b) => (a.mes < b.mes ? -1 : 1))[0].mes)} · amostra pequena, todos em 2024</span></div></div>
-      <div class="cartao"><div class="cartao-cab"><h2>Com quais premissas o erro foi medido</h2></div><dl class="det-dl texto"><dt>Data</dt><dd>Rodada da RV0 do mês-alvo (1 mês de antecedência) ou de meses antes (2 a 6 meses).</dd>
-        <dt>Vale e ponta</dt><dd>Horas do vale no piso e prêmio da ponta: média dos ${D.janela_padrao} dias antes da data, por tipo de dia — o padrão do simulador.</dd>
-        <dt>Outras horas</dt><dd>Desconto: média dos 12 meses encerrados antes da data (meses com DECOMP acima do piso).</dd>
-        <dt>DECOMP</dt><dd>O DECOMP médio realizado do mês. O simulador mede o desvio do PLD sobre o DECOMP; o erro de prever o DECOMP não entra.</dd>
-        <dt>Sem ajuste</dt><dd>Nenhuma edição manual e estresse de ponta em 0%.</dd></dl>
-        <p class="cartao-nota">Teste fora da amostra: em cada mês, o simulador foi rodado como se estivesse na data da previsão, só com o que existia naquele dia, e comparado com o PLD oficial.</p></div>
-      <div class="cartao"><div class="cartao-cab"><h2>Mês a mês: o que o simulador disse × o que aconteceu · previsão com ${ante} de antecedência</h2><div class="ctl"><span class="rot-seg">Antecedência</span>${segUI("h", [1, 2, 3, 4, 5, 6].map(h => [h, h === 1 ? "1 mês" : `${h} meses`]), H, "Antecedência")}</div></div>
-        <div class="des-grade"><div><div class="des-leg"><span><i style="--c:var(--vale)"></i>Veio desconto</span><span><i style="--c:var(--ink-3)"></i>Veio neutro</span><span><i style="--c:var(--ponta)"></i>Veio prêmio</span><span><i class="los" style="--c:var(--ink)"></i>O que o simulador previu</span><span><i style="--c:var(--sunken);border:1px solid var(--line)"></i>Faixa neutra (±5)</span><span>✓ / ✗ direção certa / errada</span></div><div id="g-des"></div>
-          <p class="cartao-nota">Desvio = PLD médio do mês − DECOMP médio, R$/MWh. Barra: o que aconteceu, na cor da direção (abaixo de −5 desconto, acima de +5 prêmio, entre os dois neutro). Losango: o que o simulador previu com ${ante} de antecedência. Quanto mais perto o losango do topo da barra, menor o erro. Desde mar/2025 todos os meses foram de desconto ou neutro; os meses de prêmio são de 2024.</p></div>
+      <div class="cartao"><div class="cartao-cab"><h2>Mês a mês: o que o simulador disse × o que aconteceu</h2><div class="ctl"><span class="rot-seg">Antecedência</span>${segUI("h", [1, 2, 3, 4, 5, 6].map(h => [h, h === 1 ? "1 mês" : `${h} meses`]), H, "Antecedência")}</div></div>
+        <div class="des-grade"><div><div id="g-des"></div>
+          <p class="cartao-nota">Desvio = PLD médio do mês − DECOMP médio, R$/MWh. Barra: o que aconteceu, na cor da direção (abaixo de −5 desconto, acima de +5 prêmio, entre os dois neutro). Ponto: o que o simulador previu com ${ante} de antecedência. Sombra: regime atual, desde mar/2025. Linhas finas: a faixa neutra de ±5.</p></div>
           <div><table class="tab des-mat"><thead><tr><th>Previu ↓ · veio →</th>${cls.map(c => `<th class="num">${DIR[c]}</th>`).join("")}</tr></thead>
             <tbody>${cls.map(p => { const lin = rows.filter(r => r.direcao_prevista === p), tot = lin.length;
               return `<tr><th scope="row">${DIR[p]}<small>${tot} ${tot === 1 ? "vez" : "vezes"}</small></th>${cls.map(v => { const k = lin.filter(r => r.direcao_real === v).length; return `<td class="num${p === v && k ? " ok" : ""}"><b>${k}</b><small>${tot ? pct(k / tot) : "—"}</small></td>`; }).join("")}</tr>`; }).join("")}</tbody></table>
-            <p class="cartao-nota">${rot(rows[0].mes)}–${rot(rows[rows.length - 1].mes)}, ${rows.length} meses. Na diagonal, os acertos: ${certos} de ${rows.length}. Erro médio com ${ante}: R$ ${n(x.erro, 1)} (só DECOMP: ${n(x.dec, 1)}).</p></div></div>${recolhidoR("risk-faixa", `Como a faixa 10–90% é calculada (${ante} de antecedência)`, `<div id="g-faixa"></div><p class="cartao-nota" id="leg-faixa"></p>`)}</div>
+            <p class="cartao-nota">${rot(rows[0].mes)}–${rot(rows[rows.length - 1].mes)}, ${rows.length} meses. Na diagonal, os acertos: ${certos} de ${rows.length}. Erro médio com ${ante}: R$ ${n(x.erro, 1)} (só DECOMP: ${n(x.dec, 1)}).</p></div></div></div>
       <div class="cartao"><div class="cartao-cab"><h2>Resultado por antecedência · SE/CO</h2><span class="fraco">clique numa linha para o mês a mês</span></div>
         <div class="tab-rola livre"><table class="tab"><thead><tr><th>Antecedência</th><th class="num">Erro médio</th><th class="num">Só o DECOMP</th><th class="num">Viés</th><th class="num">Direção certa</th><th class="num">Previu desconto → veio desconto</th></tr></thead>
         <tbody>${metr.map(m => { const k = D.confianca.find(c => c.h === m.h && c.direcao_prevista === "desconto");
           return `<tr class="${m.h === H ? "lin-sel" : ""}" ${Q.item(itemDesemp(m))}><td>${m.h} ${m.h === 1 ? "mês" : "meses"}</td><td class="num forte">${n(m.erro, 1)}</td><td class="num">${n(m.dec, 1)}</td><td class="num">${sn(m.vies, 1)}</td><td class="num">${pct(m.dir)}</td><td class="num">${k ? `${pct(k.acerto)} <span class="fraco">(${k.meses})</span>` : "—"}</td></tr>`; }).join("")}</tbody></table></div>
         <p class="cartao-nota">"Só o DECOMP" é o erro de supor PLD = DECOMP: o ganho do simulador é a diferença. Viés positivo = previu acima do oficial.</p></div>
-      ${recolhidoR("risk-onde", "Onde errou: premissas na RV0 × o que aconteceu", `<div id="des-onde"></div>`)}
-`;
+      <div class="cartao" id="des-onde"></div>
+      ${recolhidoR("risk-faixa", `Como a faixa 10–90% é calculada · ${ante}`, `<div id="g-faixa"></div><p class="cartao-nota" id="leg-faixa"></p>`)}
+      ${recolhidoR("risk-teste", "Com quais premissas o erro foi medido", `<dl class="det-dl"><dt>Data</dt><dd>Rodada da RV0 do mês-alvo (1 mês de antecedência) ou de meses antes (2 a 6 meses).</dd>
+        <dt>Vale e ponta</dt><dd>Horas do vale no piso e prêmio da ponta: média dos ${D.janela_padrao} dias antes da data, por tipo de dia — o padrão do simulador.</dd>
+        <dt>Outras horas</dt><dd>Desconto: média dos 12 meses encerrados antes da data (meses com DECOMP acima do piso).</dd>
+        <dt>DECOMP</dt><dd>O DECOMP médio realizado do mês. O simulador mede o desvio do PLD sobre o DECOMP; o erro de prever o DECOMP não entra.</dd>
+        <dt>Sem ajuste</dt><dd>Nenhuma edição manual e estresse de ponta em 0%.</dd></dl>
+        <p class="cartao-nota">Teste fora da amostra: em cada mês, o simulador foi rodado como se estivesse na data da previsão, só com o que existia naquele dia, e comparado com o PLD oficial.</p>`)}`;
     Q.grafico(el.querySelector("#g-des"), { xs: rows.map(r => r.mes), rotX: (m, i) => +m.slice(5, 7) === 1 || i === 0 ? rot(m) : +m.slice(5, 7) % 3 === 1 ? Q.u.MESC[+m.slice(5, 7) - 1] : "", rotDica: m => { const r = rows.find(z => z.mes === m); return `${rot(m)} · ${r.direcao_prevista === r.direcao_real ? "✓ direção certa" : "✗ direção errada"}`; },
-      h: 260, mb: 38, titulo: "Desvio previsto × o que aconteceu", sombras: i0 >= 0 ? [[rows[i0].mes, rows[rows.length - 1].mes]] : [], larguraRot: 30,
-      antes: ({ svg, S, y, m, w, x, bw }) => { S(svg, "rect", { x: m.l, y: y(5), width: w - m.l - m.r, height: y(-5) - y(5), class: "g-neutra" }); if (i0 > 0) S(svg, "text", { x: x(i0) - bw / 2 + 4, y: m.t + 10, class: "g-rev-s" }, "regime atual (desde mar/25)"); },
-      depois: ({ svg, S, x, y, h, m }) => rows.forEach((r, i) => { const ok_ = r.direcao_prevista === r.direcao_real, yp = y(r.delta_prev);
-        S(svg, "rect", { x: x(i) - 4, y: yp - 4, width: 8, height: 8, fill: "var(--ink)", stroke: "var(--surface)", "stroke-width": 1.2, transform: `rotate(45 ${x(i)} ${yp})` });
-        S(svg, "text", { x: x(i), y: h - m.b + 12, "text-anchor": "middle", class: ok_ ? "g-ok" : "g-erro" }, ok_ ? "✓" : "✗"); }),
+      h: 230, titulo: "Desvio previsto × o que aconteceu", sombras: i0 >= 0 ? [[rows[i0].mes, rows[rows.length - 1].mes]] : [], refs: [{ v: 5 }, { v: -5 }], larguraRot: 30,
       series: [{ nome: "Aconteceu (cor = direção)", cor: "var(--vale)", tipo: "barra", v: rows.map(r => r.delta_real), corDe: (v, i) => COR_DIR[rows[i].direcao_real] },
-        { nome: "Previsto", cor: "var(--ink)", v: rows.map(r => r.delta_prev), opac: 0, semLegenda: false }], casas: 1, fmtY: v => sn(v, 0),
+        { nome: "Previsto", cor: "var(--ink)", v: rows.map(r => r.delta_prev), opac: 0, pontos: true }], casas: 1, fmtY: v => sn(v, 0),
       clique: m => { const it = itemDesemp(x); Q.item(it); Q.abrirPainel(it.id); } });
     desenharOnde(); desenharFaixa();
+    el.querySelectorAll(".resposta.enxuta .resp-rot, .resposta.enxuta .resp-sub").forEach(x => { if (!x.dataset.dica) x.dataset.dica = x.textContent.trim(); });
     el.querySelectorAll(".cartao-cab [data-ui]").forEach(b => b.onclick = () => { UI_DES.h = +b.dataset.v; desenhar(); });
     ligarRec(el);
   };
@@ -689,7 +685,7 @@ function abaDesempenho(el) {
     const box = el.querySelector("#des-onde"), T = UI_DES.tipo, parcialMes = D.referencia[0].ultimo_dia.slice(0, 7);
     const rows = (D.premissas_mensal[T] || []).filter(r => r.mes < parcialMes && r.rv0_horas_piso != null).sort((a, b) => (a.mes < b.mes ? -1 : 1)), xs = rows.map(r => r.mes);
     const rotM = (m, i) => +m.slice(5, 7) === 1 || i === 0 ? rot(m) : +m.slice(5, 7) % 3 === 1 ? Q.u.MESC[+m.slice(5, 7) - 1] : "";
-    box.innerHTML = `<div class="pf-ctl">${segUI("tipo", TIPOS_SEG, T, "Tipo de dia")}</div>
+    box.innerHTML = `<div class="cartao-cab"><h2>Onde errou: premissas na RV0 × o que aconteceu</h2><div class="ctl">${segUI("tipo", TIPOS_SEG, T, "Tipo de dia")}</div></div>
       <div class="grade3"><div><h3>Horas do vale no piso · de 8</h3><div id="g-on-piso"></div></div><div><h3>Desconto das outras horas · % do espaço</h3><div id="g-on-fora"></div></div><div><h3>Preço da ponta · R$/MWh</h3><div id="g-on-ponta"></div></div></div>
       <p class="cartao-nota">${NOME_T[T]}. Linha: o que aconteceu no mês. Ponto: o que o simulador usaria na rodada da RV0 do mês (média dos ${D.janela_padrao} dias anteriores), a premissa da previsão de 1 mês. Na ponta, o ponto é o DECOMP realizado mais o prêmio da janela: separa o erro da premissa do erro do DECOMP.</p>
       ${recolhidoR("risk-onde-t", "Ver a tabela", `<div class="tab-rola"><table class="tab"><thead><tr><th>Mês</th><th class="num">Dias</th><th class="num">DECOMP</th><th class="num">Horas no piso · RV0 → real</th><th class="num">Outras horas · RV0 → real</th><th class="num">Ponta R$ · RV0 → real</th></tr></thead>
@@ -698,12 +694,12 @@ function abaDesempenho(el) {
       series: [...(dec ? [{ nome: "DECOMP", cor: "var(--ink-3)", tipo: "degrau", v: rows.map(r => r.decomp), larg: 1.2 }] : []), { nome: "Realizado", cor: "var(--s1)", v: rows.map(r => r[real] == null ? null : r[real] * (fmt === "%" ? 100 : 1)) },
         { nome: "Premissa na RV0", cor: "var(--ponta)", v: rows.map(r => r[rv0] == null ? null : r[rv0] * (fmt === "%" ? 100 : 1)), opac: 0, pontos: true }], casas: fmt === "h" ? 1 : 0, fmtY: v => fmt === "%" ? sn(v, 0) + "%" : n(v, 0) });
     g("#g-on-piso", "horas_piso", "rv0_horas_piso", "h", 0, 8); g("#g-on-fora", "frac_fora", "rv0_frac_fora", "%"); g("#g-on-ponta", "ponta_media", "rv0_ponta", "R$", 0, null, true);
-    box.querySelectorAll("[data-ui]").forEach(b => b.onclick = () => { UI_DES.tipo = b.dataset.v; desenharOnde(); });
+    box.querySelectorAll(".cartao-cab [data-ui]").forEach(b => b.onclick = () => { UI_DES.tipo = b.dataset.v; desenharOnde(); });
     ligarRec(box);
   }
   // faixa 10–90%: os erros do backtest (regime atual) na antecedência escolhida, do menor ao maior
   function desenharFaixa() {
-    const H = hDes(), rs = D.backtest.filter(r => r.h === H && r.mes >= "2025-03").sort((a, b) => a.erro - b.erro), e = D.confianca.find(r => r.h === H);
+    const H = UI_DES.h, rs = D.backtest.filter(r => r.h === H && r.mes >= "2025-03").sort((a, b) => a.erro - b.erro), e = D.confianca.find(r => r.h === H);
     Q.grafico(el.querySelector("#g-faixa"), { xs: rs.map(r => r.mes), rotX: rot, h: 160, titulo: "Erros do backtest", larguraRot: 40,
       series: [{ nome: "Erro do mês (previsto − oficial)", cor: "var(--ink-2)", tipo: "barra", v: rs.map(r => r.erro), corDe: v => v < e.erro_p10 || v > e.erro_p90 ? "var(--ruim)" : "var(--ink-3)" }],
       refs: [{ v: e.erro_p10, nome: `p10 ${sn(e.erro_p10, 1)}` }, { v: e.erro_p90, nome: `p90 ${sn(e.erro_p90, 1)}` }], casas: 1, fmtY: v => sn(v, 0) });
