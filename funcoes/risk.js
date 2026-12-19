@@ -443,7 +443,7 @@ function htmlDiasMes(c, R, diasM) {
   const estMes = Math.max(diasM.reduce((a, x) => a + x.pld_dia_esperado_com_pct, 0) / N, c.piso), pu = R.sensibilidade.preco_ponta_util;
   const nU = diasM.filter(x => x._cod === "u").length, nS = diasM.filter(x => x._cod === "s").length;
   return `<div class="sim-h-cab"><span class="fraco">${nU} úteis, ${nS} sábados, ${diasM.length - nU - nS} domingos e feriados · média dos dias <b>${n(pldMes, 1)}</b>${confere ? " = PLD previsto ✓" : ""}</span><button type="button" class="btn mini" data-csv>Baixar CSV</button></div>
-    <div class="tab-rola"><table class="tab"><thead><tr><th>Data</th><th>Tipo</th><th class="num">Piso<small>h/dia</small></th><th class="num">Outras<small>R$</small></th><th class="num">Ponta<small>R$</small></th><th class="num">PLD dia<small>R$/MWh</small></th><th class="num" data-dica="PLD esperado do dia útil com a ponta em R$ ${n(pu, 0)} em ${n(SIM.pct, 0)}% dos dias úteis">Estresse ${n(SIM.pct, 0)}%<small>ponta ${n(pu, 0)}</small></th></tr></thead>
+    <div class="tab-rola livre"><table class="tab compacta"><thead><tr><th>Data</th><th>Tipo</th><th class="num">Piso<small>h/dia</small></th><th class="num">Outras<small>R$</small></th><th class="num">Ponta<small>R$</small></th><th class="num">PLD dia<small>R$/MWh</small></th><th class="num" data-dica="PLD esperado do dia útil com a ponta em R$ ${n(pu, 0)} em ${n(SIM.pct, 0)}% dos dias úteis">Estresse ${n(SIM.pct, 0)}%<small>ponta ${n(pu, 0)}</small></th></tr></thead>
     <tbody>${diasM.map(x => `<tr class="${x._cod === "u" ? "" : "fds"}"><td>${ddmm(x.data)} ${x.dia}</td><td>${x.tipo}</td><td class="num">${n(x.horas_piso, 1)}</td><td class="num">${n(x.outras_horas, 1)}</td><td class="num">${n(x.ponta, 1)}</td><td class="num forte">${n(x.pld_dia, 1)}</td><td class="num">${n(x.pld_dia_esperado_com_pct, 1)}</td></tr>`).join("")}
       <tr class="sim-tot"><td colspan="5">Média dos ${diasM.length} dias${confere ? " = PLD previsto ✓" : ""}</td><td class="num forte">${n(pldMes, 1)}</td><td class="num">${n(estMes, 1)}</td></tr></tbody></table></div>
     <p class="cartao-nota">No modelo, todos os dias do mesmo tipo têm o mesmo preço: a tabela mostra como o PLD do mês se forma pelo calendário, não uma previsão de cada dia. PLD do dia = [horas do vale no piso × piso + (20 − horas no piso) × outras horas + 4 × ponta] ÷ 24. A última coluna é o PLD esperado de cada dia útil com a ponta em R$ ${n(pu, 0)} em ${n(SIM.pct, 0)}% dos dias úteis; a média dela é o PLD com a sensibilidade.</p>`;
@@ -479,9 +479,9 @@ function dispersaoPonta(el, mes, T) {
 function abaSimulador(el) {
   iniciarSim();
   el.innerHTML = `<div id="sim-topo"></div>
+    <div class="cartao" id="sim-pm"></div>
     <div class="cartao" id="sim-hist"></div>
     <div id="sim-mm"></div>
-    <div class="cartao" id="sim-pm"></div>
     <p class="cartao-nota">Análise estatística, não é PLD oficial. O PLD horário é publicado pela CCEE com os decks do DESSEM.</p>`;
   const topo = el.querySelector("#sim-topo");
   const janelas = Object.keys(D.premissas_janelas).filter(x => /^\d+$/.test(x)).sort((a, b) => a - b);
