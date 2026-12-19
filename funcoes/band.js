@@ -274,7 +274,8 @@ function abaHistorico(el) {
       [pct(mediaH(ac.modelo, 0, 3)), `de acerto até M+3, contra ${pct(mediaH(ac.persistencia, 0, 3))} de repetir a bandeira atual`, "band:des:m3", `Média de M+1 a M+3: modelo ${pct(mediaH(ac.modelo, 0, 3))}, repetir a bandeira ${pct(mediaH(ac.persistencia, 0, 3))}, ano anterior ${pct(mediaH(ac.ano_anterior, 0, 3))}.`],
       [pct(ds.cobertura_li_ls), "das bandeiras reais ficaram entre os cenários úmido e seco", "band:des:cob", `Em ${pct(ds.cobertura_li_ls)} dos meses do backtest, a bandeira real ficou entre os cenários úmido (P90) e seco (P10).`],
       [pct(mediaH(ac.modelo, 3, 6)), "de acerto de M+4 a M+6: use como cenário", "band:des:m46", `Média de M+4 a M+6: modelo ${pct(mediaH(ac.modelo, 3, 6))}; teto com a chuva real ${pct(mediaH(ac.oraculo, 3, 6))}. Nesse horizonte, a projeção é cenário, não previsão.`]];
-    el.innerHTML = `<div class="cartao"><div class="cartao-cab"><h2>${VAR ? (V === "gsf" ? "GSF oficial e evolução das projeções" : "PLD gatilho oficial e evolução das projeções · R$/MWh") : "Bandeiras acionadas e evolução das projeções"}</h2><div class="ctl">
+    el.innerHTML = `<div class="resposta quatro enxuta">${tilesD.map(([v, d, id, res]) => `<div class="resp-it" ${Q.item({ id, titulo: "Desempenho das Bandeiras", valor: v, resumo: `<p>${res}</p><p>Backtest com ${ds.n_decks} decks (${rot(ds.periodo[0])} a ${rot(ds.periodo[1])}) e ${ds.n_previsoes} previsões.</p>`, origem: origem() })}><span class="resp-val">${v}</span><span class="resp-sub">${d}</span></div>`).join("")}</div>
+      <div class="cartao"><div class="cartao-cab"><h2>${VAR ? (V === "gsf" ? "GSF oficial e evolução das projeções" : "PLD gatilho oficial e evolução das projeções · R$/MWh") : "Bandeiras acionadas e evolução das projeções"}</h2><div class="ctl">
           <span class="seg mini" role="group" aria-label="Variável">${[["cor", "Bandeira"], ["gsf", "GSF"], ["pld", "PLD gatilho"]].map(([k, t]) => `<button type="button" data-hv="${k}" aria-pressed="${k === V}">${t}</button>`).join("")}</span>
           <span class="seg mini" role="group" aria-label="Rodadas">${[["6", "Últimas 6 rodadas"], ["12", "Últimas 12"], ["todas", "Todas"]].map(([k, t]) => `<button type="button" data-hn="${k}" aria-pressed="${k === UI_HIS.nr}">${t}</button>`).join("")}</span></div></div>
         <div class="tab-rola"><table class="tab ev" style="--nc:${cols.length}"><thead><tr><th>Rodada</th>${cols.map(a => `<th class="num${a.endsWith("-01") ? " ano" : ""}">${rot(a)}</th>`).join("")}</tr></thead><tbody>${linOf}${linhas}</tbody></table></div>
@@ -291,11 +292,6 @@ function abaHistorico(el) {
         <p class="cartao-nota">Barras: o adicional da bandeira oficial. Na projeção, a linha tracejada é o adicional esperado pela chance de cada cor e a faixa vai do adicional no cenário úmido ao do seco, com os valores vigentes: amarela R$ ${n(D.adicional_vigente.Amarela / 10, 3)}, vermelha 1 R$ ${n(D.adicional_vigente["Vermelha 1"] / 10, 3)}, vermelha 2 R$ ${n(D.adicional_vigente["Vermelha 2"] / 10, 3)}.</p></div>
         <div class="cartao"><div class="cartao-cab"><h2>Calibração das probabilidades</h2><span class="fraco">prevista × observada</span></div><div id="g-cal-l"></div>
           <p class="cartao-nota">Cada ponto junta as previsões com chance parecida para uma cor: no eixo, a chance média prevista; na altura, quantas vezes a cor veio. Na diagonal, a chance prevista acontece na mesma proporção. Tamanho do ponto e "n": quantos casos; ponto pequeno pesa pouco.</p></div></div>
-      <div class="resposta quatro enxuta">${tilesD.map(([v, d, id, res]) => `<div class="resp-it" ${Q.item({ id, titulo: "Desempenho das Bandeiras", valor: v, resumo: `<p>${res}</p><p>Backtest com ${ds.n_decks} decks (${rot(ds.periodo[0])} a ${rot(ds.periodo[1])}) e ${ds.n_previsoes} previsões.</p>`, origem: origem() })}><span class="resp-val">${v}</span><span class="resp-sub">${d}</span></div>`).join("")}</div>
-      <div class="bdes"><div class="cartao"><div class="cartao-cab"><h2>Taxa de acerto por horizonte de projeção</h2></div>
-          <div class="legenda-b"><span class="leg-s"><i class="barra" style="--c:var(--s1)"></i>Modelo</span><span class="leg-s"><i class="barra" style="--c:var(--ink-3)"></i>Mesmo mês do ano anterior</span><span class="leg-s"><i class="barra" style="--c:var(--line)"></i>Repetir a bandeira atual</span><span class="leg-s"><i class="trac" style="--c:var(--ink)"></i>Teto (chuva real)</span></div><div id="g-ac"></div></div>
-        <div class="cartao"><div class="cartao-cab"><h2>Calibração das probabilidades</h2></div><div id="g-cal"></div>
-          <p class="cartao-nota">Quando o modelo diz X%, a cor acontece em quantos % dos casos? Na diagonal, perfeito. Tamanho do ponto: número de casos.</p></div></div>
       <p class="cartao-nota">Backtest com ${ds.n_decks} decks (${rot(ds.periodo[0])} a ${rot(ds.periodo[1])}) e ${ds.n_previsoes} previsões, feitas só com a informação disponível na data de cada deck.</p>`;
     el.querySelectorAll(".resposta.enxuta .resp-sub").forEach(x => { x.dataset.dica = x.textContent.trim(); });
     // acerto (linhas) com a altura que sobra no cartão, para acompanhar o da bandeira de cada mês ao lado
@@ -320,7 +316,7 @@ function abaHistorico(el) {
           S(svg, "text", { x: x(k) + r + 3, y: y(c.observada * 100) + 3.5, class: "g-val", style: "fill:var(--ink-2)" }, `n ${c.n}`); }) });
       cal(220);
       const Rc = el.querySelector("#g-cal-l").closest(".cartao"), Lc = Rc.previousElementSibling;
-      if (Lc && Lc.offsetTop === Rc.offsetTop) { Rc.style.alignSelf = "start"; const folga = Lc.offsetHeight - Rc.offsetHeight; Rc.style.alignSelf = ""; if (folga > 8) cal(220 + folga - 4); } } desenharAcerto(el.querySelector("#g-ac")); desenharCal(el.querySelector("#g-cal"));
+      if (Lc && Lc.offsetTop === Rc.offsetTop) { Rc.style.alignSelf = "start"; const folga = Lc.offsetHeight - Rc.offsetHeight; Rc.style.alignSelf = ""; if (folga > 8) cal(220 + folga - 4); } }
     el.querySelectorAll("[data-hv]").forEach(b => b.onclick = () => { UI_HIS.v = b.dataset.hv; desenhar(); });
     el.querySelectorAll("[data-hn]").forEach(b => b.onclick = () => { UI_HIS.nr = b.dataset.hn; desenhar(); });
     el.querySelectorAll("[data-had]").forEach(b => b.onclick = () => { UI_HIS.ad = b.dataset.had; desenhar(); });
@@ -335,35 +331,6 @@ function abaHistorico(el) {
         { nome: "Faixa úmido–seco", cor: "var(--am)", tipo: "faixa", lo: serie.map(s => s.proj ? s.lo : null), hi: serie.map(s => s.proj ? s.hi : null), opac: 0.18, fmt: v => `R$ ${n(v, 3)}` },
         { nome: "Esperado", cor: "var(--ink)", v: serie.map(s => s.proj ? s.v : null), pontos: true, tracejado: true, fmt: v => `R$ ${n(v, 3)}` }], casas: 3, fmtY: v => n(v, 1),
       depois: ({ svg, S, x, bw, m, h }) => { if (i0 < 0) return; const xx = x(ult) + bw / 2; S(svg, "line", { x1: xx, x2: xx, y1: m.t, y2: h - m.b, stroke: "var(--ink-3)", "stroke-dasharray": "2 3" }); S(svg, "text", { x: xx + 4, y: m.t + 9, class: "g-rev-s" }, "projeção"); } });
-  }
-  // acerto por horizonte: barras agrupadas (modelo, ano anterior, repetir) e o teto tracejado
-  function desenharAcerto(box) {
-    const S = Q.S, w = 440, h = 240, m = { l: 38, r: 6, t: 18, b: 24 };
-    box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" class="bsvg" role="img" aria-label="Acerto por horizonte"></svg>`; const svg = box.firstElementChild;
-    const y = v => m.t + (h - m.t - m.b) * (1 - v), gw = (w - m.l - m.r) / 6;
-    [0, 0.25, 0.5, 0.75, 1].forEach(t => { S(svg, "line", { x1: m.l, x2: w - m.r, y1: y(t), y2: y(t), class: "g-grade" }); S(svg, "text", { x: m.l - 5, y: y(t) + 3, "text-anchor": "end", class: "g-eixo" }, pct(t)); });
-    const S3 = [["modelo", "var(--s1)", "Modelo"], ["ano_anterior", "var(--ink-3)", "Mesmo mês do ano anterior"], ["persistencia", "var(--line)", "Repetir a bandeira atual"]];
-    for (let i = 0; i < 6; i++) {
-      const bw = Math.min(18, (gw - 16) / 3);
-      S3.forEach(([k, cor, nome], j) => { const x0 = m.l + i * gw + (gw - bw * 3 - 4) / 2 + j * (bw + 2), v = ac[k][i];
-        const r = S(svg, "rect", { x: x0, y: y(v), width: bw, height: y(0) - y(v), fill: cor, rx: 2 });
-        if (j === 0) S(svg, "text", { x: x0 + bw / 2, y: y(v) - 4, "text-anchor": "middle", class: "g-val" }, pct(v));
-        Q.dica(r, `M+${i + 1} · ${nome}: ${pct(v)}<br>teto (chuva real): ${pct(ac.oraculo[i])}`); });
-      S(svg, "line", { x1: m.l + i * gw + 6, x2: m.l + (i + 1) * gw - 6, y1: y(ac.oraculo[i]), y2: y(ac.oraculo[i]), stroke: "var(--ink)", "stroke-width": 1.6, "stroke-dasharray": "4 3" });
-      S(svg, "text", { x: m.l + i * gw + gw / 2, y: h - 6, "text-anchor": "middle", class: "g-eixo" }, "M+" + (i + 1));
-    }
-  }
-  // calibração: bolhas do tamanho da amostra, eixos lineares 0–100%
-  function desenharCal(box) {
-    const S = Q.S, w = 440, h = 240, m = { l: 40, r: 12, t: 10, b: 30 }, C = ds.confiabilidade || [];
-    box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" class="bsvg" role="img" aria-label="Probabilidade prevista por frequência observada"></svg>`; const svg = box.firstElementChild;
-    const x = v => m.l + v * (w - m.l - m.r), y = v => m.t + (1 - v) * (h - m.t - m.b);
-    [0, 0.25, 0.5, 0.75, 1].forEach(t => { S(svg, "line", { x1: m.l, x2: w - m.r, y1: y(t), y2: y(t), class: "g-grade" }); S(svg, "text", { x: m.l - 5, y: y(t) + 3, "text-anchor": "end", class: "g-eixo" }, pct(t)); S(svg, "text", { x: x(t), y: h - 14, "text-anchor": "middle", class: "g-eixo" }, pct(t)); });
-    S(svg, "line", { x1: x(0), y1: y(0), x2: x(1), y2: y(1), stroke: "var(--ink-3)", "stroke-dasharray": "4 3" });
-    const nmax = Math.max(...C.map(c => c.n));
-    C.forEach(c => { const ci = S(svg, "circle", { cx: x(c.prevista), cy: y(c.observada), r: 4 + 9 * Math.sqrt(c.n / nmax), fill: "var(--s1)", opacity: 0.75, stroke: "var(--surface)", "stroke-width": 1.5 });
-      Q.dica(ci, `Chance dada ≈ ${pct(c.prevista)}<br>aconteceu em ${pct(c.observada)} · ${c.n} casos`); });
-    S(svg, "text", { x: w - m.r, y: h - 1, "text-anchor": "end", class: "g-eixo" }, "chance dada →");
   }
   desenhar();
 }
