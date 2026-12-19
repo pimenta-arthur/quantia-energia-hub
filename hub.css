@@ -1458,3 +1458,33 @@ svg.bmini, svg.bsvg { width: 100%; height: auto; display: block; overflow: visib
 .prem-btn:hover, .prem-btn:focus-visible { border-color: var(--line); color: var(--ink); }
 .prem-btn span { color: var(--ink-3); margin-left: 2px; }
 .prem-lista { margin: 6px 0 0; padding-left: 18px; } .prem-lista li { margin: 2px 0; }
+
+/* Hidrologia (auditoria 19/12/26) */
+.hy-leitura { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.hy-leitura b { color: var(--ink); }
+.grade-hyd4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
+@media (max-width: 760px) { .grade-hyd4 { grid-template-columns: 1fr; } }
+.hyd-p { min-width: 0; border: 1px solid var(--line-soft); border-radius: 10px; padding: 10px 12px 4px; }
+.hyd-p.em-destaque { border-color: var(--acc); }
+.hyd-p-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.hyd-p-cab .pf-h3 { margin: 0; }
+.hyd-res { margin: 4px 0 2px; font-size: 12px; color: var(--ink-2); }
+.cor-simt { color: var(--s2) !important; }
+.tab.hy-mes td small, .tab td small { display: block; font-size: 10.5px; color: var(--ink-3); font-weight: 400; }
+.tab tr.hy-ini > * { border-top: 1px solid var(--line); }
+.hy-bom { color: var(--s1); font-weight: 600; } .hy-ruim { color: var(--s3); font-weight: 600; }
+.hy-cima { color: var(--s1); } .hy-baixo { color: var(--s3); }
+.hy-estado { margin: 0 0 8px; font-size: 12.5px; color: var(--ink-2); }
+.hy-sub { margin: -4px 0 8px; font-size: 12px; }
+.chip-tg { font: inherit; font-size: 12px; border: 1px solid var(--line-soft); background: none; color: var(--ink-2); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+.chip-tg[aria-pressed="true"] { background: var(--acc-soft, var(--sunken)); color: var(--ink); border-color: var(--acc); }
+details.rec-in { margin: 10px 0 0; } details.rec-in > summary { cursor: pointer; font-size: 13px; color: var(--acc); margin-bottom: 8px; }
+.hy-leit { display: flex; flex-direction: column; }
+.hy-leit-it { display: grid; grid-template-columns: 130px 1fr 1fr; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line-soft); font-size: 13px; line-height: 1.45; }
+.hy-leit-it:first-child { border-top: 0; padding-top: 2px; }
+@media (max-width: 900px) { .hy-leit-it { grid-template-columns: 1fr; gap: 6px; } }
+.hy-leit-g { display: flex; flex-direction: column; gap: 2px; }
+.hy-leit-g .link { font: inherit; font-size: 12px; color: var(--acc); background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+.hy-rot { display: block; font-size: 10.5px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 2px; }
+.hy-implica { border-left: 2px solid var(--line-soft); padding-left: 12px; color: var(--ink-2); }
+.hy-implica.forte { border-left-color: var(--acc); color: var(--ink); }
