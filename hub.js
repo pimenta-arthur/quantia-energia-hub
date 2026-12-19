@@ -759,8 +759,9 @@ Q.grafico = function (el, o) {
     leg.innerHTML = (o.legTitulo ? `<span class="leg-x">${esc(o.legTitulo)}</span>` : "") +
       visiveis.map(s => `<span class="leg-s"><i class="${s.tipo === "faixa" ? "faixa" : s.tracejado ? "trac" : s.tipo === "barra" || s.tipo === "pilha" ? "barra" : ""}" style="--c:${s.cor}"></i>${esc(s.nome)}</span>`).join("");
     const valorDe = (s, k) => s.tipo === "faixa" ? (ok(s.lo[k]) && ok(s.hi[k]) ? `${(s.fmt || fy)(s.lo[k])} a ${(s.fmt || fy)(s.hi[k])}` : null) : ok(s.v[k]) ? (s.fmt || (z => n(z, o.casas ?? 1)))(s.v[k]) : null;
+    const naDica = o.series.filter(s => s.nome && (!s.semLegenda || s.naDica));   // naDica: fora da legenda, mas com o valor na dica
     const htmlPonto = i => `<div class="gd-cab">${esc((o.rotDica || o.rotX || String)(xs[i], i))}</div>` +
-      visiveis.map(s => { const v = valorDe(s, i); return v == null ? "" : `<div class="gd-l"><i class="${s.tipo === "faixa" ? "faixa" : s.tracejado ? "trac" : s.tipo === "barra" || s.tipo === "pilha" ? "barra" : ""}" style="--c:${s.cor}"></i><span>${esc(s.nome)}</span><b>${v}</b></div>`; }).join("") +
+      naDica.map(s => { const v = valorDe(s, i); return v == null ? "" : `<div class="gd-l"><i class="${s.tipo === "faixa" ? "faixa" : s.tracejado ? "trac" : s.tipo === "barra" || s.tipo === "pilha" ? "barra" : ""}" style="--c:${s.cor}"></i><span>${esc(s.nome)}</span><b>${v}</b></div>`; }).join("") +
       (o.clique ? `<div class="gd-pe">clique para o detalhe</div>` : "");
     c.marcar = (xv, propria) => {
       const i = xv == null ? null : ix.get(String(xv));

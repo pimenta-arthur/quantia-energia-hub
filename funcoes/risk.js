@@ -852,12 +852,12 @@ function montarPerfis(el) {
       <p class="cartao-nota">${UI_PF.visao === "mes" ? "Uma barra por ano com a média de todas as horas do mês" : "Uma linha por ano: a média dos dias do mês em cada hora"}; escala comum aos 12 painéis. ${rot(ultMes)} é parcial, até ${dataBr(D.referencia[0].ultimo_dia)}.${["demanda", "renov_com_mmgd"].includes(V) ? " Quebra em 29/04/2023: antes, a MMGD vinha descontada da demanda e não aparecia na renovável; compare só de 2024 em diante." : ""} Clique num mês para comparar os anos no detalhe.</p>`;
     box.querySelectorAll("[data-m]").forEach(g => { const k = +g.dataset.m, chave = a => `${a}-${String(k).padStart(2, "0")}`, abrir = () => abrirIt(itemMesAno(V, sub, k, anos));
       g.parentElement.querySelector("h3").onclick = abrir; g.parentElement.querySelector("h3").classList.add("clicavel");
-      if (UI_PF.visao === "mes") Q.grafico(g, { xs: anos, rotX: a => String(a).slice(2), rotDica: String, h: 170, ml: 36, mr: 4, mt: 16, nt: 3, y0: z0, y1: z1, larguraRot: 18,
+      if (UI_PF.visao === "mes") Q.grafico(g, { xs: anos, rotX: a => String(a).slice(2), rotDica: a => `${Q.u.MESL[k - 1]} de ${a}${chave(a) === ultMes ? " (parcial)" : ""}`, h: 170, ml: 36, mr: 4, mt: 16, nt: 3, y0: z0, y1: z1, larguraRot: 18,
         series: [{ nome: "Média do mês", cor: "var(--s1)", tipo: "barra", v: anos.map(a => mm[chave(a)] ?? null), corDe: (v, i) => corAno(anos[i], anos), opacDe: i => chave(anos[i]) === ultMes ? 0.5 : 1, fmt: fmtVar(un) }], fmtY: eixoVar(un),
         depois: ({ svg, S, x, y, bw }) => anos.forEach((a, i) => { const v = mm[chave(a)]; if (v == null) return; S(svg, "text", { x: x(i), y: y(Math.max(v, 0)) - 3, "text-anchor": "middle", class: "g-val" }, un === "MW" ? n(v / 1000, 1) : n(v, 0));
           if (chave(a) === ultMes) S(svg, "rect", { x: x(i) - bw * 0.34, y: y(Math.max(v, 0)), width: bw * 0.68, height: Math.abs(y(v) - y(0)), class: "g-parcial" }); }), clique: abrir });
-      else Q.grafico(g, { xs: HORAS, rotX: h => h % 6 === 0 ? `${h}h` : "", rotDica: h => `${h}h`, h: 170, ml: 36, mr: 4, nt: 3, y0, y1, sombras: SOMBRAS_H, larguraRot: 20,
-        series: anos.filter(a => dd[chave(a)]).map(a => ({ nome: String(a), cor: corAno(a, anos), v: dd[chave(a)], larg: a === anos[anos.length - 1] ? 2 : 1.2, semLegenda: true, fmt: fmtVar(un) })), fmtY: eixoVar(un), clique: abrir }); });
+      else Q.grafico(g, { xs: HORAS, rotX: h => h % 6 === 0 ? `${h}h` : "", h: 170, ml: 36, mr: 4, nt: 3, y0, y1, sombras: SOMBRAS_H, larguraRot: 20,
+        series: anos.filter(a => dd[chave(a)]).reverse().map(a => ({ nome: chave(a) === ultMes ? `${a} (parcial)` : String(a), cor: corAno(a, anos), v: dd[chave(a)], larg: a === anos[anos.length - 1] ? 2 : 1.2, semLegenda: true, naDica: true, fmt: fmtVar(un) })), fmtY: eixoVar(un), rotDica: h => `${Q.u.MESL[k - 1]} · ${h}h`, clique: abrir }); });
     ligar(box, desenharSaz);
   }
   // 3. indicadores por ano
@@ -992,7 +992,8 @@ Q.registrar({
   id: "risk", codigo: "risk", tecla: 2, nome: "PLD diário", icone: "risk", sinonimos: ["dessem", "pld", "decomp", "simulador"],
   pergunta: "Onde está o PLD do dia contra o DECOMP, e o que esperar do mês?",
   carregar: () => Promise.all(K.map(k => Q.json(`risk_lab_dessem/${k}.json`).then(v => { D[k] = v; }))).then(() => { if (!window.ContaSimulador) throw new Error("Falta a conta do app: simulador_conta.js."); }),
-  frescor: () => { const E = D.estado; return `<span class="fr-lbl">Dados até</span>${frHtml()}<span class="fr-lbl">CCEE publicou até</span><span class="fr-txt">${dataBr(E.ultimo_publicado)}</span>${E.calculados ? `<span class="fr-txt fraco">${ddmm(E.calculados[0])} a ${ddmm(E.calculados[1])}: calculado do deck</span>` : ""}<span class="fr-txt fraco">modelo ${esc(E.modelo)} · vale ${E.vale ? `${E.vale[0]}h–${E.vale[1]}h` : "8h–15h"} · ponta ${E.ponta ? `${E.ponta[0]}h–${E.ponta[1]}h` : "18h–21h"}</span><span class="fr-lbl">publicado em</span>${Q.frescor(E.gerado_em, 7, "Rodada").html}`; },
+  frescor: () => { const E = D.estado, det = `CCEE publicou até ${dataBr(E.ultimo_publicado)}${E.calculados ? ` · ${ddmm(E.calculados[0])} a ${ddmm(E.calculados[1])} calculado do deck` : ""} · modelo ${E.modelo} · vale ${E.vale ? `${E.vale[0]}h–${E.vale[1]}h` : "8h–15h"} · ponta ${E.ponta ? `${E.ponta[0]}h–${E.ponta[1]}h` : "18h–21h"}`;
+    return `<span class="fr-lbl" data-dica="${esc(det)}">Último deck</span>${frHtml()}<span class="fr-lbl">rodada</span>${Q.frescor(E.gerado_em, 7, "Rodada").html}`; },
   abas: [{ id: "hoje", nome: "Hoje e mês", montar: abaHoje, chaves: ["nivel", "desvio"] }, { id: "simulador", nome: "Simulador", montar: abaSimulador, chaves: ["simular", "previsao"] }, { id: "perfis", nome: "Perfis", montar: abaPerfis, chaves: ["perfil", "calor", "sazonalidade", "indicadores", "piso", "mecanismos", "carga"] }, { id: "desempenho", nome: "Desempenho", montar: abaDesempenho, chaves: ["backtest", "erro"] },
     { id: "metodologia", nome: "Metodologia", montar: el => Q.documento(el, { arquivo: "metodologia/risk_lab_dessem.html" }), chaves: ["metodologia", "passo a passo", "glossario"] }],
   widgets, alertas, comandos,
