@@ -577,14 +577,14 @@ function abaSimulador(el) {
     if (!UI_SIM.pmMes || !xs.includes(UI_SIM.pmMes)) UI_SIM.pmMes = xs[xs.length - 1];
     const sel = UI_SIM.pmMes, rs = rows.find(r => r.mes === sel), parcial = sel === D.referencia[0].ultimo_dia.slice(0, 7), nh = (((D.ponta_horas || {})[sel] || {})[T] || []).length;
     pm.innerHTML = `<div class="cartao-cab"><h2>Preço da ponta por mês e dispersão</h2><div class="ctl">${segUI("tpm", TIPOS_SEG, T, "Tipo de dia")}</div></div>
-      <div class="sim-h-cab"><h3 class="pf-h3">Preço médio da ponta (18h–21h) por mês</h3><span class="fraco">clique num mês para ver a dispersão abaixo</span></div><div id="g-pm"></div>
+      <div class="sim-h-cab"><h3 class="pf-h3">Preço médio da ponta (18h–21h) por mês</h3><span class="fraco">clique num mês para ver a dispersão abaixo e o detalhe</span></div><div id="g-pm"></div>
       <div class="sim-h-cab"><h3 class="pf-h3">Dispersão das horas de ponta · ${Q.u.rotLongo(sel)}${parcial ? " (parcial)" : ""} · ${NOME_T[T].toLowerCase()} · ${nh} horas</h3><span class="fraco">cada bolha = faixa de preço; tamanho = número de horas</span></div><div id="g-disp"></div>
       <p class="cartao-nota">${NOME_T[T]}. Em cima, a média das horas de 18h a 21h de cada mês, com a faixa do menor ao maior dia e o DECOMP médio. Embaixo, cada hora de ponta do mês selecionado: as bolhas juntam horas de preço parecido e as linhas marcam os percentis 10, 50 e 90 e o DECOMP médio. O mês corrente é parcial.${rs ? ` Em ${rot(sel)}: ponta média R$ ${n(rs.ponta, 0)}, prêmio ${sn(rs.premio, 0)}, hora mais cara ${n(rs.ponta_max_hora, 0)}.` : ""}</p>`;
     Q.grafico(pm.querySelector("#g-pm"), { xs, rotX: (m, i) => +m.slice(5, 7) === 1 || i === 0 ? rot(m) : +m.slice(5, 7) % 3 === 1 ? Q.u.MESC[+m.slice(5, 7) - 1] : "", rotDica: rot, h: 230, titulo: "Preço da ponta por mês", larguraRot: 30, y0: 0,
       sombras: [[sel, sel, "g-sel"]],
       series: [{ nome: "Menor a maior dia", cor: "var(--ponta)", tipo: "faixa", lo: rows.map(r => r.ponta_min_dia), hi: rows.map(r => r.ponta_max_dia), opac: 0.14 },
         { nome: "DECOMP médio", cor: "var(--ink-3)", v: rows.map(r => r.decomp), tracejado: true, larg: 1.4 }, { nome: "Média do mês", cor: "var(--ponta)", v: rows.map(r => r.ponta), pontos: true }], casas: 0, fmtY: v => n(v, 0),
-      clique: m => { UI_SIM.pmMes = m; desenharPM(); } });
+      clique: m => { UI_SIM.pmMes = m; desenharPM(); const it = itemPontaMes(T, m); if (it) { Q.item(it); Q.abrirPainel(it.id); } } });
     dispersaoPonta(pm.querySelector("#g-disp"), sel, T);
     pm.querySelectorAll("[data-ui]").forEach(b => b.onclick = () => { UI_SIM[b.dataset.ui] = b.dataset.v; desenharPM(); });
   }
