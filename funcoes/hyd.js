@@ -305,15 +305,16 @@ function montarClima(el) {
         <div class="hy-leit">${leituraClima().map(([g, k0, l]) => { const G = GRUPOS_C.find(z => z[0] === g);
           return `<div class="hy-leit-it"><div class="hy-leit-g"><b>${G[1]}</b><button type="button" class="link" ${Q.item(itemIndice(INFO.find(x => x.k === k0)))}>ver índices →</button></div>
             <div><span class="hy-rot">Como está</span>${l.estado}</div><div class="hy-implica${l.forte ? " forte" : ""}"><span class="hy-rot">O que significa para a ENA</span>${l.implica}</div></div>`; }).join("")}</div></div>
-      ${recH("clima-14", "Ver os 14 índices numa tabela", `<div class="tab-rola livre"><table class="tab"><thead><tr><th>Índice · papel no estudo</th><th class="num">Hoje</th><th>Fase</th><th class="num">3 meses</th><th class="num">Percentil desde 1950</th></tr></thead>
-        <tbody>${GRUPOS_C.map(([g, nome]) => `<tr class="sep"><td colspan="5">${nome}</td></tr>` + INFO.filter(x => x.g === g).map(x => { const d = I[x.k];
-          return `<tr ${Q.item(itemIndice(x))}><td>${esc(x.nome)}<small${d.peso === "cenario" ? ' class="cor-simt"' : ""}>${SELO[d.peso] || "—"}</small></td><td class="num forte">${sn(d.valor, 2)}</td><td>${esc(x.fase(d.valor))}</td><td class="num">${sn(d.variacao_3m, 2)}</td><td class="num">${n(d.percentil, 0)}</td></tr>`; }).join("")).join("")}</tbody></table></div>
-        <p class="cartao-nota">Clique num índice para a ficha (o que é, o que a literatura associa ao Brasil, o papel no estudo, o que medimos e os anos com valor parecido). Grupos: ${GRUPOS_C.map(g => `<b>${g[1]}</b>: ${g[2]}`).join(" ")}</p>`)}
-      <div class="cartao"><div class="cartao-cab"><h2>Previsão oficial do ENSO · CPC/NOAA</h2><span class="fraco">chance de cada fase e intensidade</span></div><div id="g-cpc"></div>
+      <div class="bdes hy-clima2"><div class="cartao"><div class="cartao-cab"><h2>Previsão oficial do ENSO · CPC/NOAA</h2><span class="fraco">chance de cada fase e intensidade</span></div><div id="g-cpc"></div>
           <h3 class="pf-h3 pf-sep">Em números</h3>
           <div class="tab-rola livre"><table class="tab"><thead><tr><th>Trimestre</th><th class="num">La Niña</th><th class="num">Neutro</th><th class="num">El Niño</th><th class="num">RONI ≥ 2,0</th></tr></thead>
           <tbody>${FS.linhas.map((l, i) => `<tr><td>${l.trimestre}</td><td class="num">${l.valores[0]}%</td><td class="num">${l.valores[1]}%</td><td class="num forte">${l.valores[2]}%</td><td class="num">${FZ.linhas[i] ? FZ.linhas[i].valores[8] + "%" : "—"}</td></tr>`).join("")}</tbody></table></div>
           <p class="cartao-nota">O CPC verifica as previsões pelo RONI (Niño 3.4 relativo, a mesma ideia do índice que usamos). Um RONI acima de 2,0 seria o maior desde 1950: o máximo de 1950–2025 foi 1,92 (fev/1983). Emitida em ${esc(emitidaPt(FS.emitida))}; trimestres móveis (SON = set–out–nov), atualizada na segunda quinta-feira de cada mês.</p></div>
+        <div class="cartao"><div class="cartao-cab"><h2>Os 14 índices</h2><span class="fraco">clique para a ficha</span></div>
+          <table class="tab hy-14"><thead><tr><th>Índice</th><th class="num">Hoje</th><th class="num" data-dica="percentil desde 1950">Pct.</th></tr></thead>
+          <tbody>${GRUPOS_C.map(([g, nome]) => `<tr class="hy-14g"><td colspan="3">${nome}</td></tr>` + INFO.filter(x => x.g === g).map(x => { const d = I[x.k], f = x.fase(d.valor), tom = /El Niño|quente|positiv|norte mais/i.test(f) ? "hy-q" : /La Niña|frio|negativ|sul mais/i.test(f) ? "hy-f" : "";
+            return `<tr ${Q.item({ ...itemIndice(x), dica: `${x.nome}: ${sn(d.valor, 2)} · ${f} · 3 meses ${sn(d.variacao_3m, 2)} · percentil ${n(d.percentil, 0)}` })}><td>${esc(x.nome)}${d.peso === "cenario" ? ' <span class="hy-selo c">cenário</span>' : d.peso === "teste" ? ' <span class="hy-selo t">em teste</span>' : d.peso === "referencia" ? ' <span class="hy-selo r">ref.</span>' : ""}</td><td class="num forte ${tom}">${sn(d.valor, 2)}</td><td class="num fraco">${n(d.percentil, 0)}</td></tr>`; }).join("")).join("")}</tbody></table>
+          <p class="cartao-nota">Cor do valor: <span class="hy-q">lado quente/El Niño</span>, <span class="hy-f">lado frio/La Niña</span>. A fase em palavras, a variação em 3 meses e o papel no estudo ficam na dica e na ficha. Selos: cenário (entra no cenário), em teste (modelo-sombra), ref. (referência oficial); sem selo, só contexto.</p></div></div>
       <p class="cartao-nota">Fontes: NOAA CPC (ONI, RONI, SOI, AAO e a previsão oficial do ENSO), NOAA PSL (séries de índices), NOAA NCEI (PDO, AMO) e ERSST v6 (temperatura da superfície do mar; Niño 3.4 relativo, TNA, TSA, gradiente do Atlântico, DMI e AMO relativa calculados a partir dela). O que a literatura associa a cada índice é resumido de estudos publicados e não foi verificado, exceto em "O que medimos" (correlações de Spearman com correção para os milhares de testes do estudo).</p>`;
     Q.grafico(el.querySelector("#g-cpc"), { xs: FZ.linhas.map(l => l.trimestre), rotX: String, h: 230, y0: 0, y1: 100, larguraRot: 28,
       series: [8, 7, 6, 5, 4, 3, 2].map(j => ({ nome: NOMEF[j], cor: CORF[j], tipo: "pilha", v: FZ.linhas.map(l => l.valores[j] + (j === 2 ? l.valores[1] + l.valores[0] : 0)), fmt: v => n(v, 0) + "%" })), fmtY: v => n(v, 0) + "%" });
@@ -449,7 +450,9 @@ function montarFund(el) {
   const concl = c => c.conc ? `<p class="fd-concl">${c.conc}</p>` : "";
   const seg = (k, ops, at, rot_) => `<span class="seg mini" role="group" aria-label="${esc(rot_)}">${ops.map(([v, t]) => `<button type="button" data-fd="${k}" data-v="${esc(v)}" aria-pressed="${v === at}">${t}</button>`).join("")}</span>`;
   const desenhar = () => {
-    el.innerHTML = `<p class="hy-leitura">${hero ? (hero.querySelector(".lead") || {}).innerHTML || "" : ""}</p>
+    const caps = [...C.map(c => [c.n, c.tit]), ["", "Do diagnóstico ao modelo"]];
+    el.innerHTML = `<div class="doc fd-doc"><nav class="doc-ind" aria-label="Capítulos"><div class="parte">Capítulos</div>${caps.map(([nn, t], i) => `<a href="#" data-fcap="${i}"><span>${nn}</span>${esc(t)}</a>`).join("")}</nav><div class="fd-corpo">
+      <p class="hy-leitura">${hero ? (hero.querySelector(".lead") || {}).innerHTML || "" : ""}</p>
       <div class="cartao">${cab(C[0])}<h3 class="pf-h3">${esc(C[0].ttl[0] || "")}</h3><div class="grade-hyd4" id="fd-normal"></div>
         <div class="tab-rola livre"><table class="tab"><thead><tr><th>Normal (média do período)</th>${S4.map(k => `<th class="num">${NOME_M[k]}</th>`).join("")}</tr></thead><tbody id="fd-normais"></tbody></table></div>${concl(C[0])}${C[0].leg.map(l => `<p class="cartao-nota">${l}</p>`).join("")}</div>
       <div class="cartao">${cab(C[1])}<div class="cartao-cab sub"><h3 class="pf-h3">${esc(C[1].ttl[0] || "")}</h3></div>
@@ -471,7 +474,11 @@ function montarFund(el) {
       <div class="cartao">${cab(C[6])}<h3 class="pf-h3">${esc(C[6].ttl[0] || "")}</h3><div id="fd-mem"></div>${C[6].leg[0] ? `<p class="cartao-nota">${C[6].leg[0]}</p>` : ""}${concl(C[6])}</div>
       <div class="cartao">${cab(C[7])}<h3 class="pf-h3">${esc(C[7].ttl[0] || "")}</h3><div id="fd-pesos"></div>${C[7].leg[0] ? `<p class="cartao-nota">${C[7].leg[0]}</p>` : ""}${concl(C[7])}</div>
       <div class="cartao"><div class="cartao-cab"><h2>Do diagnóstico ao modelo</h2></div><div class="fd-passos">${passos.map(p => `<div>${p.innerHTML}</div>`).join("")}</div></div>
-      ${aviso ? `<p class="cartao-nota">${aviso.textContent.trim()}</p>` : ""}`;
+      ${aviso ? `<p class="cartao-nota">${aviso.textContent.trim()}</p>` : ""}</div></div>`;
+    const secs = [...el.querySelectorAll(".fd-corpo > .cartao")], links = [...el.querySelectorAll("[data-fcap]")];
+    links.forEach(a => a.onclick = e => { e.preventDefault(); const sec = secs[+a.dataset.fcap]; if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" }); });
+    el._marcarCap = () => { let at = 0; secs.forEach((x, i) => { if (x.getBoundingClientRect().top < 140) at = i; }); links.forEach((a, i) => a.setAttribute("aria-current", String(i === at))); };
+    el._marcarCap();
     // 1. o normal mudou
     const A = FD.anual;
     el.querySelector("#fd-normal").innerHTML = S4.map(k => `<div><h3 class="pf-h3">${NOME_M[k]} <span class="fraco">normal ${n(FD.normais["1961–1990"][k], 0)}% (1961–1990) → ${n(FD.normais["1995–2024"][k], 0)}% (1995–2024)</span></h3><div data-k="${k}"></div></div>`).join("");
@@ -518,6 +525,8 @@ function montarFund(el) {
     el.querySelectorAll("[data-fd]").forEach(b => b.onclick = () => { UI_FD[b.dataset.fd] = b.dataset.v; desenhar(); });
   };
   desenhar();
+  const onScroll = () => { if (!el.isConnected) { removeEventListener("scroll", onScroll); return; } if (el._marcarCap) el._marcarCap(); };
+  addEventListener("scroll", onScroll, { passive: true });
 }
 
 

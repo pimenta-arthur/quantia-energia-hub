@@ -1506,3 +1506,14 @@ details.rec-in { margin: 10px 0 0; } details.rec-in > summary { cursor: pointer;
 .bdes .tab thead th { white-space: normal; vertical-align: bottom; line-height: 1.25; }
 .bdes .tab th, .bdes .tab td { padding-left: 6px; padding-right: 6px; }
 .bdes .tab { font-size: 12px; } .bdes .tab th, .bdes .tab td { padding: 5px 4px; }
+
+/* Fundamentos com sumário; os 14 índices compactos ao lado do CPC */
+.fd-doc { grid-template-columns: 200px minmax(0, 1fr); gap: 16px; }
+.fd-corpo { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.fd-corpo > * { margin: 0 !important; }
+.tab.hy-14 th, .tab.hy-14 td { padding: 3px 6px; font-size: 12px; line-height: 1.25; white-space: normal; }
+.tab.hy-14 tr.hy-14g td { font-size: 10.5px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-3); padding-top: 9px; border-bottom: 1px solid var(--line); }
+.tab.hy-14 tr[data-item]:hover td { background: var(--surface-2); }
+.hy-q { color: var(--ruim) !important; } .hy-f { color: var(--s1) !important; }
+.hy-selo { font-size: 9.5px; padding: 0 5px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; vertical-align: 1px; }
+.hy-selo.c { color: var(--s2); } .hy-selo.t { color: var(--s4); } .hy-selo.r { color: var(--ink-3); }
