@@ -1488,3 +1488,21 @@ details.rec-in { margin: 10px 0 0; } details.rec-in > summary { cursor: pointer;
 .hy-rot { display: block; font-size: 10.5px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 2px; }
 .hy-implica { border-left: 2px solid var(--line-soft); padding-left: 12px; color: var(--ink-2); }
 .hy-implica.forte { border-left-color: var(--acc); color: var(--ink); }
+
+/* tabela mês a mês compacta; Fundamentos em cartões */
+.tab.hy-mes.compacta th, .tab.hy-mes.compacta td { padding: 3px 6px; font-size: 11.5px; line-height: 1.2; }
+.tab.hy-mes.compacta td small { font-size: 9.5px; line-height: 1.1; }
+.tab.hy-mes.compacta thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.fd-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 6px; background: var(--acc-soft, var(--sunken)); color: var(--acc); font-size: 12px; font-weight: 600; margin-right: 8px; }
+.fd-concl { margin: 12px 0 4px; padding: 8px 12px; border-left: 3px solid var(--acc); background: var(--sunken); border-radius: 0 8px 8px 0; font-size: 13.5px; line-height: 1.5; color: var(--ink); }
+.fd-sep { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.cartao-cab.sub { margin-bottom: 4px; } .cartao-cab.sub .pf-h3 { margin: 0; }
+.fd-in { margin-top: 4px; }
+.fd-passos { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.fd-passos > div { border: 1px solid var(--line-soft); border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.45; }
+.fd-passos .n { font-size: 11px; color: var(--acc); } .fd-passos h3 { margin: 4px 0; font-size: 14px; } .fd-passos p { margin: 0; color: var(--ink-2); }
+.bac-lin:hover rect { fill: var(--sunken); }
+/* tabelas dentro de cartões lado a lado: cabeçalho quebra a linha em vez de cortar a última coluna */
+.bdes .tab thead th { white-space: normal; vertical-align: bottom; line-height: 1.25; }
+.bdes .tab th, .bdes .tab td { padding-left: 6px; padding-right: 6px; }
+.bdes .tab { font-size: 12px; } .bdes .tab th, .bdes .tab td { padding: 5px 4px; }

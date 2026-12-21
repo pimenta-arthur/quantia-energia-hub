@@ -97,7 +97,7 @@ function tabelaMes(v) {
       ${anos.map(a => `<tr><th scope="row">${a}</th>${alvos.map(mm => cel(((simDe(k, mm) || {}).anos || {})[a], k, mm)).join("")}</tr>`).join("")}`;
     nota = "Modelo-v1: média e faixa p10–p90. Anos similares: média da recomposição e cada ano (a ENA daquele ano sobre o normal de hoje). Embaixo de cada %, o valor em MWmed.";
   }
-  return `<div class="tab-rola"><table class="tab hy-mes"><thead><tr><th></th>${alvos.map(m => `<th class="num">${rot(m)}</th>`).join("")}</tr></thead><tbody>${corpo}</tbody></table></div><p class="cartao-nota">${nota}</p>`;
+  return `<div class="tab-rola"><table class="tab hy-mes compacta"><thead><tr><th></th>${alvos.map(m => `<th class="num">${rot(m)}</th>`).join("")}</tr></thead><tbody>${corpo}</tbody></table></div><p class="cartao-nota">${nota}</p>`;
 }
 // contribuição de cada bacia (GWmed sobre a MLT): blocos do SE ou bacias, com a projeção do modelo-v1 depois do último mês fechado
 const NOME_BAC = { PARANAPANEMA: "Paranapanema", TIETE: "Tietê", PARANA: "Paraná incr.", GRANDE: "Grande", PARANAIBA: "Paranaíba", IGUACU: "Iguaçu", URUGUAI: "Uruguai", JACUI: "Jacuí", "SAO FRANCISCO": "São Francisco" };
@@ -109,8 +109,9 @@ function desenharGW(box) {
     : modo === "blocos" ? [[sg, `${SUBN4H[sg]} (subsistema)`, "var(--s1)", X.O.gw[sg]]]
     : Object.keys(C).map((b, j) => [b, b === "demais" ? `Demais do ${SUBN4H[sg]}` : NOME_BAC[b] || b, b === "demais" ? "var(--ink-4)" : CORB[j % CORB.length], C[b]]);
   const meses = [...Om, ...L.map(p => p.alvo).filter(m => !Om.includes(m))], io = m => Om.indexOf(m), iF = meses.indexOf(X.R.emissao);
-  const projG = (g, m) => { if (modo !== "blocos") return null; const p = prev(sg === "SE" ? g[0] : sg).find(q => q.alvo === m); return p ? p.anomalia_gw : null; };
-  const totP = m => { const p = L.find(q => q.alvo === m); return p ? p.anomalia_gw : null; };
+  const anom = (k, p) => p ? (p.anomalia_gw ?? (mltDe(k, p.alvo) != null ? (p.media / 100 - 1) * mltDe(k, p.alvo) / 1000 : null)) : null;
+  const projG = (g, m) => { if (modo !== "blocos") return null; const kk = sg === "SE" ? g[0] : sg; return anom(kk, prev(kk).find(q => q.alvo === m)); };
+  const totP = m => anom(sg, L.find(q => q.alvo === m));
   const nota = modo === "blocos" ? (sg === "SE" ? "SE-sul: Paranapanema, Tietê e Paraná incremental; SE-resto: o restante. Os dois blocos somam exatamente o SE, e o modelo-v1 projeta cada um."
       : sg === "N" ? "O Norte não é aberto por bacia: Tocantins e Amazonas são divididos entre Norte e Sudeste, e o ONS não publica a parte de cada um. Barras = total do subsistema, com a projeção do modelo-v1."
       : "Subsistema fechado: anomalia total em GWmed, com a projeção do modelo-v1. Em \"Bacias\", a mesma anomalia aberta pelas principais bacias.")
@@ -177,12 +178,12 @@ function abaSimilares(el) {
     const DIR = { "para cima": ["▲ acima", "hy-cima"], "para baixo": ["▼ abaixo", "hy-baixo"], "sem direção": ["—", "fraco"] };
     const k = UI_HY.trSub, anosTr = (UI_HY.trVis === "sim" ? A.map(a => a.ano) : T.fortes).map(String), filtros = UI_HY.umF;
     el.innerHTML = `<div class="bdes"><div class="cartao"><div class="cartao-cab"><h2>Os ${A.length} anos mais parecidos com o ENSO de hoje</h2></div>
-          <div class="tab-rola livre"><table class="tab"><thead><tr><th>Ano</th><th class="num">Niño 3.4</th><th class="num">Em 3 meses</th><th class="num">Distância</th><th class="num">Úmido seguinte · SE</th></tr></thead>
+          <div class="tab-rola livre"><table class="tab"><thead><tr><th>Ano</th><th class="num">Niño 3.4</th><th class="num">Em 3 meses</th><th class="num">Distância</th><th class="num">Úmido seg. (SE)</th></tr></thead>
           <tbody>${A.map(a => { const i = U.anos.indexOf(a.ano); return `<tr ${Q.item(itemAnoUmido(a.ano) || { id: "hyd:sa:" + a.ano, titulo: String(a.ano) })}><td class="cor-simt"><b>${a.ano}</b></td><td class="num">${n(a.n, 2)}</td><td class="num">${sn(a.dn, 2)}</td><td class="num">${n(a.distancia, 2)}</td><td class="num">${i >= 0 ? n(U.SE[i], 0) + "%" : "—"}</td></tr>`; }).join("")}</tbody></table></div>
           <p class="cartao-nota">Hoje (${rot(X.R.emissao)}): Niño 3.4 relativo de ${n(I.nino34_rel_3m, 2)} na média de 3 meses${d3 != null ? `, ${d3 >= 0 ? "subindo" : "caindo"} ${sn(d3, 2)} em 3 meses` : ""}. Critério: os ${A.length} anos, na mesma fase do ENSO, com nível e subida do Niño 3.4 mais próximos na mesma época do ano (distância menor = mais parecido). A linha tracejada dos similares repete a ENA desses anos sobre o normal dos últimos 30 anos: é um cenário ao lado do modelo-v1, não o substitui.${P.similares.calculado_depois ? ` <i>Calculado em ${dataBr(P.gerado_em)} com dados até ${rot(X.R.emissao)} (a rodada foi registrada antes desta camada).</i>` : ""} Clique num ano para o período úmido dele.</p></div>
         <div class="cartao"><div class="cartao-cab"><h2>Onde a recomposição merece mais peso</h2></div>
           <div class="tab-rola livre"><table class="tab"><thead><tr><th></th><th class="num">Em El Niño forte</th><th class="num">Em todos os anos</th></tr></thead>
-          <tbody>${["S", "N", "SE-sul", "SE", "SE-resto", "NE"].map(kk => `<tr><td>${NOME[kk]}</td>${celC(SD.find(d => d.nome === kk && d.recorte === "El Niño forte"))}${celC(SD.find(d => d.nome === kk && d.recorte === "todos"))}</tr>`).join("")}</tbody></table></div>
+          <tbody>${["S", "N", "SE-sul", "SE", "SE-resto", "NE"].map(kk => `<tr><td>${kk === "SE" ? "SE agregado" : NOME[kk]}</td>${celC(SD.find(d => d.nome === kk && d.recorte === "El Niño forte"))}${celC(SD.find(d => d.nome === kk && d.recorte === "todos"))}</tr>`).join("")}</tbody></table></div>
           <p class="cartao-nota">Ganho da recomposição sobre o modelo-v1 (CRPSS, 1 a 6 meses, previsões de 1961 a 2025 feitas só com o que existia em cada data). <span class="hy-bom">Azul</span>: ganha com folga estatística; <span class="hy-ruim">laranja</span>: perde. Passe o mouse para o intervalo.</p></div></div>
       <div class="cartao"><div class="cartao-cab"><h2>${T.ano_atual} ao lado dos ${UI_HY.trVis === "sim" ? "anos similares" : "El Niños fortes"} · ${NOME[k]}</h2><div class="ctl">${segH("trSub", SUB6, k, "Subsistema")}</div></div>
         <div class="pf-ctl">${segH("trVis", [["sim", "Anos similares"], ["fortes", "El Niños fortes"]], UI_HY.trVis, "Anos")}<button type="button" class="chip-tg" data-hy="trDisp" data-v="${!UI_HY.trDisp}" aria-pressed="${UI_HY.trDisp}">Dispersão</button><button type="button" class="chip-tg" data-hy="trArm" data-v="${!UI_HY.trArm}" aria-pressed="${UI_HY.trArm}">ENA armazenável</button></div>
@@ -194,9 +195,9 @@ function abaSimilares(el) {
         <p class="cartao-nota">Cada barra é o período úmido que começa em novembro do ano indicado. Os botões escolhem quais anos ficam em destaque (pode marcar mais de um): <span class="cor-simt">anos similares</span>, <span style="color:var(--s1)">El Niño forte</span>, <span style="color:var(--s3)">La Niña forte (≤ −1,0)</span>. Fase pelo Niño 3.4 relativo médio de out–dez. Clique numa barra para o detalhe do ano.</p></div>
       <div class="bdes"><div class="cartao"><div class="cartao-cab"><h2>Camada de El Niño forte</h2><span class="tag${V.ativa ? " ed" : ""}">${V.ativa ? "ativa" : "inativa"}</span></div>
           <p class="hy-estado"><b>${(V.ativa_3m ?? V.ativa) ? "Ativa" : "Inativa"} pela média de 3 meses</b>${V.ativa_mes != null ? ` · ${V.ativa_mes ? "ativa" : "inativa"} pelo último mês` : ""}. Niño 3.4 relativo na rodada: ${n(I.nino34_rel_3m, 2)} (média de 3 meses); último mês publicado ${n(ultN, 2)}. Limiar do regime forte: 1,50.</p>
-          <div class="tab-rola livre"><table class="tab"><thead><tr><th>Subsistema</th><th>Direção</th><th class="num">Média (p.p.)</th><th class="num">Faixa (p.p.)</th><th class="num">Eventos</th></tr></thead>
+          <div class="tab-rola livre"><table class="tab"><thead><tr><th>Subsistema</th><th>Direção</th><th class="num">Média p.p.</th><th class="num">Faixa p.p.</th><th class="num">Eventos</th></tr></thead>
           <tbody>${["S", "SE-sul", "SE-resto", "SE", "N", "NE"].map(kk => { const r = V.por_nome[kk]; if (!r) return ""; const [txt, cls] = DIR[r.direcao] || ["—", ""], na = r.direcao === "para cima" ? r.positivos : r.direcao === "para baixo" ? r.eventos - r.positivos : null;
-            return `<tr><td>${NOME[kk]}</td><td class="${cls}">${txt}</td><td class="num">${sn(r.media, 0)}</td><td class="num">${sn(r.minimo, 0)} a ${sn(r.maximo, 0)}</td><td class="num${na == null ? " fraco" : ""}">${na == null ? `${r.positivos}+ ${r.eventos - r.positivos}−` : `${na}/${r.eventos}`}</td></tr>`; }).join("")}</tbody></table></div>
+            return `<tr><td>${kk === "SE" ? "SE agregado" : NOME[kk]}</td><td class="${cls}">${txt}</td><td class="num">${sn(r.media, 0)}</td><td class="num">${sn(r.minimo, 0)} a ${sn(r.maximo, 0)}</td><td class="num${na == null ? " fraco" : ""}">${na == null ? `${r.positivos}+ ${r.eventos - r.positivos}−` : `${na}/${r.eventos}`}</td></tr>`; }).join("")}</tbody></table></div>
           <p class="cartao-nota">Realizado menos previsto pela persistência, em p.p. de % da MLT, média de 1 a 6 meses, nas emissões com Niño 3.4 relativo ≥ 1,5 (1965, 1972, 1982, 1991, 1997, 2015). Direção quando 5 ou 6 dos 6 eventos têm o mesmo sinal. A camada não altera o número do modelo: a direção é confiável, o tamanho não.</p></div>
         <div class="cartao"><div class="cartao-cab"><h2>Niño 3.4 relativo (°C)</h2><div class="ctl">${segH("ninoSim", [["false", "Só " + T.ano_atual], ["true", "Com anos similares"]], String(UI_HY.ninoSim), "Comparação")}</div></div><div id="g-nino"></div>
           <p class="cartao-nota">Calculado da ERSST v6 (NOAA), tipo RONI: desconta o aquecimento médio dos trópicos. ${UI_HY.ninoSim ? `Com anos similares: o Niño 3.4 mensal de cada ano no mesmo calendário (${Object.keys(P.enso_similares.anos).join(", ")}) e mais 9 meses, para ver o que o ENSO deles fez depois.` : "Últimos 36 meses; a dica traz o ONI oficial do CPC."}</p></div></div>`;
@@ -308,12 +309,11 @@ function montarClima(el) {
         <tbody>${GRUPOS_C.map(([g, nome]) => `<tr class="sep"><td colspan="5">${nome}</td></tr>` + INFO.filter(x => x.g === g).map(x => { const d = I[x.k];
           return `<tr ${Q.item(itemIndice(x))}><td>${esc(x.nome)}<small${d.peso === "cenario" ? ' class="cor-simt"' : ""}>${SELO[d.peso] || "—"}</small></td><td class="num forte">${sn(d.valor, 2)}</td><td>${esc(x.fase(d.valor))}</td><td class="num">${sn(d.variacao_3m, 2)}</td><td class="num">${n(d.percentil, 0)}</td></tr>`; }).join("")).join("")}</tbody></table></div>
         <p class="cartao-nota">Clique num índice para a ficha (o que é, o que a literatura associa ao Brasil, o papel no estudo, o que medimos e os anos com valor parecido). Grupos: ${GRUPOS_C.map(g => `<b>${g[1]}</b>: ${g[2]}`).join(" ")}</p>`)}
-      <div class="bdes"><div class="cartao"><div class="cartao-cab"><h2>Previsão oficial do ENSO · CPC/NOAA</h2><span class="fraco">chance de cada fase e intensidade</span></div><div id="g-cpc"></div>
-          <p class="cartao-nota">Emitida em ${esc(emitidaPt(FS.emitida))}; trimestres móveis (SON = set–out–nov). Atualizada na segunda quinta-feira de cada mês.</p></div>
-        <div class="cartao"><div class="cartao-cab"><h2>Em números</h2></div>
+      <div class="cartao"><div class="cartao-cab"><h2>Previsão oficial do ENSO · CPC/NOAA</h2><span class="fraco">chance de cada fase e intensidade</span></div><div id="g-cpc"></div>
+          <h3 class="pf-h3 pf-sep">Em números</h3>
           <div class="tab-rola livre"><table class="tab"><thead><tr><th>Trimestre</th><th class="num">La Niña</th><th class="num">Neutro</th><th class="num">El Niño</th><th class="num">RONI ≥ 2,0</th></tr></thead>
           <tbody>${FS.linhas.map((l, i) => `<tr><td>${l.trimestre}</td><td class="num">${l.valores[0]}%</td><td class="num">${l.valores[1]}%</td><td class="num forte">${l.valores[2]}%</td><td class="num">${FZ.linhas[i] ? FZ.linhas[i].valores[8] + "%" : "—"}</td></tr>`).join("")}</tbody></table></div>
-          <p class="cartao-nota">O CPC verifica as previsões pelo RONI (Niño 3.4 relativo, a mesma ideia do índice que usamos). Um RONI acima de 2,0 seria o maior desde 1950: o máximo de 1950–2025 foi 1,92 (fev/1983).</p></div></div>
+          <p class="cartao-nota">O CPC verifica as previsões pelo RONI (Niño 3.4 relativo, a mesma ideia do índice que usamos). Um RONI acima de 2,0 seria o maior desde 1950: o máximo de 1950–2025 foi 1,92 (fev/1983). Emitida em ${esc(emitidaPt(FS.emitida))}; trimestres móveis (SON = set–out–nov), atualizada na segunda quinta-feira de cada mês.</p></div>
       <p class="cartao-nota">Fontes: NOAA CPC (ONI, RONI, SOI, AAO e a previsão oficial do ENSO), NOAA PSL (séries de índices), NOAA NCEI (PDO, AMO) e ERSST v6 (temperatura da superfície do mar; Niño 3.4 relativo, TNA, TSA, gradiente do Atlântico, DMI e AMO relativa calculados a partir dela). O que a literatura associa a cada índice é resumido de estudos publicados e não foi verificado, exceto em "O que medimos" (correlações de Spearman com correção para os milhares de testes do estudo).</p>`;
     Q.grafico(el.querySelector("#g-cpc"), { xs: FZ.linhas.map(l => l.trimestre), rotX: String, h: 230, y0: 0, y1: 100, larguraRot: 28,
       series: [8, 7, 6, 5, 4, 3, 2].map(j => ({ nome: NOMEF[j], cor: CORF[j], tipo: "pilha", v: FZ.linhas.map(l => l.valores[j] + (j === 2 ? l.valores[1] + l.valores[0] : 0)), fmt: v => n(v, 0) + "%" })), fmtY: v => n(v, 0) + "%" });
@@ -383,59 +383,143 @@ function preencherMetHyd(raiz) {
       series: ["SE", "S", "NE", "N"].map(k => ({ nome: NOME_M[k], cor: COR_SUB[k], v: H[k].crpss.map(v => v * 100), pontos: true, fmt: v => sn(v, 1) + "%" })), refs: [{ v: 0 }], casas: 1, fmtY: v => n(v, 0) + "%" });
   });
 }
-function preencherFundHyd(raiz) {
-  Q.json("hydro_inflow_similarity/fundamentos.json").then(F => {
-    const SUBS4 = ["SE", "S", "NE", "N"], set = (id, h) => { const x = raiz.querySelector("#" + id); if (x) x.innerHTML = h; };
-    // 1. o normal mudou: ENA anual e normal de 30 anos, 4 painéis
-    const A = F.anual, box = raiz.querySelector("#normal");
-    if (box) { box.className = "fund-4"; box.innerHTML = SUBS4.map(k => `<div><h3 class="pf-h3">${NOME_M[k]} <span class="fraco">normal ${n(F.normais["1961–1990"][k], 0)}% (1961–1990) → ${n(F.normais["1995–2024"][k], 0)}% (1995–2024)</span></h3><div data-k="${k}"></div></div>`).join("");
-      box.querySelectorAll("[data-k]").forEach(d => { const k = d.dataset.k; Q.grafico(d, { xs: A.anos, rotX: a => a % 20 === 0 ? String(a) : "", rotDica: String, h: 140, y0: 0, larguraRot: 20,
-        series: [{ nome: "ENA do ano", cor: "var(--ink-4)", tipo: "barra", v: A[k], fmt: v => n(v, 0) + "%" }, { nome: "Normal de 30 anos", cor: "var(--s1)", v: A.normal[k], larg: 2.2, fmt: v => n(v, 0) + "%" }], refs: [{ v: 100 }], fmtY: v => n(v, 0) }); }); }
-    const rotN = { "1931–1960": "1931–1960", "1961–1990": "1961–1990", "1995–2024": "1995–2024 (normal de hoje)", "2015–2024": "2015–2024 (última década)" };
-    set("tab-normais", Object.keys(F.normais).map(p => `<tr${p.startsWith("1995") ? ' class="sim-tot"' : ""}><td>${rotN[p] || p}</td>${SUBS4.map(k => tdN(F.normais[p][k], 0, "%")).join("")}</tr>`).join(""));
-    // 2a. cada período úmido (El Niño e La Niña fortes em cor), com o SE em três recortes
-    const U = F.umido_anual, ub = raiz.querySelector("#umido");
-    const painelU = (d, serie) => Q.grafico(d, { xs: U.anos, rotX: a => a % 20 === 0 ? String(a) : "", rotDica: a => `${a}/${String(a + 1).slice(2)}`, h: 150, y0: 0, larguraRot: 20,
-      series: [{ nome: "Úmido (% MLT)", cor: "var(--ink-4)", tipo: "barra", v: serie, corDe: (v, i) => U.classe[i] === "El Niño forte" ? "var(--ruim)" : U.classe[i] === "La Niña forte" ? "var(--s3)" : "var(--ink-4)", fmt: v => n(v, 0) + "%" }], refs: [{ v: 100 }], fmtY: v => n(v, 0) });
-    if (ub) { ub.className = "fund-4"; ub.innerHTML = SUBS4.map(k => `<div><h3 class="pf-h3">${NOME_M[k]}${k === "SE" ? ` <span class="seg mini" role="group">${[["SE", "Agregado"], ["SE-sul", "SE-sul"], ["SE-resto", "SE-resto"]].map(([v, t]) => `<button type="button" data-ub="${v}" aria-pressed="${v === "SE"}">${t}</button>`).join("")}</span>` : ""}</h3><div data-k="${k}"></div></div>`).join("");
-      ub.querySelectorAll("[data-k]").forEach(d => painelU(d, U[d.dataset.k]));
-      ub.querySelectorAll("[data-ub]").forEach(b => b.onclick = () => { ub.querySelectorAll("[data-ub]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); painelU(ub.querySelector('[data-k="SE"]'), b.dataset.ub === "SE" ? U.SE : F.umido_blocos[b.dataset.ub]); }); }
-    // 2b. por fase do ENSO: a mediana e a faixa de cada fase (tabela)
-    const CLASSES = ["El Niño forte", "El Niño moderado", "El Niño fraco", "Neutro", "La Niña"], med = a => { const s = a.slice().sort((x, y) => x - y), m = s.length / 2; return s.length ? (s.length % 2 ? s[Math.floor(m)] : (s[m - 1] + s[m]) / 2) : null; };
-    const comp = qual => { const P = F.compostos[qual]; return `<div class="tab-rola livre"><table class="tab"><thead><tr><th>${qual === "evento" ? "Úmido do evento" : "Úmido seguinte"}</th>${CLASSES.map(c => `<th class="num">${c}</th>`).join("")}</tr></thead><tbody>${SUBS4.map(k => `<tr><td>${NOME_M[k]}</td>${CLASSES.map(c => { const v = P[k].filter(p => p.classe === c).map(p => p.v); return v.length ? `<td class="num${c === "El Niño forte" ? " forte" : ""}">${n(med(v), 0)}%<small>${n(Math.min(...v), 0)}–${n(Math.max(...v), 0)} · n=${v.length}</small></td>` : "<td>—</td>"; }).join("")}</tr>`).join("")}</tbody></table></div>
-      <p class="cartao-nota">Mediana da ENA do período úmido (% da MLT) por fase do ENSO; embaixo, o menor e o maior ano e o número de anos.</p>`; };
-    const cb = raiz.querySelector("#comp"); if (cb) { cb.className = ""; cb.innerHTML = comp("evento"); const ab = raiz.querySelector("#abas-comp"); if (ab) ab.addEventListener("click", e => { const b = e.target.closest("button"); if (b) cb.innerHTML = comp(b.dataset.v); }); }
-    // 3. bacias por fase do ENSO (tabela ordenada)
-    const NB = b => b === "PARANA" ? "Paraná (incremental)" : b.toLowerCase().replace(/(^|\s)\S/g, s => s.toUpperCase()).replace("Sao", "São").replace("Paraiba", "Paraíba").replace("Paranaiba", "Paranaíba").replace("Iguacu", "Iguaçu").replace("Jacui", "Jacuí").replace("Itajai", "Itajaí").replace("Parnaiba", "Parnaíba").replace("Paraguacu", "Paraguaçu").replace("Tiete", "Tietê");
-    const gb = trocaSvg(raiz, "g-bac");
-    const bac = classe => { const B = F.bacias_fase[classe].slice().sort((a, b) => b.mediana - a.mediana), anos = F.anos_fase[classe] || [];
-      gb.innerHTML = `<div class="tab-rola"><table class="tab"><thead><tr><th>Bacia</th><th class="num">Mediana</th><th class="num">p10–p90</th><th class="num">Anos neutros</th><th class="num">p</th></tr></thead><tbody>${B.map(b => `<tr><td>${esc(NB(b.nome))}</td><td class="num${b.p < 0.05 ? " forte" : ""}">${n(b.mediana, 0)}%</td><td class="num">${n(b.p10, 0)}–${n(b.p90, 0)}%</td><td class="num">${n(b.neutro, 0)}%</td><td class="num">${n(b.p, 3)}</td></tr>`).join("")}</tbody></table></div>`;
-      set("leg-bac", `Mediana dos ${anos.length} anos de ${classe} (${anos.join(", ")}), faixa p10–p90 e a mediana dos anos neutros; em negrito, diferença com p < 0,05 (Mann-Whitney). Paraná: incremental.`); };
-    if (gb) { bac("El Niño forte"); const ab = raiz.querySelector("#abas-bac"); if (ab) ab.addEventListener("click", e => { const b = e.target.closest("button"); if (b) bac(b.dataset.v); }); }
-    // 4. as duas metades do SE nos El Niños fortes
-    const gbl = trocaSvg(raiz, "g-blocos"); if (gbl) { const G = [...F.fortes.map(String), "neutros"], val = (g, k) => g === "neutros" ? F.blocos_neutros[k] : F.blocos_eventos[g][k];
-      gbl.innerHTML = `<div class="tab-rola livre"><table class="tab"><thead><tr><th>% da MLT</th>${G.map(g => `<th class="num">${g === "neutros" ? "anos neutros" : `${g}/${String(+g + 1).slice(2)}`}</th>`).join("")}</tr></thead><tbody>${["SE-sul", "SE-resto", "SE"].map(k => `<tr><td>${k === "SE" ? "SE agregado" : k}</td>${G.map(g => tdN(val(g, k), 0, "%")).join("")}</tr>`).join("")}</tbody></table></div>`; }
-    // 5. trajetórias mensais nos El Niños fortes e no ano atual
-    const gt = trocaSvg(raiz, "g-traj"), ROT = ["jul", "ago", "set", "out", "nov", "dez", "jan", "fev", "mar", "abr", "mai", "jun"];
-    const traj = k => { const T = F.trajetorias; Q.grafico(gt, { xs: Array.from({ length: 24 }, (_, i) => i), rotX: i => i % 3 === 0 ? `${ROT[i % 12]}${i >= 12 ? " (+1)" : ""}` : "", rotDica: i => `${ROT[i % 12]}${i >= 12 ? " (+1)" : ""}`, h: 230, y0: 0, larguraRot: 30,
-      series: Object.entries(T).map(([a, t]) => ({ nome: a, cor: a === "2026" ? "var(--ink)" : a === "2023" ? "var(--s1)" : "var(--ink-4)", v: t[k], larg: a === "2026" ? 2.6 : 1.4, pontos: a === "2026", fmt: v => n(v, 0) + "%" })), refs: [{ v: 100 }], fmtY: v => n(v, 0) }); };
-    if (gt) { traj("SE-sul"); const ab = raiz.querySelector("#abas-traj"); if (ab) ab.addEventListener("click", e => { const b = e.target.closest("button"); if (b) traj(b.dataset.v); }); }
-    // 6. correlação de setembro × mês-alvo; ONI no pico e no úmido seguinte
-    const gc = trocaSvg(raiz, "g-corr"), C = F.correlacao_set;
-    if (gc) Q.grafico(gc, { xs: C.S.mes_alvo, rotX: m => Q.u.MESC[m - 1], h: 200, y0: -0.4, y1: 0.7, larguraRot: 22,
-      series: SUBS4.map(k => ({ nome: NOME_M[k], cor: COR_SUB[k], v: C[k].r, pontos: i => C[k].q[i] < 0.1, fmt: v => n(v, 2) })), refs: [{ v: 0 }], fmtY: v => n(v, 1) });
-    const go = trocaSvg(raiz, "g-oni"), O = F.oni_seguinte;
-    if (go) Q.grafico(go, { xs: O.map(o => o.ano), rotX: a => String(a).slice(2), rotDica: a => `El Niño de ${a}`, h: 200, larguraRot: 18,
-      series: [{ nome: "Pico", cor: "var(--ruim)", v: O.map(o => o.pico), pontos: true, fmt: v => n(v, 2) }, { nome: "Úmido seguinte", cor: "var(--s1)", v: O.map(o => o.seguinte), pontos: true, fmt: v => n(v, 2) }], refs: [{ v: -0.5, nome: "La Niña" }], fmtY: v => n(v, 1) });
-    // 7. memória entre estações; 8. pesos do teste multivariado (tabelas)
-    const gm = trocaSvg(raiz, "g-mem"); if (gm) { const M = F.memoria, pares = ["úmido Y → seca Y+1", "seca Y → úmido Y", "úmido Y → úmido Y+1"];
-      gm.innerHTML = `<div class="tab-rola livre"><table class="tab"><thead><tr><th>Correlação</th>${SUBS4.map(k => `<th class="num">${NOME_M[k]}</th>`).join("")}</tr></thead><tbody>${pares.map(p => `<tr><td>${p[0].toUpperCase() + p.slice(1)}</td>${SUBS4.map(k => tdN(M[p][k], 2)).join("")}</tr>`).join("")}</tbody></table></div>`; }
-    const gp = trocaSvg(raiz, "g-pesos"); if (gp) { const PW = F.pesos_t7, vars = ["N", "N·|N|", "ΔN", "grad_atl", "atl_sul_se", "pdo", "dmi"], rotV = { "N": "ENSO (N)", "N·|N|": "Intensidade", "ΔN": "Tendência", grad_atl: "Grad. Atlântico", atl_sul_se: "Atl. Sul (SE)", pdo: "PDO", dmi: "Índico (DMI)" };
-      gp.innerHTML = `<div class="tab-rola livre"><table class="tab pesos"><thead><tr><th></th>${vars.map(v => `<th class="num">${rotV[v]}</th>`).join("")}</tr></thead><tbody>${SUBS4.map(k => `<tr><td>${NOME_M[k]}</td>${vars.map(v => { const x = PW[k][v], f = Math.min(1, Math.abs(x) / 0.035); return `<td class="num" style="background:color-mix(in oklch, ${x >= 0 ? "var(--s1)" : "var(--ruim)"} ${Math.round(f * 45)}%, transparent)">${sn(x, 3)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`; }
-  });
-}
 const abaMetodologiaHyd = el => Q.documento(el, { arquivo: "metodologia/hydro_inflow_similarity.html", preencher: preencherMetHyd });
-const abaFundamentosHyd = el => Q.documento(el, { arquivo: "metodologia/hydro_fundamentos.html", preencher: preencherFundHyd });
+/* ---------------- Fundamentos (fundamentos.html do app): cada capítulo num cartão, com os gráficos interativos do app e a
+ * conclusão em destaque; o texto vem da cópia em metodologia/hydro_fundamentos.html, os números de fundamentos.json ---------- */
+const UI_FD = { ub: "SE", comp: "evento", bac: "El Niño forte", traj: "SE-sul" };
+let FD = null, FD_TXT = null;
+const S4 = ["SE", "S", "NE", "N"];
+const media = a => { const v = a.filter(x => x != null); return v.length ? v.reduce((p, q) => p + q, 0) / v.length : null; };
+// barras agrupadas (SVG próprio): grupos no eixo x, uma barra por série, valor escrito em cima (opcional)
+function barrasAgrupadas(box, o) {
+  const S = Q.S, w = Math.max(320, Math.round(box.clientWidth) || 1040), h = o.h || 250, m = { l: 44, r: 10, t: 22, b: 30 }, G = o.grupos, SR = o.series;
+  const vals = G.flatMap(g => SR.map(s => s.v(g))).filter(v => v != null), lo = Math.min(0, o.y0 ?? 0, ...vals), hi = Math.max(...vals, o.y1 ?? 0) * 1.08;
+  box.innerHTML = `<div class="legenda-b">${SR.map(s => `<span class="leg-s"><i class="barra" style="--c:${s.cor}"></i>${esc(s.nome)}</span>`).join("")}</div><svg viewBox="0 0 ${w} ${h}" class="bsvg" role="img" aria-label="${esc(o.titulo || "")}"></svg>`;
+  const svg = box.querySelector("svg"), y = v => m.t + (h - m.t - m.b) * (1 - (v - lo) / (hi - lo)), gw = (w - m.l - m.r) / G.length;
+  const passo = (hi - lo) > 3 ? (hi - lo > 150 ? 50 : hi - lo > 30 ? 10 : 1) : 0.2;
+  for (let t = Math.ceil(lo / passo) * passo; t <= hi; t += passo) { S(svg, "line", { x1: m.l, x2: w - m.r, y1: y(t), y2: y(t), class: Math.abs(t) < 1e-9 ? "g-zero" : "g-grade" }); S(svg, "text", { x: m.l - 6, y: y(t) + 3.5, "text-anchor": "end", class: "g-eixo" }, (o.fmtY || (v => n(v, passo < 1 ? 1 : 0)))(t)); }
+  (o.refs || []).forEach(r => S(svg, "line", { x1: m.l, x2: w - m.r, y1: y(r), y2: y(r), class: "g-ref" }));
+  G.forEach((g, i) => { const bw = Math.max(4, Math.min(42, (gw - 12) / SR.length - 4)), x0 = m.l + i * gw + (gw - bw * SR.length - 4 * (SR.length - 1)) / 2;
+    SR.forEach((s, j) => { const v = s.v(g); if (v == null) return; const xx = x0 + j * (bw + 4), r = S(svg, "rect", { x: xx, y: y(Math.max(v, 0)), width: bw, height: Math.max(0.8, Math.abs(y(v) - y(0))), fill: s.cor, rx: 2, opacity: o.opac ? o.opac(g) : 1 });
+      if (o.valores) S(svg, "text", { x: xx + bw / 2, y: v >= 0 ? y(v) - 4 : y(v) + 12, "text-anchor": "middle", class: "g-val" }, (o.fmt || (q => n(q, 0)))(v));
+      Q.dica(r, `<b>${esc(o.rotG(g))}</b> · ${esc(s.nome)}: ${(o.fmt || (q => n(q, 0)))(v)}`); });
+    S(svg, "text", { x: m.l + i * gw + gw / 2, y: h - 10, "text-anchor": "middle", class: "g-eixo forte" }, o.rotG(g)); });
+}
+// pontos por grupo (cada ponto um ano) com o traço da mediana
+function pontosGrupos(box, o) {
+  const S = Q.S, w = Math.max(300, Math.round(box.clientWidth) || 520), h = 250, m = { l: 36, r: 8, t: 12, b: 34 }, G = o.grupos, todos = G.flatMap(g => g.pts.map(p => p.v));
+  const hi = Math.max(...todos, 100) * 1.06, y = v => m.t + (h - m.t - m.b) * (1 - v / hi), gw = (w - m.l - m.r) / G.length, med = a => { const s = a.slice().sort((x, z) => x - z), k = s.length / 2; return s.length ? (s.length % 2 ? s[Math.floor(k)] : (s[k - 1] + s[k]) / 2) : null; };
+  box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" class="bsvg" role="img" aria-label="${esc(o.titulo)}"></svg>`; const svg = box.firstElementChild;
+  const passo = hi > 220 ? 50 : 50; for (let t = 0; t <= hi; t += passo) { S(svg, "line", { x1: m.l, x2: w - m.r, y1: y(t), y2: y(t), class: "g-grade" }); S(svg, "text", { x: m.l - 5, y: y(t) + 3.5, "text-anchor": "end", class: "g-eixo" }, n(t, 0)); }
+  S(svg, "line", { x1: m.l, x2: w - m.r, y1: y(100), y2: y(100), class: "g-ref" });
+  G.forEach((g, i) => { const cx = m.l + i * gw + gw / 2, vs = g.pts.map(p => p.v), md = med(vs);
+    if (md != null) { S(svg, "line", { x1: cx - gw * 0.32, x2: cx + gw * 0.32, y1: y(md), y2: y(md), stroke: "var(--ink)", "stroke-width": 2.5 }); }
+    g.pts.forEach((p, j) => { const dx = (j % 7 - 3) * Math.min(5, gw / 16), c = S(svg, "circle", { cx: cx + dx, cy: y(p.v), r: g.forte ? 4.2 : 3, fill: g.forte ? "var(--s1)" : "var(--ink-4)", opacity: g.forte ? 1 : 0.8, class: "bmini-pt" });
+      Q.dica(c, `<b>${p.ano}/${String(p.ano + 1).slice(2)}</b> · ${esc(g.nome)}<br>${n(p.v, 0)}% da MLT`); });
+    S(svg, "text", { x: cx, y: h - 18, "text-anchor": "middle", class: "g-eixo" }, g.curto); S(svg, "text", { x: cx, y: h - 5, "text-anchor": "middle", class: "g-eixo" }, `n=${vs.length}${md != null ? ` · ${n(md, 0)}%` : ""}`); });
+}
+// faixa por bacia: ponto = mediana na fase, barra = p10–p90, traço = mediana dos anos neutros
+function faixasBacias(box, classe) {
+  const S = Q.S, B = FD.bacias_fase[classe].slice().sort((a, b) => b.mediana - a.mediana), w = Math.max(360, Math.round(box.clientWidth) || 1040), lh = 23, m = { l: 170, r: 16, t: 8, b: 28 }, h = m.t + B.length * lh + m.b;
+  const hi = Math.max(150, ...B.map(b => b.p90)) * 1.04, x = v => m.l + (w - m.l - m.r) * v / hi;
+  box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" class="bsvg" role="img" aria-label="ENA por bacia em ${esc(classe)}"></svg>`; const svg = box.firstElementChild;
+  for (let t = 0; t <= hi; t += 50) { S(svg, "line", { x1: x(t), x2: x(t), y1: m.t, y2: h - m.b, class: "g-grade" }); S(svg, "text", { x: x(t), y: h - 8, "text-anchor": "middle", class: "g-eixo" }, n(t, 0) + "%"); }
+  S(svg, "line", { x1: x(100), x2: x(100), y1: m.t, y2: h - m.b, class: "g-ref" });
+  B.forEach((b, i) => { const yy = m.t + i * lh + lh / 2, sig = b.p < 0.05, g = S(svg, "g", { class: "bac-lin" });
+    S(g, "text", { x: m.l - 10, y: yy + 3.5, "text-anchor": "end", class: "g-eixo" }, NB_F(b.nome));
+    S(g, "line", { x1: x(b.p10), x2: x(b.p90), y1: yy, y2: yy, stroke: "var(--ink-4)", "stroke-width": 4, "stroke-linecap": "round" });
+    S(g, "line", { x1: x(b.neutro), x2: x(b.neutro), y1: yy - 7, y2: yy + 7, stroke: "var(--ink-2)", "stroke-width": 1.6 });
+    S(g, "circle", { cx: x(b.mediana), cy: yy, r: 5.5, fill: sig ? "var(--s1)" : "var(--ink-3)", stroke: "var(--surface)", "stroke-width": 1.5 });
+    const alvo = S(g, "rect", { x: 0, y: yy - lh / 2, width: w, height: lh, fill: "transparent" });
+    Q.dica(alvo, `<b>${esc(NB_F(b.nome))}</b> · ${esc(classe)} (${b.n} anos)<br>mediana ${n(b.mediana, 0)}% · p10–p90 ${n(b.p10, 0)}–${n(b.p90, 0)}%<br>anos neutros ${n(b.neutro, 0)}% · p = ${n(b.p, 3)}${sig ? " (diferença significativa)" : ""}`); });
+}
+const NB_F = b => b === "PARANA" ? "Paraná (incremental)" : b.toLowerCase().replace(/(^|\s)\S/g, s => s.toUpperCase()).replace("Sao", "São").replace("Paraiba", "Paraíba").replace("Paranaiba", "Paranaíba").replace("Iguacu", "Iguaçu").replace("Jacui", "Jacuí").replace("Itajai", "Itajaí").replace("Parnaiba", "Parnaíba").replace("Paraguacu", "Paraguaçu").replace("Tiete", "Tietê").replace(" Do ", " do ").replace("Vitoria", "Vitória").replace("Mucuri", "Mucuri");
+function abaFundamentosHyd(el) {
+  el.innerHTML = `<p class="fraco">Carregando os fundamentos…</p>`;
+  Promise.all([FD ? null : Q.json("hydro_inflow_similarity/fundamentos.json").then(d => { FD = d; }), FD_TXT ? null : fetch("metodologia/hydro_fundamentos.html").then(r => r.text()).then(t => { FD_TXT = new DOMParser().parseFromString(t, "text/html"); })])
+    .then(() => { if (el.isConnected) montarFund(el); }).catch(e => { el.innerHTML = `<p class="aviso-faixa">Não foi possível carregar os fundamentos: ${esc(e.message)}</p>`; });
+}
+function montarFund(el) {
+  const T = id => FD_TXT.getElementById(id) ? FD_TXT.getElementById(id).closest("section") : null;
+  const cap = id => { const s = T(id); if (!s) return { tit: "", sub: "", ttl: [], leg: [], conc: "" }; const h = s.querySelector("h2"), nn = h.querySelector(".n");
+    return { n: nn ? nn.textContent : "", tit: [...h.childNodes].filter(x => !(x.classList && x.classList.contains("n"))).map(x => x.textContent).join("").trim(), sub: (s.querySelector("p.sub") || {}).innerHTML || "",
+      ttl: [...s.querySelectorAll(".ttl")].map(x => x.textContent.trim()), leg: [...s.querySelectorAll("p.leg")].map(x => x.innerHTML), conc: [...s.querySelectorAll("p.conclusao")].map(x => x.innerHTML).join(" ") }; };
+  const C = ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8"].map(cap), hero = FD_TXT.querySelector(".hero"), passos = [...FD_TXT.querySelectorAll(".passo")], aviso = FD_TXT.querySelector(".aviso");
+  const cab = (c, ctl = "") => `<div class="cartao-cab"><h2>${c.n ? `<span class="fd-n">${c.n}</span>` : ""}${esc(c.tit)}</h2>${ctl ? `<div class="ctl">${ctl}</div>` : ""}</div>${c.sub ? `<p class="fraco hy-sub">${c.sub}</p>` : ""}`;
+  const concl = c => c.conc ? `<p class="fd-concl">${c.conc}</p>` : "";
+  const seg = (k, ops, at, rot_) => `<span class="seg mini" role="group" aria-label="${esc(rot_)}">${ops.map(([v, t]) => `<button type="button" data-fd="${k}" data-v="${esc(v)}" aria-pressed="${v === at}">${t}</button>`).join("")}</span>`;
+  const desenhar = () => {
+    el.innerHTML = `<p class="hy-leitura">${hero ? (hero.querySelector(".lead") || {}).innerHTML || "" : ""}</p>
+      <div class="cartao">${cab(C[0])}<h3 class="pf-h3">${esc(C[0].ttl[0] || "")}</h3><div class="grade-hyd4" id="fd-normal"></div>
+        <div class="tab-rola livre"><table class="tab"><thead><tr><th>Normal (média do período)</th>${S4.map(k => `<th class="num">${NOME_M[k]}</th>`).join("")}</tr></thead><tbody id="fd-normais"></tbody></table></div>${concl(C[0])}${C[0].leg.map(l => `<p class="cartao-nota">${l}</p>`).join("")}</div>
+      <div class="cartao">${cab(C[1])}<div class="cartao-cab sub"><h3 class="pf-h3">${esc(C[1].ttl[0] || "")}</h3></div>
+        <div class="legenda-b"><span class="leg-s"><i class="barra" style="--c:var(--s1)"></i>El Niño forte</span><span class="leg-s"><i class="barra" style="--c:var(--s3)"></i>La Niña forte (Niño 3.4 relativo ≤ −1,0)</span><span class="leg-s"><i class="barra" style="--c:var(--ink-4)"></i>Demais anos</span><span class="leg-s"><i style="--c:var(--ink)"></i>Média móvel de 10 anos</span></div>
+        <div class="grade-hyd4">${S4.map(k => `<div><div class="hyd-p-cab"><h3 class="pf-h3">${NOME_M[k]}</h3>${k === "SE" ? seg("ub", [["SE", "Agregado"], ["SE-sul", "SE-sul"], ["SE-resto", "SE-resto"]], UI_FD.ub, "Recorte do SE") : ""}</div><div data-fu="${k}"></div></div>`).join("")}</div>
+        ${C[1].leg[0] ? `<p class="cartao-nota">${C[1].leg[0]}</p>` : ""}
+        <div class="cartao-cab sub fd-sep"><h3 class="pf-h3">${UI_FD.comp === "evento" ? "ENA do período úmido do evento por fase do ENSO, % da MLT" : "ENA do período úmido seguinte por fase do ENSO, % da MLT"}</h3><div class="ctl">${seg("comp", [["evento", "Úmido do evento"], ["seguinte", "Úmido seguinte"]], UI_FD.comp, "Período úmido")}</div></div>
+        <div class="grade-hyd4">${S4.map(k => `<div><h3 class="pf-h3">${NOME_M[k]}</h3><div data-fc="${k}"></div></div>`).join("")}</div>
+        ${C[1].leg[1] ? `<p class="cartao-nota">${C[1].leg[1]}</p>` : ""}${concl(C[1])}</div>
+      <div class="cartao">${cab(C[2], seg("bac", ["El Niño forte", "El Niño moderado", "La Niña fraca", "La Niña forte"].map(v => [v, v]), UI_FD.bac, "Fase do ENSO"))}
+        <h3 class="pf-h3">ENA do período úmido por bacia: ${esc(UI_FD.bac)} contra anos neutros, % da MLT</h3><div id="fd-bac"></div>
+        <p class="cartao-nota">Ponto: mediana dos ${(FD.anos_fase[UI_FD.bac] || []).length} anos de ${esc(UI_FD.bac)} (${(FD.anos_fase[UI_FD.bac] || []).join(", ")}); barra: p10–p90; traço vertical: mediana dos anos neutros. <span style="color:var(--s1)">Ponto azul</span>: diferença com p &lt; 0,05 (Mann-Whitney). Paraná: incremental.</p>${concl(C[2])}</div>
+      <div class="cartao">${cab(C[3])}<h3 class="pf-h3">${esc(C[3].ttl[0] || "")}</h3><div id="fd-blocos"></div>${C[3].leg[0] ? `<p class="cartao-nota">${C[3].leg[0]}</p>` : ""}${concl(C[3])}</div>
+      <div class="cartao">${cab(C[4], seg("traj", [["SE-sul", "SE-sul"], ["SE-resto", "SE-resto"], ["SE", "SE"], ["S", "Sul"], ["NE", "Nordeste"], ["N", "Norte"]], UI_FD.traj, "Subsistema"))}
+        <h3 class="pf-h3">${esc(NOME_M[UI_FD.traj])}: ENA mensal de julho do ano do evento a junho de dois anos depois, % da MLT</h3><div id="fd-traj"></div>
+        <p class="cartao-nota">Cinza: os El Niños fortes, com o ano no fim da linha; azul: 2023 (moderado pelo índice relativo); laranja: 2026 (último mês parcial). Sombra: períodos úmidos (nov–abr).</p>${concl(C[4])}</div>
+      <div class="cartao">${cab(C[5])}<div class="bdes fd-in"><div><h3 class="pf-h3">${esc(C[5].ttl[0] || "")}</h3><div id="fd-corr"></div>${C[5].leg[0] ? `<p class="cartao-nota">${C[5].leg[0]}</p>` : ""}</div>
+        <div><h3 class="pf-h3">${esc(C[5].ttl[1] || "")}</h3><div id="fd-oni"></div>${C[5].leg[1] ? `<p class="cartao-nota">${C[5].leg[1]}</p>` : ""}</div></div>${concl(C[5])}</div>
+      <div class="cartao">${cab(C[6])}<h3 class="pf-h3">${esc(C[6].ttl[0] || "")}</h3><div id="fd-mem"></div>${C[6].leg[0] ? `<p class="cartao-nota">${C[6].leg[0]}</p>` : ""}${concl(C[6])}</div>
+      <div class="cartao">${cab(C[7])}<h3 class="pf-h3">${esc(C[7].ttl[0] || "")}</h3><div id="fd-pesos"></div>${C[7].leg[0] ? `<p class="cartao-nota">${C[7].leg[0]}</p>` : ""}${concl(C[7])}</div>
+      <div class="cartao"><div class="cartao-cab"><h2>Do diagnóstico ao modelo</h2></div><div class="fd-passos">${passos.map(p => `<div>${p.innerHTML}</div>`).join("")}</div></div>
+      ${aviso ? `<p class="cartao-nota">${aviso.textContent.trim()}</p>` : ""}`;
+    // 1. o normal mudou
+    const A = FD.anual;
+    el.querySelector("#fd-normal").innerHTML = S4.map(k => `<div><h3 class="pf-h3">${NOME_M[k]} <span class="fraco">normal ${n(FD.normais["1961–1990"][k], 0)}% (1961–1990) → ${n(FD.normais["1995–2024"][k], 0)}% (1995–2024)</span></h3><div data-k="${k}"></div></div>`).join("");
+    el.querySelectorAll("#fd-normal [data-k]").forEach(d => { const k = d.dataset.k; Q.grafico(d, { xs: A.anos, rotX: a => a % 20 === 0 ? String(a) : "", rotSempre: a => a % 20 === 0, rotDica: String, h: 170, y0: 0, larguraRot: 20,
+      series: [{ nome: "ENA do ano", cor: "var(--ink-4)", tipo: "barra", v: A[k], fmt: pc0 }, { nome: "Normal de 30 anos", cor: "var(--s1)", v: A.normal[k], larg: 2.2, fmt: pc0 }], refs: [{ v: 100 }], fmtY: v => n(v, 0) }); });
+    const rotN = { "1995–2024": "1995–2024 (normal de hoje)", "2015–2024": "2015–2024 (última década)" };
+    el.querySelector("#fd-normais").innerHTML = Object.keys(FD.normais).map(p => `<tr${p.startsWith("1995") ? ' class="sim-tot"' : ""}><td>${rotN[p] || p}</td>${S4.map(k => `<td class="num">${n(FD.normais[p][k], 0)}%</td>`).join("")}</tr>`).join("");
+    // 2a. cada período úmido, El Niño forte e La Niña forte em cor, média móvel de 10 anos
+    const U = FD.umido_anual, cor = i => U.classe[i] === "El Niño forte" ? "var(--s1)" : U.classe[i] === "La Niña forte" ? "var(--s3)" : null;
+    const y1u = Math.max(...[...S4.flatMap(k => U[k]), ...Object.values(FD.umido_blocos).flat()].filter(v => v != null));
+    el.querySelectorAll("[data-fu]").forEach(d => { const k = d.dataset.fu, serie = k === "SE" && UI_FD.ub !== "SE" ? FD.umido_blocos[UI_FD.ub] : U[k];
+      const mm = serie.map((_, i) => i < 9 ? null : media(serie.slice(i - 9, i + 1).filter(v => v != null)));
+      Q.grafico(d, { xs: U.anos, rotX: a => a % 20 === 0 ? String(a) : "", rotSempre: a => a % 20 === 0, rotDica: a => `Úmido ${a}/${String(a + 1).slice(2)}`, h: 200, y0: 0, y1: y1u, larguraRot: 20,
+        series: [{ nome: "Úmido (% da MLT)", cor: "var(--ink-4)", tipo: "barra", v: serie, corDe: (v, i) => cor(i) || "var(--ink-4)", opacDe: i => cor(i) ? 1 : 0.6, fmt: pc0 }, { nome: "Média móvel de 10 anos", cor: "var(--ink)", v: mm, larg: 1.6, fmt: pc0 }], refs: [{ v: 100 }], fmtY: v => n(v, 0),
+        depois: ({ svg, S, x, y }) => U.anos.forEach((a, i) => { const c = cor(i); if (c && serie[i] != null) S(svg, "text", { x: x(i), y: y(serie[i]) - 3, "text-anchor": "middle", class: "g-val", style: `fill:${c}` }, String(a)); }) }); });
+    // 2b. por fase do ENSO
+    const CL5 = [["El Niño forte", "EN forte"], ["El Niño moderado", "EN mod."], ["El Niño fraco", "EN fraco"], ["Neutro", "Neutro"], ["La Niña", "La Niña"]];
+    el.querySelectorAll("[data-fc]").forEach(d => { const P_ = FD.compostos[UI_FD.comp][d.dataset.fc];
+      pontosGrupos(d, { titulo: `Úmido por fase do ENSO · ${NOME_M[d.dataset.fc]}`, grupos: CL5.map(([c, curto]) => ({ nome: c, curto, forte: c === "El Niño forte", pts: P_.filter(p => p.classe === c) })) }); });
+    // 3. bacias
+    faixasBacias(el.querySelector("#fd-bac"), UI_FD.bac);
+    // 4. as duas metades do SE
+    const G4 = [...FD.fortes.map(String), "neutros"], v4 = (g, k) => g === "neutros" ? FD.blocos_neutros[k] : (FD.blocos_eventos[g] || {})[k];
+    barrasAgrupadas(el.querySelector("#fd-blocos"), { titulo: "SE-sul e SE-resto nos El Niños fortes", grupos: G4, rotG: g => g === "neutros" ? "anos neutros" : `${g}/${String(+g + 1).slice(2)}`, h: 260,
+      series: [["SE-sul", "var(--s1)"], ["SE-resto", "var(--s3)"], ["SE", "var(--ink-4)"]].map(([k, c]) => ({ nome: k === "SE" ? "SE agregado" : k, cor: c, v: g => v4(g, k) })), refs: [100], valores: true, fmt: v => n(v, 0) + "%", opac: g => g === "neutros" ? 0.55 : 1 });
+    // 5. trajetórias
+    const TR = FD.trajetorias, ROT = ["jul", "ago", "set", "out", "nov", "dez", "jan", "fev", "mar", "abr", "mai", "jun"], kk = UI_FD.traj;
+    Q.grafico(el.querySelector("#fd-traj"), { xs: Array.from({ length: 24 }, (_, i) => i), rotX: i => i % 3 === 0 ? `${ROT[i % 12]}${i >= 12 ? " (+1)" : ""}` : "", rotDica: i => `${ROT[i % 12]}${i >= 12 ? " (+1)" : ""}`, h: 280, y0: 0, larguraRot: 30, sombras: [[4, 9, "g-sombra"], [16, 21, "g-sombra"]],
+      series: Object.entries(TR).map(([a, t]) => ({ nome: a, cor: a === "2026" ? "var(--s3)" : a === "2023" ? "var(--s1)" : "var(--ink-4)", v: t[kk], larg: a === "2026" ? 3 : a === "2023" ? 2 : 1.3, pontos: a === "2026", fim: a, semLegenda: a !== "2026" && a !== "2023", naDica: true, fmt: pc0 })), refs: [{ v: 100 }], fmtY: v => n(v, 0) });
+    // 6. correlação e ONI
+    const CR = FD.correlacao_set, COR_S = { SE: "var(--s1)", S: "var(--s3)", NE: "var(--s2)", N: "var(--s4)" };
+    Q.grafico(el.querySelector("#fd-corr"), { xs: CR.S.mes_alvo, rotX: m => Q.u.MESC[m - 1], rotDica: m => Q.u.MESL[m - 1], h: 260, y0: -0.4, y1: 0.7, larguraRot: 24,
+      series: S4.map(k => ({ nome: NOME_M[k], cor: COR_S[k], v: CR[k].r, pontos: true, fim: NOME_M[k], fmt: v => n(v, 2) })), refs: [{ v: 0 }], casas: 2, fmtY: v => n(v, 1) });
+    const O = FD.oni_seguinte;
+    barrasAgrupadas(el.querySelector("#fd-oni"), { titulo: "ONI no pico e no úmido seguinte", grupos: O, rotG: o => String(o.ano).slice(2), h: 260, y0: -2, refs: [-0.5],
+      series: [{ nome: "Pico", cor: "var(--s3)", v: o => o.pico }, { nome: "Úmido seguinte", cor: "var(--s1)", v: o => o.seguinte }], fmt: v => n(v, 2) });
+    // 7. memória
+    const ME = FD.memoria, PAR = ["úmido Y → seca Y+1", "seca Y → úmido Y", "úmido Y → úmido Y+1"];
+    barrasAgrupadas(el.querySelector("#fd-mem"), { titulo: "Memória entre estações", grupos: PAR, rotG: p => p.charAt(0).toUpperCase() + p.slice(1), h: 250, valores: true, fmt: v => n(v, 2),
+      series: S4.map(k => ({ nome: NOME_M[k], cor: COR_S[k], v: p => ME[p][k] })) });
+    // 8. pesos (tabela em calor)
+    const PW = FD.pesos_t7, vars = ["N", "N·|N|", "ΔN", "grad_atl", "atl_sul_se", "pdo", "dmi"], rotV = { "N": "ENSO (N)", "N·|N|": "Intensidade", "ΔN": "Tendência", grad_atl: "Grad. Atlântico", atl_sul_se: "Atl. Sul (SE)", pdo: "PDO", dmi: "Índico (DMI)" };
+    el.querySelector("#fd-pesos").innerHTML = `<div class="tab-rola livre"><table class="tab pesos"><thead><tr><th></th>${vars.map(v => `<th class="num">${rotV[v]}</th>`).join("")}</tr></thead><tbody>${S4.map(k => `<tr><td>${NOME_M[k]}</td>${vars.map(v => { const x = PW[k][v], f = Math.min(1, Math.abs(x) / 0.035); return `<td class="num${f > 0.5 ? " forte" : ""}" style="background:color-mix(in oklch, ${x >= 0 ? "var(--s1)" : "var(--s3)"} ${Math.round(f * 55)}%, transparent)" data-dica="${esc(`${NOME_M[k]} · ${rotV[v]}: ${sn(x, 3)}`)}">${sn(x, 3)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
+    el.querySelectorAll("[data-fd]").forEach(b => b.onclick = () => { UI_FD[b.dataset.fd] = b.dataset.v; desenhar(); });
+  };
+  desenhar();
+}
+
 
 /* ---------------- widget da Mesa: ENA % MLT por subsistema × mês (faixa de calor: abaixo × acima da MLT) ---------------- */
 function widgetHyd(corpo, ctx) {
