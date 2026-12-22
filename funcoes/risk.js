@@ -268,8 +268,9 @@ function abaHoje(el) {
         <div><div class="sim-h-cab td-dir"><h3 class="pf-h3">${Q.u.MESL[+UI_HJ.mesDias.slice(5, 7) - 1]} de ${UI_HJ.mesDias.slice(0, 4)}, por dia${UI_HJ.mesDias === ult ? ` · até ${dataBr(ultimo(sub).data)}` : ""}</h3>
           <select class="campo sel-mes" data-hmes aria-label="Mês dos dias">${mesesDias.map(mm => `<option value="${mm}"${mm === UI_HJ.mesDias ? " selected" : ""}>${rot(mm)}${mm === ult ? " (corrente)" : ""}</option>`).join("")}</select></div><div id="g-dias"></div></div></div>
       <p class="cartao-nota">DESSEM − DECOMP vigente, R$/MWh; contribuição de cada bloco à média do mês (à esquerda) ou do dia (à direita), escalas próprias. O mês em curso aparece claro e contornado: média do realizado até o último deck (*). Mês civil; DECOMP = média das semanas vigentes ponderada pelos dias. Vale 8h–15h, ponta 18h–21h. Sem fev–mar/2023 (decks ausentes). Clique num mês ou num dia para o detalhe.</p>
-      ${recolhidoR("risk-tab12", "Tabela dos últimos 12 meses", tab12(sub, ms12))}
+      ${recolhidoR("risk-tab12", "Tabela dos últimos 12 meses", `<div id="risk-t12">${tab12(sub, ms12)}</div>`)}
       ${recolhidoR("risk-td", "Por tipo de dia: contribuição e horas abaixo ou acima do DECOMP", `<div id="risk-td">${htmlTipoDia(sub)}</div>`)}`;
+    if (!D.perfis) carregarPerfis().then(() => { const t = box.querySelector("#risk-t12"); if (t && t.isConnected) t.innerHTML = tab12(sub, ms12); });
     Q.grafico(box.querySelector("#g-mensal"), { xs: dm.map(r => r.mes), rotX: (mm, i) => curtoH ? rot(mm) + (dm[i].parcial ? "*" : "") : mm.endsWith("-01") ? mm.slice(0, 4) : "", rotSempre: mm => !curtoH && mm.endsWith("-01"), rotDica: mm => { const r = dm.find(z => z.mes === mm); return `${Q.u.rotLongo(mm)}${r.parcial ? " (parcial)" : ""} · DECOMP ${n(r.decomp, 1)} · DESSEM ${n(r.dessem, 1)}`; },
       h: 260, larguraRot: curtoH ? 34 : 30, titulo: "Histórico mensal", series: seriesBlocos(dm), depois: parcialBlocos(dm), casas: 1, fmtY: v => n(v, 0),
       clique: mm => { const r = dm.find(z => z.mes === mm); if (r) { const it = itemMes(sub, r); Q.item(it); Q.abrirPainel(it.id); } } });
@@ -915,14 +916,17 @@ function tab12(sub, ms12) {
   const PM = Object.fromEntries(((D.premissas_mensal || {}).todos || []).map(r => [r.mes, r])), temPM = sub === "SE";
   const peso = (b, r) => { const t = Math.abs(r.vale) + Math.abs(r.ponta) + Math.abs(r.demais); return t > 0.05 ? `<small>${n(100 * Math.abs(b) / t, 0)}%</small>` : ""; };
   const pm = (r, k, c) => temPM && PM[r.mes] && PM[r.mes][k] != null ? n(PM[r.mes][k], c) : "—";
+  const PH = D.perfis ? ((D.perfis.pld || {})[sub] || {}) : null, med = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const preco = (r, hs) => { if (!PH) return `<span class="fraco">…</span>`; const v = PH[r.mes]; return v ? n(med(hs.map(h => v[h])), 0) : "—"; };
+  const DEM = HORAS.filter(h => !VALE_H.includes(h) && !PONTA_H.includes(h));
   return `<div class="tab-rola livre"><table class="tab aperta t12"><thead><tr><th rowspan="2">Mês</th><th class="num" rowspan="2">DECOMP</th><th class="num" rowspan="2">DESSEM</th><th class="num" rowspan="2">Desvio</th>
-      <th class="grupo" colspan="2">Vale 8h–15h</th><th class="grupo" colspan="3">Ponta 18h–21h</th><th class="grupo">Demais</th></tr>
-      <tr><th class="num">Contrib.</th><th class="num" data-dica="horas do vale no piso por dia, de 8">Horas no piso</th><th class="num">Contrib.</th><th class="num" data-dica="preço médio das horas de ponta no mês">Preço médio</th><th class="num" data-dica="maior preço médio de ponta num dia do mês">Maior dia</th><th class="num">Contrib.</th></tr></thead>
+      <th class="grupo" colspan="3">Vale 8h–15h</th><th class="grupo" colspan="3">Ponta 18h–21h</th><th class="grupo" colspan="2">Demais</th></tr>
+      <tr><th class="num">Contrib.</th><th class="num" data-dica="preço médio das horas do vale no mês">Preço médio</th><th class="num" data-dica="horas do vale no piso por dia, de 8">Horas no piso</th><th class="num">Contrib.</th><th class="num" data-dica="preço médio das horas de ponta no mês">Preço médio</th><th class="num" data-dica="maior preço médio de ponta num dia do mês">Maior dia</th><th class="num">Contrib.</th><th class="num" data-dica="preço médio das demais horas no mês">Preço médio</th></tr></thead>
     <tbody>${ms12.slice().reverse().map(r => `<tr ${Q.item(itemMes(sub, r))}><td>${rot(r.mes)}${r.parcial ? ` <span class="fraco">parcial</span>` : ""}</td><td class="num">${n(r.decomp, 1)}</td><td class="num">${n(r.dessem, 1)}</td><td class="num forte">${sn(r.delta, 1)}</td>
-      <td class="num">${sn(r.vale, 1)}${peso(r.vale, r)}</td><td class="num">${pm(r, "horas_piso", 1)}</td>
-      <td class="num">${sn(r.ponta, 1)}${peso(r.ponta, r)}</td><td class="num">${pm(r, "ponta_media", 0)}</td><td class="num">${pm(r, "ponta_max_dia", 0)}</td>
-      <td class="num">${sn(r.demais, 1)}${peso(r.demais, r)}</td></tr>`).join("")}</tbody></table></div>
-    <p class="cartao-nota">R$/MWh. Desvio = DESSEM − DECOMP vigente; Contrib. = quanto cada bloco soma ao desvio do mês e, embaixo, o peso dele no desvio (parte do total em módulo). Horas no piso: horas do vale no piso por dia (de 8); preço médio e maior dia da ponta: média de todos os dias do mês${temPM ? "" : " (só no SE/CO)"}. Clique num mês para o detalhe.</p>`;
+      <td class="num">${sn(r.vale, 1)}${peso(r.vale, r)}</td><td class="num">${preco(r, VALE_H)}</td><td class="num">${pm(r, "horas_piso", 1)}</td>
+      <td class="num">${sn(r.ponta, 1)}${peso(r.ponta, r)}</td><td class="num">${preco(r, PONTA_H)}</td><td class="num">${pm(r, "ponta_max_dia", 0)}</td>
+      <td class="num">${sn(r.demais, 1)}${peso(r.demais, r)}</td><td class="num">${preco(r, DEM)}</td></tr>`).join("")}</tbody></table></div>
+    <p class="cartao-nota">R$/MWh. Desvio = DESSEM − DECOMP vigente; Contrib. = quanto cada bloco soma ao desvio do mês e, embaixo, o peso dele no desvio (parte do total em módulo). Preço médio: média das horas do bloco no mês, todos os dias. Horas no piso: horas do vale no piso por dia (de 8); maior dia: o maior preço médio de ponta num dia do mês${temPM ? "" : " (só no SE/CO)"}. Clique num mês para o detalhe.</p>`;
 }
 /* "Por tipo de dia" (recolhida dentro do desvio por bloco, como no app): à esquerda a contribuição de cada faixa horária e
  * tipo de dia ao desvio médio (barras com eixo e valor); à direita as horas por dia abaixo do DECOMP, no piso e acima
