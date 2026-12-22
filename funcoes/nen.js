@@ -231,7 +231,7 @@ function itemCotacao(p, sub, lado = "compra") {
       marcas: [{ rot: "C", v: c.compra, nome: "Compra", forte: lado === "compra" }, { rot: "J", v: c.justo, nome: "Justo", cor: "var(--acc)", forte: true }, { rot: "V", v: c.venda, nome: "Venda", forte: lado === "venda" }],
       legenda: "Pontos: anos climáticos do produto. C = compra, J = justo, V = venda." }),
     secoes: () => [
-      ...(() => { const ab = aberturas(x, p, sub, lado); if (!ab.length) return [];
+      ...(() => { const ab = lado === "compra" ? aberturas(x, p, sub, lado) : []; if (!ab.length) return [];   // só no detalhe da compra
         const todos = [{ t: "O produto sozinho", v: c[lado], partes: [] }, ...ab], cons = lado === "compra" ? Math.min(...todos.map(z => z.v)) : Math.max(...todos.map(z => z.v));
         return [{ titulo: `${NOME_LADO[lado]} pelo produto e pelas aberturas`, tabela: { colunas: ["Montagem", NOME_LADO[lado], "Δ produto"], casas: 1,
             linhas: todos.map(z => [{ h: `${z.t}${z.partes.length ? `<small class="ab-partes">${z.partes.join(" · ")}</small>` : ""}` }, { v: z.v, cls: Math.abs(z.v - cons) < 0.05 ? "forte" : "" }, z === todos[0] ? null : { h: sn(z.v - c[lado], 1) }]) },
@@ -241,7 +241,7 @@ function itemCotacao(p, sub, lado = "compra") {
             return [{ h: `${z.ano}${am.length > 1 && z.v === mn ? tg("mais descolado", lado === "compra") : am.length > 1 && z.v === mx ? tg("menos", lado === "venda") : ""}` }, z.v, rr ? { v: rr.se, c: 0, cls: "ref" } : null, rr ? { v: rr.d, cls: "ref" } : null]; }),
           total: ["média (justo)", media, null, null] },
         nota: `Em cinza, o SE e o descolamento que de fato ocorreram nesse mesmo produto em cada ano (até ${rot(D.cv_historico.ate)}); “—” quando o período não fechou.` },
-      ...(POL.ancora && lado === "venda" ? [{ titulo: "Venda mês a mês (âncora no realizado)", tabela: { colunas: ["Mês", "Modelo", "Histórico", "Usada"], casas: 1,
+      ...(POL.ancora ? [{ titulo: "Venda mês a mês (âncora no realizado)", tabela: { colunas: ["Mês", "Modelo", "Histórico", "Usada"], casas: 1,
           linhas: c.meses.map(m => [{ h: rotM(m.mes), sub: `SE ${n(m.se, 0)}` }, mod(m), m.hist != null ? { v: m.hist, sub: `${m.info.ano} · ${n(m.info.f * 100, 1)}% da folga` } : null,
             { v: usa(m), sub: m.hist != null && m.hist > mod(m) ? "histórico" : "modelo", cls: "forte" }]),
           total: ["média", med(mod), c.meses.every(m => m.hist != null) ? med(m => m.hist) : null, med(usa)] },
