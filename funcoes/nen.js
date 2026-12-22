@@ -195,6 +195,17 @@ function itemProduto(p, sub, pld) {
 }
 
 const NOME_LADO = { compra: "Compra", venda: "Venda" };
+// o mesmo lado (compra ou venda) do produto montado pelos pedaços menores, cada um cotado sozinho (média por horas):
+// pelos semestres, pelos trimestres e pelos meses; o mais conservador aparece em destaque
+function aberturas(x, p, sub, lado) {
+  const H = ms => C.horas(ms), dentro = q => q.meses.length && q.meses.every(m => p.meses.includes(m));
+  const grupos = [["Pelos semestres", C.PER.flatMap(a => a.S).filter(dentro)], ["Pelos trimestres", C.PER.flatMap(a => a.T).filter(dentro)], ["Pelos meses", p.meses.map(m => ({ meses: [m], rot: rotM(m) }))]];
+  const L = [];
+  grupos.forEach(([t, ps]) => { const tot = ps.reduce((a, q) => a + q.meses.length, 0); if (ps.length < 2 || tot !== p.meses.length) return;
+    const cs = ps.map(q => x.cotarProduto(q.meses, sub)); if (cs.some(c => !c)) return;
+    L.push({ t, v: cs.reduce((a, c, i) => a + c[lado] * H(ps[i].meses), 0) / H(p.meses), partes: ps.map((q, i) => `${q.rot || rotChave(q.k)} ${dn(cs[i][lado])}`) }); });
+  return L;
+}
 function itemCotacao(p, sub, lado = "compra") {
   const x = avaliar(), c = x.cotarProduto(p.meses, sub), id = `nen:cot:${p.k}:${sub}:${lado}`;
   if (!c) return { id, titulo: `${NOME_LADO[lado]} ${sub} · ${p.rot}`, valor: Q.ausente(motivoVazio()), resumo: `<p>${motivoVazio()}</p>`, origem: ORIGEM_CV(), rota: "#nen/compra" };
@@ -211,9 +222,8 @@ function itemCotacao(p, sub, lado = "compra") {
   return { id, titulo: `${NOME_LADO[lado]} ${sub} · ${p.rot}`, rota: "#nen/compra",
     dica: `${sub} ${p.rot}: comprar até ${dn(c.compra)}, vender a partir de ${dn(c.venda)} (justo ${dn(c.justo)})`,
     valor: `${dn(c[lado])} <span class="stat-un">R$/MWh · ${lado === "compra" ? "comprar até" : "vender a partir de"}</span>`, quando: frHtml(),
-    chaves: [{ r: "Compra", v: dn(c.compra), d: `PLD ${n(c.se + c.compra, 1)}`, forte: lado === "compra" }, { r: "Justo", v: dn(c.justo), d: `PLD ${n(c.se + c.justo, 1)}` }, { r: "Venda", v: dn(c.venda), d: `PLD ${n(c.se + c.venda, 1)}`, forte: lado === "venda" },
-      { r: "Largura", v: n(c.venda - c.compra, 1), d: `${c.n} anos climáticos` }, { r: "SE", v: n(c.se, 1), d: nomePol() }],
-    resumo: `<p><b>${NOME_LADO[lado]} de ${sub} ${esc(p.rot)}</b>: sozinho <b>${dn(c[lado])}</b>${dif ? ` · fechando o ano ${dn(contrib)}` : ""}${pt != null ? ` · pelos trimestres ${dn(pt)}` : ""} · SE ${n(c.se, 1)} · política ${nomePol()}.</p>
+    chaves: [{ r: "Compra", v: dn(c.compra), d: `PLD ${n(c.se + c.compra, 1)}`, forte: lado === "compra" }, { r: "Justo", v: dn(c.justo), d: `PLD ${n(c.se + c.justo, 1)}` }, { r: "Venda", v: dn(c.venda), d: `PLD ${n(c.se + c.venda, 1)}`, forte: lado === "venda" }],
+    resumo: `<p><b>${NOME_LADO[lado]} de ${sub} ${esc(p.rot)}</b>: <b>${dn(c[lado])}</b> com o SE em ${n(c.se, 1)}.</p>
       <p>${lado === "compra" ? `A compra segue o pior ano climático do produto (${pior ? pior.ano : "—"}, ${dn(mn)}): comprar o descolamento a ${dn(c.compra)} só perde se o realizado vier ainda mais negativo.`
         : POL.ancora ? `A venda ficou no maior entre o melhor ano do modelo (${melhor ? melhor.ano : "—"}, ${dn(mx)}) e o realizado ancorado: ${nAnc} de ${c.meses.length} ${c.meses.length === 1 ? "mês ancorado" : "meses ancorados"}; sem a âncora seria ${dn(semAnc)}.`
         : `Sem âncora, a venda fica no melhor ano climático do modelo (${melhor ? melhor.ano : "—"}, ${dn(mx)}).`}${c.limitada ? " Um dos lados foi limitado ao justo." : ""}</p>`,
@@ -221,24 +231,23 @@ function itemCotacao(p, sub, lado = "compra") {
       marcas: [{ rot: "C", v: c.compra, nome: "Compra", forte: lado === "compra" }, { rot: "J", v: c.justo, nome: "Justo", cor: "var(--acc)", forte: true }, { rot: "V", v: c.venda, nome: "Venda", forte: lado === "venda" }],
       legenda: "Pontos: anos climáticos do produto. C = compra, J = justo, V = venda." }),
     secoes: () => [
+      ...(() => { const ab = aberturas(x, p, sub, lado); if (!ab.length) return [];
+        const todos = [{ t: "O produto sozinho", v: c[lado], partes: [] }, ...ab], cons = lado === "compra" ? Math.min(...todos.map(z => z.v)) : Math.max(...todos.map(z => z.v));
+        return [{ titulo: `${NOME_LADO[lado]} pelo produto e pelas aberturas`, tabela: { colunas: ["Montagem", NOME_LADO[lado], "Δ produto"], casas: 1,
+            linhas: todos.map(z => [{ h: `${z.t}${z.partes.length ? `<small class="ab-partes">${z.partes.join(" · ")}</small>` : ""}` }, { v: z.v, cls: Math.abs(z.v - cons) < 0.05 ? "forte" : "" }, z === todos[0] ? null : { h: sn(z.v - c[lado], 1) }]) },
+          nota: `Cada pedaço cotado sozinho, com a mesma política, e a média por horas. ${lado === "compra" ? "Em negrito, a compra mais conservadora (a menor)." : "Em negrito, a venda mais conservadora (a maior)."} O que se negocia é o produto sozinho; as aberturas mostram quanto mais conservador fica ${lado === "compra" ? "comprar" : "vender"} pelos pedaços.` }]; })(),
       { titulo: "Anos climáticos do produto", tabela: { colunas: ["Ano", "Modelo", "SE real", sub === "NE" ? "NE real" : "N real"], casas: 1,
           linhas: [...c.anos].sort((u, v) => u.ano.localeCompare(v.ano)).map(z => { const rr = realizadoProduto(c.ms, +z.ano, sub);
             return [{ h: `${z.ano}${am.length > 1 && z.v === mn ? tg("mais descolado", lado === "compra") : am.length > 1 && z.v === mx ? tg("menos", lado === "venda") : ""}` }, z.v, rr ? { v: rr.se, c: 0, cls: "ref" } : null, rr ? { v: rr.d, cls: "ref" } : null]; }),
           total: ["média (justo)", media, null, null] },
         nota: `Em cinza, o SE e o descolamento que de fato ocorreram nesse mesmo produto em cada ano (até ${rot(D.cv_historico.ate)}); “—” quando o período não fechou.` },
-      { titulo: "Critério", tabela: { colunas: ["Critério", "Compra", "Venda"], casas: 1, linhas: [
-          [`Quantil (p ${n(POL.compra.p * 100, 0)}% / ${n(POL.venda.p * 100, 0)}%)`, { v: qC, cls: qC <= cC ? "forte" : "" }, POL.ancora ? qV : { v: qV, cls: qV >= cV ? "forte" : "" }],
-          [`Cauda (α ${n(POL.compra.alfa * 100, 0)}% / ${n(POL.venda.alfa * 100, 0)}% · λ ${n(POL.compra.lam, 2)} / ${n(POL.venda.lam, 2)})`, { v: cC, cls: cC < qC ? "forte" : "" }, POL.ancora ? cV : { v: cV, cls: cV > qV ? "forte" : "" }]],
-          total: [`Cotação${POL.ancora ? " (venda ancorada)" : " (o mais conservador)"}`, c.compra, c.venda] },
-        nota: `Cada lado usa o mais conservador dos dois critérios (a compra, o menor; a venda, o maior)${POL.ancora ? "; com a âncora, a venda sai do mês a mês abaixo" : ""}. A compra nunca fica acima do justo, nem a venda abaixo.` },
-      ...(POL.ancora ? [{ titulo: "Venda mês a mês (âncora no realizado)", tabela: { colunas: ["Mês", "Modelo", "Histórico", "Usada"], casas: 1,
+      ...(POL.ancora && lado === "venda" ? [{ titulo: "Venda mês a mês (âncora no realizado)", tabela: { colunas: ["Mês", "Modelo", "Histórico", "Usada"], casas: 1,
           linhas: c.meses.map(m => [{ h: rotM(m.mes), sub: `SE ${n(m.se, 0)}` }, mod(m), m.hist != null ? { v: m.hist, sub: `${m.info.ano} · ${n(m.info.f * 100, 1)}% da folga` } : null,
             { v: usa(m), sub: m.hist != null && m.hist > mod(m) ? "histórico" : "modelo", cls: "forte" }]),
           total: ["média", med(mod), c.meses.every(m => m.hist != null) ? med(m => m.hist) : null, med(usa)] },
         nota: `Venda do mês = o maior entre o melhor ano do modelo no mês e o maior descolamento já realizado naquele mês do calendário (fração da folga, de 2021 até ${rot(D.cv_historico.ate)}) × a folga do SE informado (SE − piso). Média por horas. A compra segue o pior ano do produto.` }] : []),
       ...(k && a && p.meses.length < a.meses.length ? [{ titulo: `Contribuição para ${esc(a.rot)}`, html: `<dl class="det-dl"><dt>Sozinho (o que se negocia)</dt><dd>${dn(c.compra)} / ${dn(c.venda)}</dd><dt>Fechando o ano</dt><dd>${dn(k.lin(p.meses).compra)} / ${dn(k.lin(p.meses).venda)}</dd><dt>Peso nas horas do ano</dt><dd>${pct(k.lin(p.meses).w)}</dd></dl>`,
         nota: "“Fechando o ano” = a contribuição deste pedaço para a cotação do ano (o pior e o melhor ano do ano inteiro, não do pedaço)." }] : []),
-      ...(c.n <= 6 ? [{ nota: `Só ${c.n} anos climáticos neste produto: com α = 10%, a cauda é o pior ano e o quantil interpola entre dois anos.` }] : []),
       secaoMeses(p, sub, false),
     ].filter(Boolean),
     origem: () => ORIGEM_CV() + `<h4>Conta deste número</h4><ol class="passos">
@@ -624,7 +633,6 @@ function abaCompra(el) {
       <div class="cartao-cab"><h2><span class="sn">2</span>Cotação por produto <span class="h2-d" data-cot-d></span></h2><div class="ctl">${ctlCot}</div></div>
       <div class="tab-rola livre"><table class="tab cmp cvg" id="nen-cott">${COLG}<thead>${cab2(`<span data-cot-th></span>`)}</thead><tbody>${cotLinhas(x0)}</tbody></table></div>
       <p class="cartao-nota">Em destaque, os produtos informados na curva; mais apagados, os derivados. Clique na compra, na venda ou no justo para o detalhe (anos climáticos e mês a mês). Cada célula é o produto sozinho, o que se negocia e o que foi testado no backtest; “Fechar o ano” mostra a contribuição de cada pedaço para o preço do ano.</p>
-      ${linhaRec("conf", "Conferir o ano", `<div data-conf></div>`, "compra do ano pelo ano, pelos semestres e pelos trimestres")}
     </div>
     ${resumoHtml(3)}
     ${mesHtml(`<div class="g-mes g-se" id="g-se"></div><div class="g-mes g-desc" id="g-desc"></div>`)}
@@ -641,7 +649,6 @@ function abaCompra(el) {
         <tbody class="cvx-cot">${cotLinhasX(x0)}</tbody></table></div>
       <div id="nen-avisos" class="avisos-box"></div>
       <p class="cartao-nota" data-dica="Colar do Excel: linhas = anos; a partir do Ano, a linha segue pelos semestres, trimestres e meses. Cada cotação é o produto sozinho (o que se negocia); “Fechar o ano” mostra a contribuição para o ano.">Curva: digitado em branco e negrito, derivado em cinza e inteiro · Enter desce, Tab vai ao lado, Esc desfaz, cole do Excel · Cotação: compra em cima, venda embaixo; informados em destaque; clique para o detalhe.</p>
-      ${linhaRec("conf", "Conferir o ano", `<div data-conf></div>`, "compra do ano pelo ano, pelos semestres e pelos trimestres")}
     </div>
     ${polHtml}
     ${resumoHtml(2)}
@@ -668,7 +675,7 @@ function abaCompra(el) {
     $1("[data-cot-d]").textContent = comp ? `compra em cima, venda embaixo${UI_CV.justo ? ", justo em cinza" : ""} · ${UI_CV.modo === "pld" ? "PLD implícito (SE + descolamento)" : "descolamento"}${UI_CV.ref === "ano" ? " · contribuição para o ano" : ""}`
       : "R$/MWh · compra em cima, venda embaixo";   // texto fixo: o submercado e a medida ficam no canto da grade (não muda a altura do cabeçalho)
     tbQ.innerHTML = comp ? cotLinhasX(avaliar()) : cotLinhas(avaliar()); };
-  const pintarConf = () => { const d = $1("details[data-rec=conf]"); if (d.open) d.querySelector("[data-conf]").innerHTML = confHtml(avaliar()); else d.dataset.sujo = "1"; };
+  const pintarConf = () => { const d = $1("details[data-rec=conf]"); if (!d) return; if (d.open) d.querySelector("[data-conf]").innerHTML = confHtml(avaliar()); else d.dataset.sujo = "1"; };
   const pintarRes = () => { $1("[data-rcv]").innerHTML = htmlResumoCV(avaliar()); };
   const pintarBt = () => { const d = $1("details[data-rec=bt]"); if (d.open) d.querySelector("[data-btc]").innerHTML = htmlBacktest(); else d.dataset.sujo = "1"; };
   const pintarGraf = () => {

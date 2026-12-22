@@ -1567,3 +1567,4 @@ details.rec-in { margin: 10px 0 0; } details.rec-in > summary { cursor: pointer;
 .tab.prev.aperta { font-size: 12px; } .tab.prev.aperta th, .tab.prev.aperta td { padding: 4px 3px; }
 .tab.prev.aperta thead th { white-space: normal; line-height: 1.2; vertical-align: bottom; }
 .tab.prev.aperta td.num small { font-size: 10px; }
+.ab-partes { display: block; white-space: normal; font-size: 10.5px; color: var(--ink-3); line-height: 1.35; margin-top: 2px; max-width: 220px; }
