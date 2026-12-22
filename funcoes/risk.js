@@ -11,7 +11,7 @@ const { n, sn, pct, esc, rot, dataBr, ddmm, dh, seta, ok, diasEntre, hojeIso, cs
 const D = {};
 const K = ["dias_perfil", "estado", "referencia", "dias_nivel", "desvio_mensal", "dias_blocos", "calendario", "confianca", "backtest", "janela_padrao", "premissas_janelas", "ref_fora", "estresse", "desempenho", "sensibilidade", "piso_hist", "ponta_janelas", "revisoes", "premissas_hist", "ponta_dias", "premissas_mensal", "media12", "ponta_mensal", "ponta_horas", "ponta_quantis", "ref_fora_tipo", "contribuicao", "trajetoria"];
 const SUBS = [["SE", "SE"], ["S", "S"], ["NE", "NE"], ["N", "N"]];   // botões no padrão SE, S, NE, N; nos títulos, SUBN
-const SUBN = { SE: "SE/CO", S: "S", NE: "NE", N: "N" };
+const SUBN = { SE: "SE", S: "S", NE: "NE", N: "N" };   // padrão SE, S, NE, N (também nos títulos)
 const TIPOS = ["útil", "sábado", "domingo/feriado"];
 const tg = t => ` <span class="tag">${t}</span>`;
 const DIR = { desconto: "desconto", neutro: "neutro", "prêmio": "prêmio" };
@@ -176,7 +176,7 @@ function itemSim(mes, Dm) {
 /* ---------------- abas ---------------- */
 /* ---------------- Hoje e mês (index.html do app, "PLD horário: acompanhamento"): nível do dia com as revisões do DECOMP,
  * o PLD horário alinhado embaixo, o desvio por bloco (histórico mensal e o mês por dia) e, recolhido, por tipo de dia ---- */
-const UI_HJ = { per: "mes", hist: "todo", mesDias: null, rotMes: "u30", rotCl: "sub" };
+const UI_HJ = { per: "mes", hist: "todo", mesDias: null, rotMes: "u30", rotCl: "SIN" };
 function diasPeriodo(sub, per) {
   const T = dias(sub), u = T[T.length - 1].data;
   if (per === "todo") return T;
@@ -273,7 +273,7 @@ function abaHoje(el) {
     const juntar = src => { if (!src) return null; const ks = UI_HJ.rotMes === "u30" ? Object.keys(src).sort() : [UI_HJ.rotMes]; const o = { dias: [], tipos: [], v: [] };
       ks.forEach(k => { const x = src[k]; if (!x) return; o.dias.push(...x.dias); o.tipos.push(...(x.tipos || [])); o.v.push(...x.v); });
       if (UI_HJ.rotMes === "u30") { const c = Math.max(0, o.dias.length - 30); o.dias = o.dias.slice(c); o.tipos = o.tipos.slice(c); o.v = o.v.slice(c); } return o.dias.length ? o : null; };
-    const mes = UI_HJ.rotMes === "u30" ? ms[0] : UI_HJ.rotMes, P = juntar(PP), subCl = UI_HJ.rotCl === "SIN" ? "SIN" : sub;
+    const mes = UI_HJ.rotMes === "u30" ? ms[0] : UI_HJ.rotMes, P = juntar(PP), subCl = ["SIN", "SE", "S", "NE", "N"].includes(UI_HJ.rotCl) ? UI_HJ.rotCl : "SIN";
     const alinha = o => o ? P.dias.map(d => { const i = o.dias.indexOf(d); return i >= 0 ? o.v[i] : null; }) : null;
     const DCv = alinha(juntar(D.perfis_dia.decomp[sub])), CLv = alinha(juntar(D.perfis_dia.carga_liquida[subCl]));
     const DC = DCv ? { v: DCv.map(v => v || []) } : null, CL = CLv && CLv.some(Boolean) ? { v: CLv.map(v => v || []) } : null, nomeP = UI_HJ.rotMes === "u30" ? "dos 30 dias" : "do mês";
@@ -293,7 +293,7 @@ function abaHoje(el) {
         <tr class="hj-dlt"><th data-dica="DESSEM (média do dia) − DECOMP vigente">desvio</th>${dias.map((d, i) => `<td class="hj-dlt" style="${dlt[i] == null ? "" : `background:color-mix(in oklch, ${dlt[i] < 0 ? "var(--s1)" : "var(--ruim)"} ${Math.round(Math.min(1, Math.abs(dlt[i]) / dmax) * 45)}%, var(--surface))`}" data-dica="${esc(`${dataBr(d)}: média do dia − DECOMP = R$ ${dlt[i] == null ? "—" : sn(dlt[i], 1)}`)}">${dlt[i] == null ? "" : sn(dlt[i], 0)}</td>`).join("")}<td class="med hj-dlt" data-dica="${esc(`Média ${nomeP}: R$ ${sn(med(dlt), 1)}`)}">${sn(med(dlt), 0)}</td></tr></tbody></table></div>
       <p class="cartao-nota">R$/MWh. Cada coluna é um dia (letra = dia da semana; sábados e domingos/feriados em cinza) e cada linha uma hora; ponta 18h–21h marcada em vermelho e vale 8h–15h em azul à esquerda. Cor de um só tom, do claro (≤ ${n(lo, 0)}) ao forte (≥ ${n(hi, 0)}), percentis 5 e 95 do mês.${ult ? ` Mês corrente até ${dataBr(dias[dias.length - 1])}.` : ""}</p>
       <div class="hj-rot-g"><h3 class="pf-h3">PLD do dia · R$/MWh</h3><div id="g-rpld"></div>
-        <div class="sim-h-cab"><h3 class="pf-h3">Carga líquida · GW</h3><span class="seg mini" role="group" aria-label="Carga líquida de">${[["sub", SUBN[sub]], ["SIN", "SIN"]].map(([k, t]) => `<button type="button" data-rcl="${k}" aria-pressed="${k === UI_HJ.rotCl}">${t}</button>`).join("")}</span></div><div id="g-rcl"></div></div>
+        <div class="sim-h-cab"><h3 class="pf-h3">Carga líquida · GW</h3><span class="seg mini" role="group" aria-label="Carga líquida de">${[["SIN", "SIN"], ["SE", "SE"], ["S", "S"], ["NE", "NE"], ["N", "N"]].map(([k, t]) => `<button type="button" data-rcl="${k}" aria-pressed="${k === UI_HJ.rotCl}">${t}</button>`).join("")}</span></div><div id="g-rcl"></div></div>
       <p class="cartao-nota">Mesmos dias do mapa, mira compartilhada. Carga líquida = demanda − renováveis (eólica, solar e MMGD); barras: a média do dia e a média da ponta, com o valor escrito; contornado, o dia de maior PLD médio do período. A previsão de carga líquida dos próximos dias entra aqui, tracejada, quando o app passar a publicá-la. Clique num dia para o detalhe.</p>`;
     const xs = dias, rotXd = (d, i) => i % Math.max(1, Math.ceil(xs.length / 16)) === 0 ? d.slice(8, 10) : "", rotD = d => `${dataBr(d)} ${diaSem(d)}`, clique = d0 => { const it = itemDia(sub, d0); if (it) { Q.item(it); Q.abrirPainel(it.id); } };
     const iMax = mDia.reduce((a, v, i) => (v != null && (a < 0 || v > mDia[a]) ? i : a), -1);
@@ -304,7 +304,7 @@ function abaHoje(el) {
         S(svg, "rect", { x: x(i) + dx, y: y(v), width: w2, height: Math.max(0.6, y(ax.a) - y(v)), fill: c, opacity: i === iMax ? 1 : 0.75, rx: 1, stroke: i === iMax ? "var(--ink)" : "none", "stroke-width": i === iMax ? 1 : 0 });
         S(svg, "text", { x: x(i) + dx + w2 / 2, y: y(v) - 3, "text-anchor": "middle", class: "g-val", style: `fill:${c};font-size:${xs.length > 20 ? 7.5 : 9}px` }, n(v, 0)); });
         if (i === iMax) S(svg, "text", { x: x(i), y: 10, "text-anchor": "middle", class: "g-rev-s", style: "fill:var(--ink)" }, "maior PLD"); }), casas: 1, fmtY: v => n(v, 0) });
-    else box.querySelector("#g-rcl").innerHTML = `<p class="fraco">Sem carga líquida para ${SUBN[subCl]} em ${rot(mes)}.</p>`;
+    else box.querySelector("#g-rcl").innerHTML = `<p class="fraco">Sem carga líquida para ${subCl} em ${rot(mes)}.</p>`;
     Q.grafico(box.querySelector("#g-rpld"), { xs, rotX: rotXd, rotDica: rotD, h: 190, eixo: "hj-rot", larguraRot: 18, y0: 0, clique, ml: 44, mr: 12,   // mesmas margens da carga: dias alinhados
       mt: 18, depois: ({ svg, S, x, y }) => { const pq = xs.length > 20 ? 8 : 9.5; xs.forEach((_, i) => { [[mPonta[i], -6, "var(--ponta)"], [mDia[i], 12, "var(--s1)"]].forEach(([v, dy, c]) => { if (v == null) return;
         S(svg, "text", { x: x(i), y: y(v) + dy, "text-anchor": "middle", class: "g-val", style: `fill:${c};font-size:${pq}px` }, n(v, 0)); }); }); },
