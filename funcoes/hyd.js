@@ -50,7 +50,7 @@ function itemSub(k) {
   return { ...base, id: `hyd:sub:${k}`,
     resumo: base.resumo + (b ? `<p>${rot(b.alvo)}: ${n(b.media, 0)}% (${n(b.p10, 0)}–${n(b.p90, 0)}).</p>` : "") };
 }
-const UI_HY = { clAba: "resumo", seAberto: false, rec: "SE", tab: "geral", trSub: "SE", trVis: "sim", trDisp: false, trArm: false, umF: ["sim"], ninoSim: true, gwSub: "SE", gwModo: "blocos" };
+const UI_HY = { clAba: "resumo", seAb: {}, rec: "SE", tab: "geral", trSub: "SE", trVis: "sim", trDisp: false, trArm: false, umF: ["sim"], ninoSim: true, gwSub: "SE", gwModo: "blocos" };
 const ABERTO_H = {};
 const segH = (chave, ops, atual, rotulo) => `<span class="seg mini" role="group" aria-label="${esc(rotulo)}">${ops.map(([v, t]) => `<button type="button" data-hy="${chave}" data-v="${esc(v)}" aria-pressed="${String(v) === String(atual)}">${t}</button>`).join("")}</span>`;
 const recH = (id, titulo, corpo, dica = "abrir") => `<details class="cartao rec" data-rech="${id}"${ABERTO_H[id] ? " open" : ""}><summary><span class="rec-tit">${titulo}</span><span class="rec-seta fraco">${dica}</span></summary><div class="rec-corpo">${corpo}</div></details>`;
@@ -85,7 +85,7 @@ function desenharTabMes(box) {
   box.innerHTML = `<div class="pf-ctl"><span class="seg mini" role="group" aria-label="Recorte da tabela">${[["geral", "Visão geral"], ...SUB6].map(([v, t]) => `<button type="button" data-tabv="${v}" aria-pressed="${v === UI_HY.tab}">${t}</button>`).join("")}</span>
     <button type="button" class="btn mini" data-copiar-mes data-dica="copia a tabela como está (em % da MLT), no formato do Excel">Copiar tabela</button></div>${tabelaMes(UI_HY.tab)}`;
   box.querySelectorAll("[data-tabv]").forEach(b => b.onclick = () => { UI_HY.tab = b.dataset.tabv; desenharTabMes(box); });
-  box.querySelectorAll("[data-seexp]").forEach(b => b.onclick = () => { UI_HY.seAberto = !UI_HY.seAberto; desenharTabMes(box); });
+  box.querySelectorAll("[data-seexp]").forEach(b => b.onclick = () => { const c = b.dataset.seexp; UI_HY.seAb[c] = !UI_HY.seAb[c]; desenharTabMes(box); });
   box.querySelector("[data-copiar-mes]").onclick = () => Q.copiarTabela(tsvMes(UI_HY.tab), UI_HY.tab === "geral" ? "Visão geral" : NOME[UI_HY.tab]);
 }
 // a mesma tabela em texto separado por tabulação, com vírgula decimal (cola no Excel)
@@ -94,7 +94,7 @@ function tsvMes(v) {
   if (v === "geral") {
     const campo = (k, mm, c) => c === "sim" ? (simDe(k, mm) || {}).media : (prev(k).find(q => q.alvo === mm) || {})[c];
     [["sim", "Anos similares"], ["media", "Modelo-v1"], ["p90", "Modelo-v1 p90"], ["p10", "Modelo-v1 p10"]].forEach(([c, t]) => { L.push(t);
-      ["SE", ...(UI_HY.seAberto ? ["SE-sul", "SE-resto"] : []), "S", "NE", "N"].forEach(k => L.push(lin(NOME[k], alvos.map(mm => x1(campo(k, mm, c)))))); });
+      ["SE", ...(UI_HY.seAb[c] ? ["SE-sul", "SE-resto"] : []), "S", "NE", "N"].forEach(k => L.push(lin(NOME[k], alvos.map(mm => x1(campo(k, mm, c)))))); });
   } else {
     const k = v, P_ = mm => prev(k).find(q => q.alvo === mm) || {};
     L.push(lin("MLT (MWmed)", alvos.map(mm => mltDe(k, mm) != null ? String(Math.round(mltDe(k, mm))) : "")));
@@ -111,12 +111,12 @@ function tabelaMes(v) {
   let corpo, nota;
   if (v === "geral") {
     // blocos: similares → modelo-v1 → p90 → p10; em cada um SE, S, NE e N; o SE abre em SE-sul e SE-resto
-    const ab = UI_HY.seAberto, campo = (k, mm, c) => c === "sim" ? (simDe(k, mm) || {}).media : (prev(k).find(q => q.alvo === mm) || {})[c];
+    const campo = (k, mm, c) => c === "sim" ? (simDe(k, mm) || {}).media : (prev(k).find(q => q.alvo === mm) || {})[c];
     const BL = [["sim", "Anos similares", "média da recomposição pelos anos similares", "cor-simt"], ["media", "Modelo-v1", "média", ""], ["p90", "Modelo-v1 · p90", "cenário úmido (percentil 90)", ""], ["p10", "Modelo-v1 · p10", "cenário seco (percentil 10)", ""]];
-    const SUBS_T = ["SE", ...(ab ? ["SE-sul", "SE-resto"] : []), "S", "NE", "N"], NOME_T = { SE: "Sudeste", "SE-sul": "SE-sul", "SE-resto": "SE-resto", S: "Sul", NE: "Nordeste", N: "Norte" };
+    const SUBS_T = ab => ["SE", ...(ab ? ["SE-sul", "SE-resto"] : []), "S", "NE", "N"], NOME_T = { SE: "Sudeste", "SE-sul": "SE-sul", "SE-resto": "SE-resto", S: "Sul", NE: "Nordeste", N: "Norte" };
     corpo = BL.map(([c, t, d, cls]) => `<tr class="hy-bloco"><th colspan="${alvos.length + 1}"><b class="${cls}">${t}</b> <span class="fraco">· ${d}</span></th></tr>` +
-      SUBS_T.map(k => `<tr class="${k.startsWith("SE-") ? "hy-sub" : ""}"><th scope="row">${k === "SE" ? `<button type="button" class="hy-exp" data-seexp aria-expanded="${ab}" data-dica="${ab ? "recolher" : "abrir o SE-sul e o SE-resto"}">${ab ? "▾" : "▸"}</button>` : `<span class="hy-esp"></span>`}${k.startsWith("SE-") ? `<span class="fraco">↳ </span>` : ""}${NOME_T[k]}</th>${alvos.map(mm => cel(campo(k, mm, c), k, mm, cls)).join("")}</tr>`).join("")).join("");
-    nota = "Em cada bloco, a ENA de cada subsistema em % da MLT e, embaixo, em MWmed (% × MLT do mês). p90 e p10: os limites da faixa do modelo-v1 (cenário úmido e seco). ▸ no Sudeste abre o SE-sul (Paranapanema, Tietê e Paraná incremental) e o SE-resto. Clique num valor para o detalhe do mês.";
+      SUBS_T(UI_HY.seAb[c]).map(k => { const ab = !!UI_HY.seAb[c]; return `<tr class="${k.startsWith("SE-") ? "hy-sub" : ""}"><th scope="row">${k === "SE" ? `<button type="button" class="hy-exp" data-seexp="${c}" aria-expanded="${ab}" data-dica="${ab ? "recolher" : "abrir o SE-sul e o SE-resto"}">${ab ? "▾" : "▸"}</button>` : `<span class="hy-esp"></span>`}${k.startsWith("SE-") ? `<span class="fraco">↳ </span>` : ""}${NOME_T[k]}</th>${alvos.map(mm => cel(campo(k, mm, c), k, mm, cls)).join("")}</tr>`; }).join("")).join("");
+    nota = "Em cada bloco, a ENA de cada subsistema em % da MLT e, embaixo, em MWmed (% × MLT do mês). p90 e p10: os limites da faixa do modelo-v1 (cenário úmido e seco). ▸ no Sudeste de cada bloco abre o SE-sul (Paranapanema, Tietê e Paraná incremental) e o SE-resto. Clique num valor para o detalhe do mês.";
   } else {
     const k = v, anos = P.similares.anos.map(a => String(a.ano));
     corpo = `<tr><th scope="row">MLT (MWmed)</th>${alvos.map(mm => `<td class="num fraco">${mltDe(k, mm) != null ? n(mltDe(k, mm), 0) : "—"}</td>`).join("")}</tr>
