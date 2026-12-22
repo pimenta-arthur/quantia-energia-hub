@@ -50,7 +50,7 @@ function itemSub(k) {
   return { ...base, id: `hyd:sub:${k}`,
     resumo: base.resumo + (b ? `<p>${rot(b.alvo)}: ${n(b.media, 0)}% (${n(b.p10, 0)}–${n(b.p90, 0)}).</p>` : "") };
 }
-const UI_HY = { clAba: "resumo", rec: "SE", tab: "geral", trSub: "SE", trVis: "sim", trDisp: false, trArm: false, umF: ["sim"], ninoSim: true, gwSub: "SE", gwModo: "blocos" };
+const UI_HY = { clAba: "resumo", seAberto: false, rec: "SE", tab: "geral", trSub: "SE", trVis: "sim", trDisp: false, trArm: false, umF: ["sim"], ninoSim: true, gwSub: "SE", gwModo: "blocos" };
 const ABERTO_H = {};
 const segH = (chave, ops, atual, rotulo) => `<span class="seg mini" role="group" aria-label="${esc(rotulo)}">${ops.map(([v, t]) => `<button type="button" data-hy="${chave}" data-v="${esc(v)}" aria-pressed="${String(v) === String(atual)}">${t}</button>`).join("")}</span>`;
 const recH = (id, titulo, corpo, dica = "abrir") => `<details class="cartao rec" data-rech="${id}"${ABERTO_H[id] ? " open" : ""}><summary><span class="rec-tit">${titulo}</span><span class="rec-seta fraco">${dica}</span></summary><div class="rec-corpo">${corpo}</div></details>`;
@@ -85,8 +85,13 @@ function tabelaMes(v) {
   const cel = (pc, k, mm, cls = "") => pc == null ? `<td class="num">—</td>` : `<td class="num ${cls}" ${prev(k).some(q => q.alvo === mm) ? Q.item(itemMesHyd(k, mm)) : ""}>${n(pc, 0)}%<small>${mw(pc, k, mm)}</small></td>`;
   let corpo, nota;
   if (v === "geral") {
-    corpo = SUB6.map(([k, nm]) => `<tr class="hy-ini"><th scope="row"><b>${nm}</b> · modelo-v1</th>${alvos.map(mm => cel(md(k, mm), k, mm)).join("")}</tr><tr><th scope="row" class="cor-simt">anos similares</th>${alvos.map(mm => cel((simDe(k, mm) || {}).media, k, mm, "cor-simt")).join("")}</tr>`).join("");
-    nota = "Média do modelo-v1 e da recomposição pelos anos similares, mês a mês. Embaixo de cada %, o valor em MWmed (% × MLT do mês). Clique para o detalhe do mês.";
+    // blocos: similares → modelo-v1 → p90 → p10; em cada um SE, S, NE e N; o SE abre em SE-sul e SE-resto
+    const ab = UI_HY.seAberto, campo = (k, mm, c) => c === "sim" ? (simDe(k, mm) || {}).media : (prev(k).find(q => q.alvo === mm) || {})[c];
+    const BL = [["sim", "Anos similares", "média da recomposição pelos anos similares", "cor-simt"], ["media", "Modelo-v1", "média", ""], ["p90", "Modelo-v1 · p90", "cenário úmido (percentil 90)", ""], ["p10", "Modelo-v1 · p10", "cenário seco (percentil 10)", ""]];
+    const SUBS_T = ["SE", ...(ab ? ["SE-sul", "SE-resto"] : []), "S", "NE", "N"], NOME_T = { SE: "Sudeste", "SE-sul": "SE-sul", "SE-resto": "SE-resto", S: "Sul", NE: "Nordeste", N: "Norte" };
+    corpo = BL.map(([c, t, d, cls]) => `<tr class="hy-bloco"><th colspan="${alvos.length + 1}"><b class="${cls}">${t}</b> <span class="fraco">· ${d}</span></th></tr>` +
+      SUBS_T.map(k => `<tr class="${k.startsWith("SE-") ? "hy-sub" : ""}"><th scope="row">${k === "SE" ? `<button type="button" class="hy-exp" data-hy="seAberto" data-v="${!ab}" aria-expanded="${ab}" data-dica="${ab ? "recolher" : "abrir o SE-sul e o SE-resto"}">${ab ? "▾" : "▸"}</button>` : ""}${k.startsWith("SE-") ? `<span class="fraco">↳</span> ` : ""}${NOME_T[k]}</th>${alvos.map(mm => cel(campo(k, mm, c), k, mm, cls)).join("")}</tr>`).join("")).join("");
+    nota = "Em cada bloco, a ENA de cada subsistema em % da MLT e, embaixo, em MWmed (% × MLT do mês). p90 e p10: os limites da faixa do modelo-v1 (cenário úmido e seco). ▸ no Sudeste abre o SE-sul (Paranapanema, Tietê e Paraná incremental) e o SE-resto. Clique num valor para o detalhe do mês.";
   } else {
     const k = v, anos = P.similares.anos.map(a => String(a.ano));
     corpo = `<tr><th scope="row">MLT (MWmed)</th>${alvos.map(mm => `<td class="num fraco">${mltDe(k, mm) != null ? n(mltDe(k, mm), 0) : "—"}</td>`).join("")}</tr>
@@ -97,7 +102,7 @@ function tabelaMes(v) {
       ${anos.map(a => `<tr><th scope="row">${a}</th>${alvos.map(mm => cel(((simDe(k, mm) || {}).anos || {})[a], k, mm)).join("")}</tr>`).join("")}`;
     nota = "Modelo-v1: média e faixa p10–p90. Anos similares: média da recomposição e cada ano (a ENA daquele ano sobre o normal de hoje). Embaixo de cada %, o valor em MWmed.";
   }
-  return `<div class="tab-rola"><table class="tab hy-mes compacta"><thead><tr><th></th>${alvos.map(m => `<th class="num">${rot(m)}</th>`).join("")}</tr></thead><tbody>${corpo}</tbody></table></div><p class="cartao-nota">${nota}</p>`;
+  return `<div class="tab-rola livre"><table class="tab hy-mes compacta"><thead><tr><th></th>${alvos.map(m => `<th class="num">${rot(m)}</th>`).join("")}</tr></thead><tbody>${corpo}</tbody></table></div><p class="cartao-nota">${nota}</p>`;
 }
 // contribuição de cada bacia (GWmed sobre a MLT): blocos do SE ou bacias, com a projeção do modelo-v1 depois do último mês fechado
 const NOME_BAC = { PARANAPANEMA: "Paranapanema", TIETE: "Tietê", PARANA: "Paraná incr.", GRANDE: "Grande", PARANAIBA: "Paranaíba", IGUACU: "Iguaçu", URUGUAI: "Uruguai", JACUI: "Jacuí", "SAO FRANCISCO": "São Francisco" };
