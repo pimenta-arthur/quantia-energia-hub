@@ -232,8 +232,8 @@ function itemCotacao(p, sub, lado = "compra") {
     secoes: () => [
       ...(() => { const ab = lado === "compra" ? aberturas(x, p, sub, lado) : []; if (!ab.length) return [];   // só no detalhe da compra
         const todos = [{ t: "O produto sozinho", v: c[lado], partes: [] }, ...ab], cons = lado === "compra" ? Math.min(...todos.map(z => z.v)) : Math.max(...todos.map(z => z.v));
-        return [{ titulo: `${NOME_LADO[lado]} pelo produto e pelas aberturas`, tabela: { colunas: ["Montagem", NOME_LADO[lado], "Δ produto"], casas: 1,
-            linhas: todos.map(z => [{ h: `${z.t}${z.partes.length ? `<small class="ab-partes">${z.partes.join(" · ")}</small>` : ""}` }, { v: z.v, cls: Math.abs(z.v - cons) < 0.05 ? "forte" : "" }, z === todos[0] ? null : { h: sn(z.v - c[lado], 1) }]) },
+        return [{ titulo: `${NOME_LADO[lado]} pelo produto e pelas aberturas`, tabela: { colunas: ["Montagem", NOME_LADO[lado]], casas: 1,
+            linhas: todos.map(z => [{ h: `${z.t}${z.partes.length ? `<small class="ab-partes">${z.partes.join(" · ")}</small>` : ""}` }, { v: z.v, cls: Math.abs(z.v - cons) < 0.05 ? "forte" : "" }]) },
           nota: `Cada pedaço cotado sozinho, com a mesma política, e a média por horas. ${lado === "compra" ? "Em negrito, a compra mais conservadora (a menor)." : "Em negrito, a venda mais conservadora (a maior)."} O que se negocia é o produto sozinho; as aberturas mostram quanto mais conservador fica ${lado === "compra" ? "comprar" : "vender"} pelos pedaços.` }]; })(),
       { titulo: "Anos climáticos do produto", tabela: { colunas: ["Ano", "Modelo", "SE real", sub === "NE" ? "NE real" : "N real"], casas: 1,
           linhas: [...c.anos].sort((u, v) => u.ano.localeCompare(v.ano)).map(z => { const rr = realizadoProduto(c.ms, +z.ano, sub);
