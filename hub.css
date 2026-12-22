@@ -1584,3 +1584,6 @@ table.hj-calor tr.hv th { color: var(--s1); box-shadow: inset 3px 0 var(--s1); }
 table.hj-calor tr.dec td, table.hj-calor td.dec { background: none; color: var(--ink-2); border-top: 1px dashed var(--line); }
 table.hj-calor td { padding: 1px 0; }
 .hj-rot-g { margin-top: 10px; }
+.tab.ht tr.ht-mes th, .tab.ht tr.ht-mes td { border-top: 1px solid var(--line); font-weight: 500; }
+.tab.ht tr.ht-sem th, .tab.ht tr.ht-sem td { font-size: 11px; color: var(--ink-2); background-color: color-mix(in srgb, var(--sunken) 40%, transparent); }
+.tab.ht th.grupo { text-align: center; }

@@ -754,6 +754,53 @@ function abaDesempenho(el) {
   desenhar();
 }
 
+/* ---------------- Histórico (tabelão): uma linha por semana operativa (RV), agrupada pelo mês do PMO, desde 2021. Para o
+ * submercado de referência: DECOMP, DESSEM, desvio, mínimo e máximo diário, horas do vale no piso; os descolamentos de NE, N e S
+ * contra o SE (DESSEM ou DECOMP); e, desde out/25, a contribuição de cada bloco. Mês mais recente no topo. ---------------- */
+const UI_HT = { sub: "SE", per: "todo", desc: "dessem", ab: {} };
+function linhasHist(sub) {
+  const R = D.revisoes, N = D.dias_nivel, por = s => Object.fromEntries((N[s] || []).map(r => [r[0], r])), BL = Object.fromEntries((D.dias_blocos[sub] || []).map(r => [r.data, r]));
+  const X = { SE: por("SE"), S: por("S"), NE: por("NE"), N: por("N") }, ref = X[sub], med = a => { const v = a.filter(z => z != null && isFinite(z)); return v.length ? v.reduce((p, q) => p + q, 0) / v.length : null; };
+  const soma = ds => { const rs = ds.map(d => ref[d]).filter(Boolean); if (!rs.length) return null;
+    const ok = rs.map(r => r[0]), col = (s, k) => med(ok.map(d => X[s][d] ? X[s][d][k] : null)), bl = ok.map(d => BL[d]).filter(Boolean);
+    return { dias: ok.length, dec: med(rs.map(r => r[2])), des: med(rs.map(r => r[1])), mn: Math.min(...rs.map(r => r[1])), mx: Math.max(...rs.map(r => r[1])), piso: med(rs.map(r => r[4])),
+      dNE: { dessem: col("NE", 1) - col("SE", 1), decomp: col("NE", 2) - col("SE", 2) }, dN: { dessem: col("N", 1) - col("SE", 1), decomp: col("N", 2) - col("SE", 2) }, dS: { dessem: col("S", 1) - col("SE", 1), decomp: col("S", 2) - col("SE", 2) },
+      vale: bl.length === ok.length ? med(bl.map(b => b.vale)) : null, ponta: bl.length === ok.length ? med(bl.map(b => b.ponta)) : null, demais: bl.length === ok.length ? med(bl.map(b => b.demais)) : null }; };
+  const fim = (i) => { const a = new Date(R[i][0] + "T12:00:00Z"); const b = i + 1 < R.length ? new Date(R[i + 1][0] + "T12:00:00Z") : new Date(a.getTime() + 7 * 864e5); const L = []; for (let t = a.getTime(); t < b.getTime(); t += 864e5) L.push(new Date(t).toISOString().slice(0, 10)); return L; };
+  const sem = R.map((r, i) => { const ds = fim(i); return { mes: r[2], rv: r[1], ini: r[0], fim: ds[ds.length - 1], ds, v: soma(ds) }; }).filter(w => w.v);
+  const meses = [...new Set(sem.map(w => w.mes))].sort().reverse();
+  return meses.map(m => { const ws = sem.filter(w => w.mes === m).sort((a, b) => (a.ini < b.ini ? 1 : -1)); return { mes: m, ws, v: soma(ws.flatMap(w => w.ds)), parcial: m === meses[0] }; });
+}
+function abaHistoricoPLD(el) {
+  const COLS = [["dec", "DECOMP"], ["des", "DESSEM"], ["dlt", "Desvio"], ["mn", "Mín. dia"], ["mx", "Máx. dia"], ["piso", "Vale no piso"], ["dNE", "NE−SE"], ["dN", "N−SE"], ["dS", "S−SE"], ["vale", "Vale"], ["ponta", "Ponta"], ["demais", "Demais"]];
+  const val = (v, k) => v == null ? null : k === "dlt" ? v.des - v.dec : k === "dNE" || k === "dN" || k === "dS" ? v[k][UI_HT.desc] : v[k];
+  const fmt = (x, k) => x == null || !isFinite(x) ? "—" : k === "piso" ? n(x, 1) + " h" : ["dlt", "dNE", "dN", "dS", "vale", "ponta", "demais"].includes(k) ? sn(x, 1) : n(x, 1);
+  const desenhar = () => {
+    const sub = UI_HT.sub, todos = linhasHist(sub), ult = todos[0] ? todos[0].mes : "";
+    const M = UI_HT.per === "12m" ? todos.slice(0, 12) : UI_HT.per === "ano" ? todos.filter(m => m.mes.startsWith(ult.slice(0, 4))) : todos;
+    const esc_ = Math.max(1, ...M.map(m => Math.abs(val(m.v, "dlt") || 0))), fundo = (x, k) => x == null || !["dlt", "dNE", "dN", "dS"].includes(k) ? "" : ` style="background:color-mix(in oklch, ${x < 0 ? "var(--s1)" : "var(--ruim)"} ${Math.round(Math.min(1, Math.abs(x) / esc_) * 32)}%, transparent)"`;
+    const cel = (v, k) => { const x = val(v, k); return `<td class="num${k === "dlt" ? " forte" : ""}"${fundo(x, k)}>${fmt(x, k)}</td>`; };
+    el.innerHTML = `<div class="cartao"><div class="cartao-cab"><h2>Histórico por semana operativa · ${SUBN[sub]}</h2><div class="ctl"><button type="button" class="btn mini" data-hcop>Copiar tabela</button></div></div>
+      <div class="pf-ctl"><span class="rot-seg">Referência</span>${segUI2("sub", SUBS, sub, "Submercado")}${segUI2("per", [["12m", "12 meses"], ["ano", `No ano (${ult.slice(0, 4)})`], ["todo", "Todo o histórico"]], UI_HT.per, "Período")}<span class="rot-seg">Descolamento</span>${segUI2("desc", [["dessem", "DESSEM"], ["decomp", "DECOMP"]], UI_HT.desc, "Descolamento")}
+        <button type="button" class="btn mini" data-habre>${Object.values(UI_HT.ab).some(Boolean) ? "Recolher todos" : "Abrir todos"}</button></div>
+      <div class="tab-rola livre"><table class="tab aperta ht"><thead><tr><th rowspan="2">Mês · revisão</th><th class="num" rowspan="2">Dias</th><th class="grupo" colspan="6">${SUBN[sub]} · R$/MWh</th><th class="grupo" colspan="3">Descolamento (${UI_HT.desc === "dessem" ? "DESSEM" : "DECOMP"})</th><th class="grupo" colspan="3">Contribuição ao desvio</th></tr>
+        <tr>${COLS.map(([, t]) => `<th class="num">${t}</th>`).join("")}</tr></thead>
+      <tbody>${M.map(m => { const ab = !!UI_HT.ab[m.mes];
+        return `<tr class="ht-mes"><th scope="row"><button type="button" class="hy-exp" data-hmes="${m.mes}" aria-expanded="${ab}">${ab ? "▾" : "▸"}</button>${rot(m.mes)}${m.parcial ? "*" : ""}</th><td class="num">${m.v.dias}</td>${COLS.map(([k]) => cel(m.v, k)).join("")}</tr>` +
+          (ab ? m.ws.map(w => `<tr class="ht-sem"><th scope="row"><span class="hy-esp"></span>RV${w.rv} <span class="fraco">${ddmm(w.ini)}–${ddmm(w.fim)}</span></th><td class="num">${w.v.dias}</td>${COLS.map(([k]) => cel(w.v, k)).join("")}</tr>`).join("") : ""); }).join("")}</tbody></table></div>
+      <p class="cartao-nota">Uma linha por mês do PMO (▸ abre as semanas operativas, de sábado a sexta, com a revisão do DECOMP). DECOMP e DESSEM: média dos dias; desvio = DESSEM − DECOMP; mínimo e máximo: o menor e o maior PLD médio diário; vale no piso: horas do vale (8h–15h) no piso por dia. Descolamento: o submercado menos o SE, no DESSEM (realizado) ou no DECOMP (semanal). Contribuição de cada bloco ao desvio: só desde ${rot((D.dias_blocos[sub] || [{}])[0].data || "")}. Fundo: azul abaixo, vermelho acima. * Mês em curso, até ${dataBr(ultimo(sub).data)}.</p></div>`;
+    el.querySelectorAll("[data-hs]").forEach(b => b.onclick = () => { UI_HT[b.dataset.hs] = b.dataset.v; desenhar(); });
+    el.querySelectorAll("[data-hmes]").forEach(b => b.onclick = () => { UI_HT.ab[b.dataset.hmes] = !UI_HT.ab[b.dataset.hmes]; desenhar(); });
+    el.querySelector("[data-habre]").onclick = () => { const algum = Object.values(UI_HT.ab).some(Boolean); UI_HT.ab = {}; if (!algum) M.forEach(m => { UI_HT.ab[m.mes] = true; }); desenhar(); };
+    el.querySelector("[data-hcop]").onclick = () => { const x1 = (x, k) => x == null || !isFinite(x) ? "" : (k === "piso" ? x.toFixed(1) : x.toFixed(1)).replace(".", ",");
+      const L = [["Mês", "Revisão", "Início", "Fim", "Dias", ...COLS.map(c => c[1])].join("\t")];
+      M.forEach(m => { L.push([rot(m.mes), "mês", "", "", m.v.dias, ...COLS.map(([k]) => x1(val(m.v, k), k))].join("\t")); if (UI_HT.ab[m.mes]) m.ws.forEach(w => L.push([rot(m.mes), "RV" + w.rv, dataBr(w.ini), dataBr(w.fim), w.v.dias, ...COLS.map(([k]) => x1(val(w.v, k), k))].join("\t"))); });
+      Q.copiarTabela(L.join("\n"), `Histórico ${SUBN[sub]}`); };
+  };
+  desenhar();
+}
+const segUI2 = (k, ops, at, r) => `<span class="seg mini" role="group" aria-label="${esc(r)}">${ops.map(([v, t]) => `<button type="button" data-hs="${k}" data-v="${esc(v)}" aria-pressed="${String(v) === String(at)}">${t}</button>`).join("")}</span>`;
+
 /* ---------------- Perfis (como o acompanhamento do app): dia a dia e mapa de calor, sazonalidade (12 painéis),
  * indicadores por ano, horas no piso por hora e tipo de dia, mecanismos do vale. Única aba com SIN nas variáveis físicas.
  * Os arquivos são grandes (perfis horários): carregam só quando a aba abre. ---------------- */
@@ -1062,7 +1109,7 @@ Q.registrar({
       ...(E.calculados ? [{ r: "Calculado do deck", v: `${ddmm(E.calculados[0])} a ${ddmm(E.calculados[1])}`, d: "dias ainda sem publicação, a partir do deck do DESSEM" }] : []),
       { r: "Modelo", v: esc(E.modelo), d: "versão do simulador" }, { r: "Vale", v: vale, d: "horas do vale" }, { r: "Ponta", v: ponta, d: "horas da ponta" }],
       origem: "<p>Risk Lab DESSEM do app: <code>estado.json</code> e <code>referencia.json</code>.</p>" })}`; },
-  abas: [{ id: "hoje", nome: "Hoje e mês", montar: abaHoje, chaves: ["nivel", "desvio"] }, { id: "simulador", nome: "Simulador", montar: abaSimulador, chaves: ["simular", "previsao"] }, { id: "perfis", nome: "Perfis", montar: abaPerfis, chaves: ["perfil", "calor", "sazonalidade", "indicadores", "piso", "mecanismos", "carga"] }, { id: "desempenho", nome: "Desempenho", montar: abaDesempenho, chaves: ["backtest", "erro"] },
+  abas: [{ id: "hoje", nome: "Hoje e mês", montar: abaHoje, chaves: ["nivel", "desvio"] }, { id: "simulador", nome: "Simulador", montar: abaSimulador, chaves: ["simular", "previsao"] }, { id: "perfis", nome: "Perfis", montar: abaPerfis, chaves: ["perfil", "calor", "sazonalidade", "indicadores", "piso", "mecanismos", "carga"] }, { id: "desempenho", nome: "Desempenho", montar: abaDesempenho, chaves: ["backtest", "erro"] }, { id: "historico", nome: "Histórico", montar: abaHistoricoPLD, chaves: ["tabelao", "semana", "revisao", "descolamento", "historico"] },
     { id: "metodologia", nome: "Metodologia", montar: el => Q.documento(el, { arquivo: "metodologia/risk_lab_dessem.html" }), chaves: ["metodologia", "passo a passo", "glossario"] }],
   widgets, alertas, comandos,
 });
