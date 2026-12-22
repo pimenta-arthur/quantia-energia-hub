@@ -224,9 +224,8 @@ function itemCotacao(p, sub, lado = "compra") {
     valor: `${dn(c[lado])} <span class="stat-un">R$/MWh · ${lado === "compra" ? "comprar até" : "vender a partir de"}</span>`, quando: frHtml(),
     chaves: [{ r: "Compra", v: dn(c.compra), d: `PLD ${n(c.se + c.compra, 1)}`, forte: lado === "compra" }, { r: "Justo", v: dn(c.justo), d: `PLD ${n(c.se + c.justo, 1)}` }, { r: "Venda", v: dn(c.venda), d: `PLD ${n(c.se + c.venda, 1)}`, forte: lado === "venda" }],
     resumo: `<p><b>${NOME_LADO[lado]} de ${sub} ${esc(p.rot)}</b>: <b>${dn(c[lado])}</b> com o SE em ${n(c.se, 1)}.</p>
-      <p>${lado === "compra" ? `A compra segue o pior ano climático do produto (${pior ? pior.ano : "—"}, ${dn(mn)}): comprar o descolamento a ${dn(c.compra)} só perde se o realizado vier ainda mais negativo.`
-        : POL.ancora ? `A venda ficou no maior entre o melhor ano do modelo (${melhor ? melhor.ano : "—"}, ${dn(mx)}) e o realizado ancorado: ${nAnc} de ${c.meses.length} ${c.meses.length === 1 ? "mês ancorado" : "meses ancorados"}; sem a âncora seria ${dn(semAnc)}.`
-        : `Sem âncora, a venda fica no melhor ano climático do modelo (${melhor ? melhor.ano : "—"}, ${dn(mx)}).`}${c.limitada ? " Um dos lados foi limitado ao justo." : ""}</p>`,
+      ${lado === "compra" ? (c.limitada ? `<p>A compra foi limitada ao justo.</p>` : "") : `<p>${POL.ancora ? `A venda ficou no maior entre o melhor ano do modelo (${melhor ? melhor.ano : "—"}, ${dn(mx)}) e o realizado ancorado: ${nAnc} de ${c.meses.length} ${c.meses.length === 1 ? "mês ancorado" : "meses ancorados"}; sem a âncora seria ${dn(semAnc)}.`
+        : `Sem âncora, a venda fica no melhor ano climático do modelo (${melhor ? melhor.ano : "—"}, ${dn(mx)}).`}${c.limitada ? " Um dos lados foi limitado ao justo." : ""}</p>`}`,
     grafico: el => Q.regua(el, { titulo: `Anos climáticos e cotação de ${sub} ${p.rot}`, cor: "var(--s1)", fmt: v => n(v, 0), pontos: c.anos.map(z => ({ v: z.v, rot: `Ano climático ${z.ano}` })),
       marcas: [{ rot: "C", v: c.compra, nome: "Compra", forte: lado === "compra" }, { rot: "J", v: c.justo, nome: "Justo", cor: "var(--acc)", forte: true }, { rot: "V", v: c.venda, nome: "Venda", forte: lado === "venda" }],
       legenda: "Pontos: anos climáticos do produto. C = compra, J = justo, V = venda." }),
