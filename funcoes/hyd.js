@@ -7,7 +7,7 @@
 "use strict";
 const { n, sn, esc, rot, dataBr, dh, somaMes, hojeIso } = Q.u;
 let P = null, X = {};
-const SUBS = [["SE", "SE/CO"], ["S", "S"], ["NE", "NE"], ["N", "N"]];
+const SUBS = [["SE", "SE"], ["S", "S"], ["NE", "NE"], ["N", "N"]];
 const NOME = { SE: "Sudeste/Centro-Oeste", S: "Sul", NE: "Nordeste", N: "Norte", "SE-sul": "SE-sul", "SE-resto": "SE-resto" };
 const prev = nome => X.PREV.filter(p => p.nome === nome).sort((a, b) => (a.alvo < b.alvo ? -1 : 1));
 const emCurso = nome => prev(nome)[0];
@@ -56,7 +56,7 @@ const segH = (chave, ops, atual, rotulo) => `<span class="seg mini" role="group"
 const recH = (id, titulo, corpo, dica = "abrir") => `<details class="cartao rec" data-rech="${id}"${ABERTO_H[id] ? " open" : ""}><summary><span class="rec-tit">${titulo}</span><span class="rec-seta fraco">${dica}</span></summary><div class="rec-corpo">${corpo}</div></details>`;
 const ligarH = (el, f) => { el.querySelectorAll("[data-hy]").forEach(b => b.onclick = () => { const v = b.dataset.v; UI_HY[b.dataset.hy] = v === "true" ? true : v === "false" ? false : v; f(); });
   el.querySelectorAll("details[data-rech]").forEach(d => d.addEventListener("toggle", () => { ABERTO_H[d.dataset.rech] = d.open; })); };
-const SUB6 = [["SE", "SE/CO"], ["SE-sul", "SE-sul"], ["SE-resto", "SE-resto"], ["S", "S"], ["NE", "NE"], ["N", "N"]];
+const SUB6 = [["SE", "SE"], ["SE-sul", "SE-sul"], ["SE-resto", "SE-resto"], ["S", "S"], ["NE", "NE"], ["N", "N"]];
 
 const pc0 = v => n(v, 0) + "%";
 const corSim = "var(--s2)";
@@ -148,7 +148,7 @@ function desenharGW(box) {
     : { SE: "Bacias inteiramente no SE; \"demais\" fecha a soma (Paraíba do Sul, Doce, Paraguai e as partes do SE no Amazonas, Tocantins e São Francisco). Projeção só no total.",
         S: "Iguaçu, Uruguai e Jacuí ficam inteiras no Sul; \"demais\" (Capivari, Itajaí e parte do Paranapanema) fecha a soma. Projeção só no total.",
         NE: "São Francisco como bacia inteira (inclui Três Marias, que fica no SE); \"demais\" fecha a soma com o NE e pode ser negativo por isso. Projeção só no total." }[sg];
-  box.innerHTML = `<div class="cartao-cab"><h2>Contribuição de cada bacia · ${SUBN4H[sg]}</h2><div class="ctl">${segH("gwSub", SUBS.map(([k]) => [k, SUBN4H[k]]), sg, "Subsistema")}${sg === "N" ? "" : segH("gwModo", [["blocos", sg === "SE" ? "Blocos" : "Subsistema"], ["bacias", "Bacias"]], modo, "Detalhe")}</div></div>
+  box.innerHTML = `<div class="cartao-cab"><h2>Contribuição de cada bacia · ${SUBN4H[sg]}</h2><div class="ctl">${segH("gwSub", SUBS, sg, "Subsistema")}${sg === "N" ? "" : segH("gwModo", [["blocos", sg === "SE" ? "Blocos" : "Subsistema"], ["bacias", "Bacias"]], modo, "Detalhe")}</div></div>
     <p class="fraco hy-sub">GWmed acima ou abaixo da MLT · barras claras depois da linha: projeção do modelo-v1</p><div id="g-gw"></div><p class="cartao-nota">${nota}</p>`;
   Q.grafico(box.querySelector("#g-gw"), { xs: meses, rotX: m => /-(01|04|07|10)$/.test(m) ? rot(m) : "", rotSempre: m => /-(01|07)$/.test(m), rotDica: m => `${rot(m)}${io(m) < 0 ? " · projetado (modelo-v1)" : X.O.parcial[io(m)] ? " · parcial" : ""}`, h: 240, larguraRot: 30,
     series: [...grupos.map(g => ({ nome: g[1], cor: g[2], tipo: "pilha", v: meses.map(m => io(m) >= 0 ? (g[3] || [])[io(m)] : null), fmt: v => sn(v, 1) })),
@@ -580,7 +580,7 @@ function montarFund(el) {
         <h3 class="pf-h3">ENA do período úmido por bacia: ${esc(UI_FD.bac)} contra anos neutros, % da MLT</h3><div id="fd-bac"></div>
         <p class="cartao-nota">Ponto: mediana dos ${(FD.anos_fase[UI_FD.bac] || []).length} anos de ${esc(UI_FD.bac)} (${(FD.anos_fase[UI_FD.bac] || []).join(", ")}); barra: p10–p90; traço vertical: mediana dos anos neutros. <span style="color:var(--s1)">Ponto azul</span>: diferença com p &lt; 0,05 (Mann-Whitney). Paraná: incremental.</p>${concl(C[2])}</div>
       <div class="cartao">${cab(C[3])}<h3 class="pf-h3">${esc(C[3].ttl[0] || "")}</h3><div id="fd-blocos"></div>${C[3].leg[0] ? `<p class="cartao-nota">${C[3].leg[0]}</p>` : ""}${concl(C[3])}</div>
-      <div class="cartao">${cab(C[4], seg("traj", [["SE-sul", "SE-sul"], ["SE-resto", "SE-resto"], ["SE", "SE"], ["S", "Sul"], ["NE", "Nordeste"], ["N", "Norte"]], UI_FD.traj, "Subsistema"))}
+      <div class="cartao">${cab(C[4], seg("traj", [["SE-sul", "SE-sul"], ["SE-resto", "SE-resto"], ["SE", "SE"], ["S", "S"], ["NE", "NE"], ["N", "N"]], UI_FD.traj, "Subsistema"))}
         <h3 class="pf-h3">${esc(NOME_M[UI_FD.traj])}: ENA mensal de julho do ano do evento a junho de dois anos depois, % da MLT</h3><div id="fd-traj"></div>
         <p class="cartao-nota">Cinza: os El Niños fortes, com o ano no fim da linha; azul: 2023 (moderado pelo índice relativo); laranja: 2026 (último mês parcial). Sombra: períodos úmidos (nov–abr).</p>${concl(C[4])}</div>
       <div class="cartao">${cab(C[5])}<div class="bdes fd-in"><div><h3 class="pf-h3">${esc(C[5].ttl[0] || "")}</h3><div id="fd-corr"></div>${C[5].leg[0] ? `<p class="cartao-nota">${C[5].leg[0]}</p>` : ""}</div>
@@ -635,7 +635,7 @@ function montarFund(el) {
       series: S4.map(k => ({ nome: NOME_M[k], cor: COR_S[k], v: p => ME[p][k] })) });
     // 8. pesos (tabela em calor)
     const PW = FD.pesos_t7, vars = ["N", "N·|N|", "ΔN", "grad_atl", "atl_sul_se", "pdo", "dmi"], rotV = { "N": "ENSO (N)", "N·|N|": "Intensidade", "ΔN": "Tendência", grad_atl: "Grad. Atlântico", atl_sul_se: "Atl. Sul (SE)", pdo: "PDO", dmi: "Índico (DMI)" };
-    el.querySelector("#fd-pesos").innerHTML = `<div class="tab-rola livre"><table class="tab pesos"><thead><tr><th></th>${vars.map(v => `<th class="num">${rotV[v]}</th>`).join("")}</tr></thead><tbody>${S4.map(k => `<tr><td>${NOME_M[k]}</td>${vars.map(v => { const x = PW[k][v], f = Math.min(1, Math.abs(x) / 0.035); return `<td class="num${f > 0.5 ? " forte" : ""}" style="background:color-mix(in oklch, ${x >= 0 ? "var(--s1)" : "var(--s3)"} ${Math.round(f * 55)}%, transparent)" data-dica="${esc(`${NOME_M[k]} · ${rotV[v]}: ${sn(x, 3)}`)}">${sn(x, 3)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
+    el.querySelector("#fd-pesos").innerHTML = `<div class="tab-rola livre"><table class="tab pesos aperta"><thead><tr><th></th>${vars.map(v => `<th class="num">${rotV[v]}</th>`).join("")}</tr></thead><tbody>${S4.map(k => `<tr><td>${NOME_M[k]}</td>${vars.map(v => { const x = PW[k][v], f = Math.min(1, Math.abs(x) / 0.035); return `<td class="num${f > 0.5 ? " forte" : ""}" style="background:color-mix(in oklch, ${x >= 0 ? "var(--s1)" : "var(--s3)"} ${Math.round(f * 55)}%, transparent)" data-dica="${esc(`${NOME_M[k]} · ${rotV[v]}: ${sn(x, 3)}`)}">${sn(x, 3)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
     el.querySelectorAll("[data-fd]").forEach(b => b.onclick = () => { UI_FD[b.dataset.fd] = b.dataset.v; desenhar(); });
   };
   desenhar();

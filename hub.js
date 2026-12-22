@@ -637,7 +637,7 @@ function chaveTab(t, nc) {
 const larguraUtil = el => { const cs = getComputedStyle(el); return el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); };
 function rolaX(el) { for (let p = el.parentElement; p && p.id !== "vista"; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if (o === "auto" || o === "scroll") return true; } return false; }
 function travarTabela(t) {
-  if (!t.isConnected || !t.offsetParent || t.classList.contains("solta")) return;
+  if (!t.isConnected || !t.offsetParent || t.classList.contains("solta") || t.classList.contains("aperta")) return;   // aperta: cabe pelo CSS (cabeçalho quebra linha)
   if (!t.dataset.trava && getComputedStyle(t).tableLayout === "fixed") return;   // já tem colunas definidas no CSS (curva, cotação, grade do Mercado)
   const { nc, ref } = colunasDe(t); if (!ref || nc < 2) return;
   const k = chaveTab(t, nc), soma = a => a.reduce((x, y) => x + y, 0); let w = LARG.get(k);
