@@ -1594,3 +1594,5 @@ table.hj-calor td { padding: 1px 0; }
 .tab td.mp-mais { color: var(--ruim); font-weight: 600; } .tab td.mp-menos { color: var(--s1); font-weight: 600; }
 .mp-vars { flex-wrap: wrap; }
 table.hj-calor tr.hj-dlt td { color: var(--ink); font-weight: 600; } table.hj-calor tr.hj-dlt th { font-size: 8px; line-height: 1.1; white-space: normal; }
+.ht-vars { flex-wrap: wrap; }
+.tab.htm td.num { text-align: center; }

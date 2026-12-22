@@ -769,7 +769,7 @@ function abaDesempenho(el) {
 /* ---------------- Histórico (tabelão): uma linha por semana operativa (RV), agrupada pelo mês do PMO, desde 2021. Para o
  * submercado de referência: DECOMP, DESSEM, desvio, mínimo e máximo diário, horas do vale no piso; os descolamentos de NE, N e S
  * contra o SE (DESSEM ou DECOMP); e, desde out/25, a contribuição de cada bloco. Mês mais recente no topo. ---------------- */
-const UI_HT = { sub: "SE", per: "todo", desc: "dessem", ab: {} };
+const UI_HT = { sub: "SE", per: "todo", desc: "dessem", ab: {}, modo: "matriz", var: "dlt" };
 function linhasHist(sub) {
   const R = D.revisoes, N = D.dias_nivel, por = s => Object.fromEntries((N[s] || []).map(r => [r[0], r])), BL = Object.fromEntries((D.dias_blocos[sub] || []).map(r => [r.data, r]));
   const X = { SE: por("SE"), S: por("S"), NE: por("NE"), N: por("N") }, ref = X[sub], med = a => { const v = a.filter(z => z != null && isFinite(z)); return v.length ? v.reduce((p, q) => p + q, 0) / v.length : null; };
@@ -781,18 +781,39 @@ function linhasHist(sub) {
   const fim = (i) => { const a = new Date(R[i][0] + "T12:00:00Z"); const b = i + 1 < R.length ? new Date(R[i + 1][0] + "T12:00:00Z") : new Date(a.getTime() + 7 * 864e5); const L = []; for (let t = a.getTime(); t < b.getTime(); t += 864e5) L.push(new Date(t).toISOString().slice(0, 10)); return L; };
   const sem = R.map((r, i) => { const ds = fim(i); return { mes: r[2], rv: r[1], ini: r[0], fim: ds[ds.length - 1], ds, v: soma(ds) }; }).filter(w => w.v);
   const meses = [...new Set(sem.map(w => w.mes))].sort().reverse();
-  return meses.map(m => { const ws = sem.filter(w => w.mes === m).sort((a, b) => (a.ini < b.ini ? 1 : -1)); return { mes: m, ws, v: soma(ws.flatMap(w => w.ds)), parcial: m === meses[0] }; });
+  const out = meses.map(m => { const ws = sem.filter(w => w.mes === m).sort((a, b) => (a.ini < b.ini ? 1 : -1)); return { mes: m, ws, v: soma(ws.flatMap(w => w.ds)), parcial: m === meses[0] }; });
+  // por mês civil (para a matriz ano × mês): os dias de cada mês do calendário
+  const civis = [...new Set(Object.keys(ref).map(d => d.slice(0, 7)))].sort();
+  out.civil = Object.fromEntries(civis.map(m => [m, soma(Object.keys(ref).filter(d => d.startsWith(m)))]));
+  return out;
 }
 function abaHistoricoPLD(el) {
   const COLS = [["dec", "DECOMP"], ["des", "DESSEM"], ["dlt", "Desvio"], ["mn", "Mín. dia"], ["mx", "Máx. dia"], ["piso", "Vale no piso"], ["dNE", "NE−SE"], ["dN", "N−SE"], ["dS", "S−SE"], ["vale", "Vale"], ["ponta", "Ponta"], ["demais", "Demais"]];
   const val = (v, k) => v == null ? null : k === "dlt" ? v.des - v.dec : k === "dNE" || k === "dN" || k === "dS" ? v[k][UI_HT.desc] : v[k];
   const fmt = (x, k) => x == null || !isFinite(x) ? "—" : k === "piso" ? n(x, 1) + " h" : ["dlt", "dNE", "dN", "dS", "vale", "ponta", "demais"].includes(k) ? sn(x, 1) : n(x, 1);
+  const desenharMatriz = () => {
+    const sub = UI_HT.sub, todos = linhasHist(sub), C = todos.civil, k = UI_HT.var, ks = Object.keys(C).sort(), ult = ks[ks.length - 1], anos = [...new Set(ks.map(m => +m.slice(0, 4)))].sort((a, b) => b - a);
+    const nomeV = (COLS.find(c => c[0] === k) || ["", ""])[1], ehDif = ["dlt", "dNE", "dN", "dS", "vale", "ponta", "demais"].includes(k);
+    const vs = ks.map(m => val(C[m], k)).filter(x => x != null && isFinite(x)), amax = Math.max(1, ...vs.map(Math.abs)), lo = Math.min(...vs), hi = Math.max(...vs);
+    const fundo = x => x == null || !isFinite(x) ? "" : ehDif ? ` style="background:color-mix(in oklch, ${x < 0 ? "var(--s1)" : "var(--ruim)"} ${Math.round(Math.min(1, Math.abs(x) / amax) * 45)}%, transparent)"` : ` style="background:color-mix(in oklch, var(--ruim) ${Math.round(Math.max(0, Math.min(1, (x - lo) / ((hi - lo) || 1))) * 45)}%, transparent)"`;
+    const f0 = x => x == null || !isFinite(x) ? "—" : ehDif ? sn(x, 0) : n(x, 0), anoMed = a => { const ms = ks.filter(m => m.startsWith(a + "-")); const xs = ms.map(m => val(C[m], k)).filter(x => x != null && isFinite(x)); if (!xs.length) return null; const w = ms.map(m => C[m] ? C[m].dias : 0); return ms.reduce((t, m, i) => t + (val(C[m], k) || 0) * w[i], 0) / w.reduce((t, x) => t + x, 0); };
+    el.innerHTML = `<div class="cartao"><div class="cartao-cab"><h2>Histórico · ${esc(nomeV)} · ${SUBN[sub]}</h2><div class="ctl">${segUI2("modo", [["matriz", "Ano × mês"], ["semana", "Por semana"]], UI_HT.modo, "Visão")}<button type="button" class="btn mini" data-hcop>Copiar tabela</button></div></div>
+      <div class="pf-ctl"><span class="rot-seg">Referência</span>${segUI2("sub", SUBS, sub, "Submercado")}${["dNE", "dN", "dS"].includes(k) ? `<span class="rot-seg">Descolamento</span>${segUI2("desc", [["dessem", "DESSEM"], ["decomp", "DECOMP"]], UI_HT.desc, "Descolamento")}` : ""}</div>
+      <div class="pf-ctl"><span class="seg mini ht-vars" role="group" aria-label="Variável">${COLS.map(([kk, t]) => `<button type="button" data-hs="var" data-v="${kk}" aria-pressed="${kk === k}">${t}</button>`).join("")}</span></div>
+      <div class="tab-rola livre"><table class="tab aperta htm"><thead><tr><th>Ano</th>${Q.u.MESC.map(m => `<th class="num">${m}</th>`).join("")}<th class="num">Ano</th></tr></thead>
+        <tbody>${anos.map(a => `<tr><th scope="row">${a}${String(a) === ult.slice(0, 4) ? "*" : ""}</th>${Q.u.MESC.map((_, i) => { const m = `${a}-${String(i + 1).padStart(2, "0")}`, v = C[m], x = val(v, k);
+          return `<td class="num"${fundo(x)} data-dica="${esc(`${rot(m)}: ${nomeV} ${x == null || !isFinite(x) ? "—" : (ehDif ? sn(x, 1) : n(x, 1))}${v ? ` · ${v.dias} dias · DECOMP ${n(v.dec, 1)} · DESSEM ${n(v.des, 1)}` : ""}`)}">${f0(x)}</td>`; }).join("")}<td class="num forte">${f0(anoMed(a))}</td></tr>`).join("")}</tbody></table></div>
+      <p class="cartao-nota">${esc(nomeV)} de ${SUBN[sub]} por mês do calendário (média dos dias, sem casa decimal; o valor com uma casa fica na dica), um ano por linha, o mais recente em cima, para comparar o mesmo mês entre os anos. ${ehDif ? "Fundo: azul abaixo de zero, vermelho acima." : "Fundo: mais forte = maior."} Ano = média ponderada pelos dias. Contribuição dos blocos só desde ${rot((D.dias_blocos[sub] || [{}])[0].data || "")}. * Ano em curso.</p></div>`;
+    el.querySelectorAll("[data-hs]").forEach(b => b.onclick = () => { UI_HT[b.dataset.hs] = b.dataset.v; desenhar(); });
+    el.querySelector("[data-hcop]").onclick = () => Q.copiarTabela([["Ano", ...Q.u.MESC, "Ano"].join("\t"), ...anos.map(a => [a, ...Q.u.MESC.map((_, i) => { const x = val(C[`${a}-${String(i + 1).padStart(2, "0")}`], k); return x == null || !isFinite(x) ? "" : x.toFixed(1).replace(".", ","); }), (x => x == null ? "" : x.toFixed(1).replace(".", ","))(anoMed(a))].join("\t"))].join("\n"), `${nomeV} · ${SUBN[sub]}`);
+  };
   const desenhar = () => {
+    if (UI_HT.modo === "matriz") return desenharMatriz();
     const sub = UI_HT.sub, todos = linhasHist(sub), ult = todos[0] ? todos[0].mes : "";
     const M = UI_HT.per === "12m" ? todos.slice(0, 12) : UI_HT.per === "ano" ? todos.filter(m => m.mes.startsWith(ult.slice(0, 4))) : todos;
     const esc_ = Math.max(1, ...M.map(m => Math.abs(val(m.v, "dlt") || 0))), fundo = (x, k) => x == null || !["dlt", "dNE", "dN", "dS"].includes(k) ? "" : ` style="background:color-mix(in oklch, ${x < 0 ? "var(--s1)" : "var(--ruim)"} ${Math.round(Math.min(1, Math.abs(x) / esc_) * 32)}%, transparent)"`;
     const cel = (v, k) => { const x = val(v, k); return `<td class="num${k === "dlt" ? " forte" : ""}"${fundo(x, k)}>${fmt(x, k)}</td>`; };
-    el.innerHTML = `<div class="cartao"><div class="cartao-cab"><h2>Histórico por semana operativa · ${SUBN[sub]}</h2><div class="ctl"><button type="button" class="btn mini" data-hcop>Copiar tabela</button></div></div>
+    el.innerHTML = `<div class="cartao"><div class="cartao-cab"><h2>Histórico por semana operativa · ${SUBN[sub]}</h2><div class="ctl">${segUI2("modo", [["matriz", "Ano × mês"], ["semana", "Por semana"]], UI_HT.modo, "Visão")}<button type="button" class="btn mini" data-hcop>Copiar tabela</button></div></div>
       <div class="pf-ctl"><span class="rot-seg">Referência</span>${segUI2("sub", SUBS, sub, "Submercado")}${segUI2("per", [["12m", "12 meses"], ["ano", `No ano (${ult.slice(0, 4)})`], ["todo", "Todo o histórico"]], UI_HT.per, "Período")}<span class="rot-seg">Descolamento</span>${segUI2("desc", [["dessem", "DESSEM"], ["decomp", "DECOMP"]], UI_HT.desc, "Descolamento")}
         <button type="button" class="btn mini" data-habre>${Object.values(UI_HT.ab).some(Boolean) ? "Recolher todos" : "Abrir todos"}</button></div>
       <div class="tab-rola livre"><table class="tab aperta ht"><thead><tr><th rowspan="2">Mês · revisão</th><th class="num" rowspan="2">Dias</th><th class="grupo" colspan="6">${SUBN[sub]} · R$/MWh</th><th class="grupo" colspan="3">Descolamento (${UI_HT.desc === "dessem" ? "DESSEM" : "DECOMP"})</th><th class="grupo" colspan="3">Contribuição ao desvio</th></tr>
