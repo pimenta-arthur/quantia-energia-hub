@@ -1551,3 +1551,7 @@ details.rec-in { margin: 10px 0 0; } details.rec-in > summary { cursor: pointer;
 @media (max-width: 760px) { .hy-leit-2 { grid-template-columns: 1fr; } }
 .hy-pulos { margin-top: 10px; } .hy-pulos a { color: var(--acc); text-decoration: none; } .hy-pulos a:hover { text-decoration: underline; }
 .hy-ficha .tab-hist { font-size: 12px; } .hy-ficha .tab-hist th, .hy-ficha .tab-hist td { padding: 3px 6px; }
+.hy-fontes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 6px 18px; font-size: 13px; }
+.hy-fontes li { display: flex; gap: 8px; align-items: baseline; }
+.hy-fontes a, .hy-cita a { color: var(--acc); text-decoration: none; } .hy-fontes a:hover, .hy-cita a:hover { text-decoration: underline; }
+.hy-cita { margin-top: 4px !important; font-size: 12px !important; color: var(--ink-3) !important; }

@@ -353,12 +353,32 @@ function resumoClima(box, ir) {
           <tbody>${GRUPOS_C.map(([g, nome]) => `<tr class="hy-14g"><td colspan="5">${nome}</td></tr>` + INFO.filter(x => x.g === g).map(x => { const d = I[x.k], f = x.fase(d.valor), tom = /El Niño|quente|positiv|norte mais/i.test(f) ? "hy-q" : /La Niña|frio|negativ|sul mais/i.test(f) ? "hy-f" : "";
             return `<tr data-g="${g}" data-irk="${x.k}" data-rola tabindex="0" class="hy-14l" data-dica="${esc(`${x.nome}: abrir a ficha na página do grupo`)}"><td>${esc(x.nome)}${d.peso === "cenario" ? ' <span class="hy-selo c">cenário</span>' : d.peso === "teste" ? ' <span class="hy-selo t">em teste</span>' : d.peso === "referencia" ? ' <span class="hy-selo r">ref.</span>' : ""}</td><td class="num forte ${tom}">${sn(d.valor, 2)}</td><td class="num hy-3m">${sn(d.variacao_3m, 2)}</td><td class="hy-fase ${tom}">${esc(f)}</td><td class="num fraco">${n(d.percentil, 0)}</td></tr>`; }).join("")).join("")}</tbody></table>
           <p class="cartao-nota">Cor do valor: <span class="hy-q">lado quente/El Niño</span>, <span class="hy-f">lado frio/La Niña</span>. 3 m: variação em 3 meses; Pct.: percentil desde 1950. Clique num índice para a ficha dele, na página do grupo (histórico em gráfico e em tabela, literatura e o que medimos). Selos: cenário (entra no cenário), em teste (modelo-sombra), ref. (referência oficial); sem selo, só contexto.</p></div></div>
-      <p class="cartao-nota">Fontes: NOAA CPC (ONI, RONI, SOI, AAO e a previsão oficial do ENSO), NOAA PSL (séries de índices), NOAA NCEI (PDO, AMO) e ERSST v6 (temperatura da superfície do mar; Niño 3.4 relativo, TNA, TSA, gradiente do Atlântico, DMI e AMO relativa calculados a partir dela). O que a literatura associa a cada índice é resumido de estudos publicados e não foi verificado, exceto em "O que medimos" (correlações de Spearman com correção para os milhares de testes do estudo).</p>`;
+      ${cartaoFontes()}`;
     Q.grafico(box.querySelector("#g-cpc"), { xs: FZ.linhas.map(l => l.trimestre), rotX: String, h: 230, y0: 0, y1: 100, larguraRot: 28,
       series: [8, 7, 6, 5, 4, 3, 2].map(j => ({ nome: NOMEF[j], cor: CORF[j], tipo: "pilha", v: FZ.linhas.map(l => l.valores[j] + (j === 2 ? l.valores[1] + l.valores[0] : 0)), fmt: v => n(v, 0) + "%" })), fmtY: v => n(v, 0) + "%" });
     box.querySelectorAll("[data-irg]").forEach(b => b.onclick = () => ir(b.dataset.irg));
     box.querySelectorAll("[data-irk]").forEach(r => { const vai = () => ir(r.dataset.g, r.dataset.irk); r.onclick = vai; r.onkeydown = e => { if (e.key === "Enter") vai(); }; });
 }
+// fontes citadas nas fichas (as mesmas do clima.html do app) e quais cada índice cita
+const FONTES_C = {
+  cptec: ["CPTEC/INPE, Painel El Niño (boletim mensal)", "https://clima.cptec.inpe.br/gpc/pdf/painel_el_nino_boletim_mensal_no_02.pdf"],
+  ana: ["ANA, Painel El Niño (jun/2026)", "https://www.gov.br/ana/pt-br/assuntos/noticias-e-eventos/noticias/ana-reforca-monitoramento-de-rios-e-reservatorios-diante-da-chegada-do-el-nino/painel-el-nino-junho-26.pdf"],
+  epcp: ["Frontiers in Earth Science (2024): El Niño do leste × do centro e a chuva na América do Sul", "https://frontiersin.org/journals/earth-science/articles/10.3389/feart.2024.1134782/full"],
+  dipolo: ["Repositório UFPA: gradiente de TSM do Atlântico e chuva no Nordeste", "https://www.repositorio.ufpa.br/bitstream/2011/6310/1/Artigo_ModelosAcopladosIPCCAR4.pdf"],
+  zcas: ["Annales Geophysicae (2008): TSM do Atlântico Sul subtropical e a chuva na América do Sul", "https://angeo.copernicus.org/articles/26/3457/2008"],
+  iod: ["Atmosphere/MDPI (2021): Dipolo do Índico e a chuva na América do Sul", "https://www.mdpi.com/2073-4433/12/11/1437"],
+  aao: ["Repositório UFSC: Oscilação Antártica e a chuva no Sul do Brasil (2001–2020)", "https://repositorio.ufsc.br/handle/123456789/233966"],
+  pdo: ["International Journal of Climatology: a PDO modula as teleconexões do ENSO na América do Sul", "https://openpolar.no/Record/crwiley:10.1002%2Fjoc.1824"],
+  amo: ["Water Resources Research (2024): AMO, PDO e as vazões no Brasil", "https://cris.unibo.it/bitstream/11585/1012402/1/2024_Chagas_WaterResourcesResearch_2.pdf"],
+  cpc_oni: ["CPC/NOAA: ONI e RONI", "https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso/roni/"],
+  cpc_prob: ["CPC/NOAA: probabilidades oficiais do ENSO", "https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso/roni/probabilities/"],
+  psl: ["NOAA PSL: séries de índices climáticos", "https://psl.noaa.gov/data/timeseries/month/"],
+  ersst: ["NOAA ERSST v6 (temperatura da superfície do mar)", "https://psl.noaa.gov/data/gridded/data.noaa.ersst.v6.html"] };
+const CITA_C = { nino34_rel: ["cptec", "ana"], roni: ["cpc_oni"], oni: ["cpc_oni"], nino12: ["epcp"], soi: ["cpc_oni"], tna: ["dipolo"], tsa: ["dipolo"], grad_atl: ["dipolo"], atl_sul_se: ["zcas"], dmi: ["iod"], aao: ["aao"], pdo: ["pdo"], amo_rel: ["amo"], amo_ncei: ["amo"] };
+const linkF = k => `<a href="${FONTES_C[k][1]}" target="_blank" rel="noopener">${esc(FONTES_C[k][0])}</a>`;
+const cartaoFontes = () => `<div class="cartao"><div class="cartao-cab"><h2>Fontes</h2><span class="fraco">abrem em outra aba</span></div>
+  <ul class="hy-fontes">${Object.keys(FONTES_C).map(k => `<li><span class="tag">fonte</span>${linkF(k)}</li>`).join("")}</ul>
+  <p class="cartao-nota">O que a literatura associa a cada índice é resumido de estudos publicados e não foi verificado por nós, exceto onde dito "o que medimos". As medições usam 1931–2026 (ou desde o início de cada série), correlações de Spearman entre o índice dos 3 meses até um mês e a ENA de 1 a 6 meses depois, com correção para os milhares de testes do estudo.</p></div>`;
 function fichaClima(x) {
   const d = CL.indices[x.k], f = x.fase(d.valor), tom = /El Niño|quente|positiv|norte mais/i.test(f) ? "hy-q" : /La Niña|frio|negativ|sul mais/i.test(f) ? "hy-f" : "";
   const selo = d.peso === "cenario" ? ' <span class="hy-selo c">entra no cenário</span>' : d.peso === "teste" ? ' <span class="hy-selo t">em teste (modelo-sombra)</span>' : d.peso === "referencia" ? ' <span class="hy-selo r">referência oficial</span>' : ' <span class="hy-selo r">só contexto</span>';
@@ -367,7 +387,7 @@ function fichaClima(x) {
   const par = d.parecidos && d.parecidos.length ? d.parecidos.map(p => `<tr><td>${p.ano}</td><td class="num">${sn(p.valor, 2)}</td>${["SE", "S", "NE", "N"].map(k => `<td class="num">${p.umido[k] != null ? n(p.umido[k], 0) + "%" : "—"}</td>`).join("")}</tr>`).join("") : "";
   return `<div class="cartao hy-ficha" id="f-${x.k}"><div class="cartao-cab"><h2>${esc(x.nome)}${selo}</h2><span class="fraco">${esc(x.unid)}</span></div>
     <p class="hy-hoje"><b>Hoje (${rot(d.ultimo_mes)}):</b> <span class="${tom}"><b>${sn(d.valor, 2)}</b> · ${esc(f)}</span> · média de 3 meses ${sn(d.tres_meses, 2)} · variação em 3 meses ${sn(d.variacao_3m, 2)} · maior que ${n(d.percentil, 0)}% dos meses desde 1950.</p>
-    <div class="bdes fd-in"><div class="hy-ficha-txt"><h4>O que é</h4><p>${esc(x.oque)}</p><h4>O que a literatura associa ao Brasil</h4><p>${esc(x.lit)}</p><h4>Papel no estudo</h4><p>${esc(x.papel)}</p>
+    <div class="bdes fd-in"><div class="hy-ficha-txt"><h4>O que é</h4><p>${esc(x.oque)}</p><h4>O que a literatura associa ao Brasil</h4><p>${esc(x.lit)}</p>${(CITA_C[x.k] || []).length ? `<p class="hy-cita">Fontes: ${CITA_C[x.k].map(linkF).join("; ")}</p>` : ""}<h4>Papel no estudo</h4><p>${esc(x.papel)}</p>
         ${med ? `<h4>O que medimos</h4><table class="tab hy-mini"><thead><tr><th>Subsistema</th><th class="num">Correlação</th><th>Índice → ENA</th><th>Significativa</th></tr></thead><tbody>${med}</tbody></table><p class="det-nota">Spearman entre o índice dos 3 meses até um mês e a ENA de 1 a 6 meses depois, com correção para os milhares de testes do estudo.</p>` : ""}</div>
       <div><div id="fg-${x.k}"></div><p class="det-nota">Mensal desde ${rot(d.serie.inicio)}; azul: os últimos 24 meses; tracejado: limiares de fase.</p>
         ${par ? `<h4>Anos com valor parecido em ${mesH} e o período úmido seguinte</h4><table class="tab hy-mini"><thead><tr><th>Ano</th><th class="num">Valor</th><th class="num">SE</th><th class="num">Sul</th><th class="num">NE</th><th class="num">Norte</th></tr></thead><tbody>${par}</tbody></table>
@@ -379,7 +399,7 @@ function grupoClima(box, g) {
   box.innerHTML = `<div class="cartao"><div class="cartao-cab"><h2>${G[1]}: os índices, um a um</h2><span class="fraco">${L.length} ${L.length === 1 ? "índice" : "índices"} · valores até ${rot(I[L[0].k].ultimo_mes)}</span></div>
       <p class="hy-leitura">${esc(G[2])}</p>${l ? `<div class="hy-leit hy-leit-2"><div><span class="hy-rot">Como está</span>${l.estado}</div><div class="hy-implica${l.forte ? " forte" : ""}"><span class="hy-rot">O que significa para a ENA</span>${l.implica}</div></div>` : ""}
       ${L.length > 1 ? `<p class="fraco hy-sub hy-pulos">Ir para: ${L.map(x => `<a href="#" data-f="${x.k}">${esc(x.nome)}</a>`).join(" · ")}</p>` : ""}</div>
-    ${L.map(fichaClima).join("")}`;
+    ${L.map(fichaClima).join("")}${cartaoFontes()}`;
   L.forEach(x => itemIndice(x).grafico(box.querySelector(`#fg-${x.k}`)));
   box.querySelectorAll("details[data-hist]").forEach(d => d.addEventListener("toggle", () => { ABERTO_H["hist-" + d.dataset.hist] = d.open; }));
   box.querySelectorAll("[data-f]").forEach(a => a.onclick = e => { e.preventDefault(); const f = box.querySelector(`#f-${a.dataset.f}`); if (f) f.scrollIntoView({ behavior: "smooth", block: "start" }); });
