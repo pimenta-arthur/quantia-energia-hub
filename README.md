@@ -13,10 +13,11 @@ sozinho em qualquer máquina.
 | Pasta | Conteúdo |
 |---|---|
 | `index.html`, `hub.css`, `hub.js` | casca e núcleo (API `Q.registrar`, documentada no topo do `hub.js`) |
-| `funcoes/` | uma função por arquivo: `band` Bandeiras, `risk` PLD diário, `nen` Pricing, `hyd` Hidrologia, `mkt` Mercado e `res` Research (estes dois com dados fictícios) |
+| `funcoes/` | uma função por arquivo: `band` Bandeiras, `risk` PLD diário, `nen` Pricing, `hyd` Hidrologia, `mp` Médio prazo, `chu` Chuva (do `chuva-afluencia-analytics`), `mkt` Mercado e `res` Research (estes dois com dados fictícios) |
 | `app/` | contas do app, sem alteração |
 | `dados/` | dados do app (`data/serving`) |
 | `metodologia/` | o texto das metodologias do app (abas Metodologia e Fundamentos) |
+| `docs/INTEGRACAO.md` | migrar para outra máquina, ligar ao `data/serving` real, contrato dos arquivos, NEWAVE e regras de interface |
 | `docs/MAPA.md` | o que o app tem e onde fica no hub; o que falta construir |
 | `docs/PADROES.md` | cada padrão da interface e de onde veio |
 | `ferramentas/verificar.mjs` | verificação no Chrome headless (rolagem, NaN, erros, capturas) |

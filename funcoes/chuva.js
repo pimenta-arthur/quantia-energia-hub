@@ -47,7 +47,8 @@ function pagina(nome, precisa) {
 }
 window.addEventListener("hashchange", () => { const d = document.getElementById("chu-dica"); if (d) d.hidden = true; });
 
-const rodada = () => (window.DADOS ? DADOS.rodadas[DADOS.rodadas.length - 1] : null);
+// DADOS aqui é o const do dados.js da chuva (as Bandeiras usam window.DADOS, outra coisa: o const tem precedência no nome)
+const rodada = () => (OK_CHUVA ? DADOS.rodadas[DADOS.rodadas.length - 1] : null);
 const dataBr = s => s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(2, 4)}` : "—";
 
 Q.registrar({
