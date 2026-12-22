@@ -80,6 +80,31 @@ function graf(el, k, h, eixo) {
 const resumoSub = k => { const p = prev(k)[0], s = simDe(k, p.alvo), io = X.O.meses.length - 1;
   return `${rot(p.alvo)}${X.A && p.h === 0 ? ` (${X.A.dias} dias)` : ""}: <b>${n(p.media, 0)}%</b> (${n(p.p10, 0)}–${n(p.p90, 0)})${s ? ` · <span class="cor-simt">similares ${n(s.media, 0)}%</span>` : ""}${X.O.parcial[io] && X.O.pct[k] ? ` · realizado parcial ${n(X.O.pct[k][io], 0)}%` : ""}`; };
 // tabela mês a mês (recolhida): visão geral (modelo-v1 e similares de cada subsistema) ou um subsistema com cada ano similar
+function desenharTabMes(box) {
+  if (!box) return;
+  box.innerHTML = `<div class="pf-ctl"><span class="seg mini" role="group" aria-label="Recorte da tabela">${[["geral", "Visão geral"], ...SUB6].map(([v, t]) => `<button type="button" data-tabv="${v}" aria-pressed="${v === UI_HY.tab}">${t}</button>`).join("")}</span>
+    <button type="button" class="btn mini" data-copiar-mes data-dica="copia a tabela como está (em % da MLT), no formato do Excel">Copiar tabela</button></div>${tabelaMes(UI_HY.tab)}`;
+  box.querySelectorAll("[data-tabv]").forEach(b => b.onclick = () => { UI_HY.tab = b.dataset.tabv; desenharTabMes(box); });
+  box.querySelectorAll("[data-seexp]").forEach(b => b.onclick = () => { UI_HY.seAberto = !UI_HY.seAberto; desenharTabMes(box); });
+  box.querySelector("[data-copiar-mes]").onclick = () => Q.copiarTabela(tsvMes(UI_HY.tab), UI_HY.tab === "geral" ? "Visão geral" : NOME[UI_HY.tab]);
+}
+// a mesma tabela em texto separado por tabulação, com vírgula decimal (cola no Excel)
+function tsvMes(v) {
+  const alvos = prev("SE").map(p => p.alvo), x1 = q => q == null ? "" : q.toFixed(1).replace(".", ","), lin = (r, vs) => [r, ...vs].join("\t"), L = [lin(v === "geral" ? "% da MLT" : `${NOME[v]} · % da MLT`, alvos.map(rot))];
+  if (v === "geral") {
+    const campo = (k, mm, c) => c === "sim" ? (simDe(k, mm) || {}).media : (prev(k).find(q => q.alvo === mm) || {})[c];
+    [["sim", "Anos similares"], ["media", "Modelo-v1"], ["p90", "Modelo-v1 p90"], ["p10", "Modelo-v1 p10"]].forEach(([c, t]) => { L.push(t);
+      ["SE", ...(UI_HY.seAberto ? ["SE-sul", "SE-resto"] : []), "S", "NE", "N"].forEach(k => L.push(lin(NOME[k], alvos.map(mm => x1(campo(k, mm, c)))))); });
+  } else {
+    const k = v, P_ = mm => prev(k).find(q => q.alvo === mm) || {};
+    L.push(lin("MLT (MWmed)", alvos.map(mm => mltDe(k, mm) != null ? String(Math.round(mltDe(k, mm))) : "")));
+    L.push(lin("Realizado", alvos.map(mm => x1((obsDe(k, mm) || {}).v))));
+    L.push(lin("Modelo-v1", alvos.map(mm => x1(P_(mm).media)))); L.push(lin("p10", alvos.map(mm => x1(P_(mm).p10)))); L.push(lin("p90", alvos.map(mm => x1(P_(mm).p90))));
+    L.push(lin("Anos similares", alvos.map(mm => x1((simDe(k, mm) || {}).media))));
+    P.similares.anos.forEach(a => L.push(lin(String(a.ano), alvos.map(mm => x1(((simDe(k, mm) || {}).anos || {})[String(a.ano)])))));
+  }
+  return L.join("\n");
+}
 function tabelaMes(v) {
   const alvos = prev("SE").map(p => p.alvo), md = (k, mm) => (prev(k).find(q => q.alvo === mm) || {}).media;
   const cel = (pc, k, mm, cls = "") => pc == null ? `<td class="num">—</td>` : `<td class="num ${cls}" ${prev(k).some(q => q.alvo === mm) ? Q.item(itemMesHyd(k, mm)) : ""}>${n(pc, 0)}%<small>${mw(pc, k, mm)}</small></td>`;
@@ -90,7 +115,7 @@ function tabelaMes(v) {
     const BL = [["sim", "Anos similares", "média da recomposição pelos anos similares", "cor-simt"], ["media", "Modelo-v1", "média", ""], ["p90", "Modelo-v1 · p90", "cenário úmido (percentil 90)", ""], ["p10", "Modelo-v1 · p10", "cenário seco (percentil 10)", ""]];
     const SUBS_T = ["SE", ...(ab ? ["SE-sul", "SE-resto"] : []), "S", "NE", "N"], NOME_T = { SE: "Sudeste", "SE-sul": "SE-sul", "SE-resto": "SE-resto", S: "Sul", NE: "Nordeste", N: "Norte" };
     corpo = BL.map(([c, t, d, cls]) => `<tr class="hy-bloco"><th colspan="${alvos.length + 1}"><b class="${cls}">${t}</b> <span class="fraco">· ${d}</span></th></tr>` +
-      SUBS_T.map(k => `<tr class="${k.startsWith("SE-") ? "hy-sub" : ""}"><th scope="row">${k === "SE" ? `<button type="button" class="hy-exp" data-hy="seAberto" data-v="${!ab}" aria-expanded="${ab}" data-dica="${ab ? "recolher" : "abrir o SE-sul e o SE-resto"}">${ab ? "▾" : "▸"}</button>` : ""}${k.startsWith("SE-") ? `<span class="fraco">↳</span> ` : ""}${NOME_T[k]}</th>${alvos.map(mm => cel(campo(k, mm, c), k, mm, cls)).join("")}</tr>`).join("")).join("");
+      SUBS_T.map(k => `<tr class="${k.startsWith("SE-") ? "hy-sub" : ""}"><th scope="row">${k === "SE" ? `<button type="button" class="hy-exp" data-seexp aria-expanded="${ab}" data-dica="${ab ? "recolher" : "abrir o SE-sul e o SE-resto"}">${ab ? "▾" : "▸"}</button>` : `<span class="hy-esp"></span>`}${k.startsWith("SE-") ? `<span class="fraco">↳ </span>` : ""}${NOME_T[k]}</th>${alvos.map(mm => cel(campo(k, mm, c), k, mm, cls)).join("")}</tr>`).join("")).join("");
     nota = "Em cada bloco, a ENA de cada subsistema em % da MLT e, embaixo, em MWmed (% × MLT do mês). p90 e p10: os limites da faixa do modelo-v1 (cenário úmido e seco). ▸ no Sudeste abre o SE-sul (Paranapanema, Tietê e Paraná incremental) e o SE-resto. Clique num valor para o detalhe do mês.";
   } else {
     const k = v, anos = P.similares.anos.map(a => String(a.ano));
@@ -142,11 +167,12 @@ function abaEna(el) {
         <div class="grade-hyd4">${SUBS.map(([k]) => `<div class="hyd-p${k === sub ? " em-destaque" : ""}"><div class="hyd-p-cab"><h3 class="pf-h3">${k === "SE" && rec !== "SE" ? `Sudeste · ${rec}` : NOME[k]}</h3>${k === "SE" ? segH("rec", [["SE", "Agregado"], ["SE-sul", "SE-sul"], ["SE-resto", "SE-resto"]], rec, "Recorte do SE") : ""}</div>
           <p class="hyd-res">${resumoSub(k === "SE" ? rec : k)}</p><div id="g-hyd-${k}"></div></div>`).join("")}</div>
         <p class="cartao-nota">A projeção parte do mês em curso: o mês parcial é estimado pelos dias já observados (corrigidos pelo padrão do mesmo mês nos anos anteriores) e o modelo-v1 segue dali; com 20 dias, isso reduz o erro do mês em ~60% e o do mês seguinte em 4% a 11% em relação à rodada do fim do mês anterior. A rodada mensal fica registrada e aparece na dica. Escala própria em cada painel; a linha de 100% da MLT é a referência comum. SE-sul: Paranapanema, Tietê e Paraná incremental (43% da MLT do SE); SE-resto: Grande, Paranaíba e demais. A faixa larga do Sul reflete a habilidade baixa da persistência nesse subsistema. Mira compartilhada nos quatro; clique num mês para o detalhe.</p></div>
-      ${recH("hy-tab", "Abrir a tabela mês a mês", `<div class="pf-ctl">${segH("tab", [["geral", "Visão geral"], ...SUB6], UI_HY.tab, "Recorte da tabela")}</div>${tabelaMes(UI_HY.tab)}`)}
+      ${recH("hy-tab", "Abrir a tabela mês a mês", `<div id="hy-tabmes"></div>`)}
       <div class="cartao" id="hy-gw"></div>
       <p class="cartao-nota">Projeção em % da MLT vigente (ONS). O modelo-v1 é a persistência ajustada: carrega a anomalia atual de cada subsistema com a memória medida em 1931–2025; o clima não entra no número. Uma rodada publicada nunca é recalculada. Fonte: ONS; projeção do modelo-v1.</p>`;
     SUBS.forEach(([k]) => graf(el.querySelector(`#g-hyd-${k}`), k === "SE" ? rec : k, 230, "hyd-meses"));
     desenharGW(el.querySelector("#hy-gw"));
+    desenharTabMes(el.querySelector("#hy-tabmes"));
     ligarH(el, desenhar);
   };
   desenhar();

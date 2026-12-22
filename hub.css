@@ -1560,3 +1560,6 @@ details.rec-in { margin: 10px 0 0; } details.rec-in > summary { cursor: pointer;
 .tab.hy-mes tr.hy-sub th, .tab.hy-mes tr.hy-sub td { background: color-mix(in srgb, var(--sunken) 45%, transparent); }
 .hy-exp { font: inherit; font-size: 11px; width: 18px; height: 18px; margin-right: 4px; border: 1px solid var(--line-soft); border-radius: 4px; background: var(--surface); color: var(--ink-2); cursor: pointer; padding: 0; line-height: 1; }
 .hy-exp:hover { border-color: var(--acc); color: var(--acc); }
+.hy-esp { display: inline-block; width: 22px; }
+.hy-exp { width: 18px; margin-right: 4px; }
+#hy-tabmes .pf-ctl { justify-content: space-between; }

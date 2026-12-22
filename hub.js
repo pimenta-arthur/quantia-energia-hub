@@ -1583,3 +1583,11 @@ Q.iniciar = function () {
   requestAnimationFrame(() => requestAnimationFrame(() => { if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); }));
   clearTimeout(tela._solta); tela._solta = setTimeout(() => { tela.style.minHeight = ""; }, 700);
 }, true));
+
+// copia uma tabela no formato do Excel (texto com tabulação); aviso de sucesso ou do plano B
+Q.copiarTabela = (txt, oque) => {
+  const ok_ = () => Q.aviso("Tabela copiada", `${oque}: cole no Excel`), falhou = () => Q.aviso("Não consegui copiar", "selecione a tabela e copie manualmente");
+  const plano = () => { const t = document.createElement("textarea"); t.value = txt; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select();
+    try { document.execCommand("copy") ? ok_() : falhou(); } catch (e) { falhou(); } t.remove(); };
+  try { navigator.clipboard.writeText(txt).then(ok_, plano); } catch (e) { plano(); }
+};
