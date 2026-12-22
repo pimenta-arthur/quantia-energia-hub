@@ -1520,3 +1520,20 @@ details.rec-in { margin: 10px 0 0; } details.rec-in > summary { cursor: pointer;
 .tab.hy-14 td.hy-fase { font-size: 11.5px; }
 .tab.hy-14 td.hy-3m { font-size: 11.5px; color: var(--ink-2); }
 .tab.hy-14 tr.hy-real td { background: var(--acc-soft, var(--sunken)); transition: background-color 0.3s ease; }
+/* histórico completo de um índice climático (ficha no inspetor), como a tabela do ONI do CPC */
+.hist-leg { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; color: var(--ink-2); margin: 2px 0 6px; }
+.hist-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; border: 1px solid var(--line-soft); }
+.hist-caixa { max-height: 420px; overflow: auto; border: 1px solid var(--line-soft); border-radius: 8px; }
+.tab-hist { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 11px; font-variant-numeric: tabular-nums; }
+.tab-hist th, .tab-hist td { padding: 2px 5px; text-align: center; white-space: nowrap; border-bottom: 1px solid var(--surface); }
+.tab-hist thead th { position: sticky; top: 0; background: var(--surface); color: var(--ink-3); font-weight: 600; z-index: 2; border-bottom: 1px solid var(--line); }
+.tab-hist th.ano { position: sticky; left: 0; background: var(--surface); text-align: left; color: var(--ink-2); font-weight: 400; z-index: 1; }
+.tab-hist thead th.ano { z-index: 3; }
+.tab-hist th.ano.sim { color: var(--s2); font-weight: 600; }
+.tab-hist .hq1, .hist-leg .hq1 { background: color-mix(in srgb, var(--ruim) 18%, transparent); }
+.tab-hist .hq2, .hist-leg .hq2 { background: color-mix(in srgb, var(--ruim) 36%, transparent); }
+.tab-hist .hq3, .hist-leg .hq3 { background: color-mix(in srgb, var(--ruim) 58%, transparent); }
+.tab-hist .hq4, .hist-leg .hq4 { background: color-mix(in srgb, var(--ruim) 85%, transparent); color: var(--surface); font-weight: 600; }
+.tab-hist .hf1, .hist-leg .hf1 { background: color-mix(in srgb, var(--s1) 18%, transparent); }
+.tab-hist .hf2, .hist-leg .hf2 { background: color-mix(in srgb, var(--s1) 40%, transparent); }
+.tab-hist .hf3, .hist-leg .hf3 { background: color-mix(in srgb, var(--s1) 78%, transparent); color: var(--surface); font-weight: 600; }

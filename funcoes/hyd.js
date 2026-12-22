@@ -260,18 +260,31 @@ const INFO = [
   { k: "amo_ncei", g: "decadas", nome: "AMO (NCEI, sem remover tendência)", unid: "°C", fase: v => faixaF(v, 0.2, "Atlântico Norte quente", "Atlântico Norte frio"), lims: [0.2, -0.2], oque: "Anomalia de temperatura do Atlântico Norte (0–60°N) publicada pela NCEI, sem descontar o aquecimento global; por isso fica em recordes nos anos recentes.", lit: "Mesma leitura da AMO relativa, misturada com a tendência de aquecimento.", papel: "Referência. Para comparar anos, o estudo usa a versão relativa." },
 ];
 const SUBN4 = { SE: "Sudeste", S: "Sul", NE: "Nordeste", N: "Norte" };
+// histórico completo em tabela (como no clima.html do app): ano mais recente no topo, cor pelo episódio ou pelo tamanho do desvio
+const NOTA_TAB = {
+  cpc: "Média de 3 meses, com 1 casa como publica o CPC. A cor marca os episódios pelo critério oficial: ±0,5 °C por pelo menos 5 trimestres seguidos; o tom é a intensidade do trimestre. Um episódio em formação só ganha cor quando completa os 5 trimestres. Fonte: CPC/NOAA (ERSST v6).",
+  icen: "Média de 3 meses centrada no mês (coluna = trimestre). Cor pelo critério do Índice Costeiro El Niño (ICEN) do ENFEN, do Peru: evento com 3 meses seguidos acima de +0,4 °C (ou abaixo de −1,0 °C). Aplicado à nossa série (ERSST v6, base 1991–2020): não é o ICEN oficial, e os valores podem diferir dos publicados pelo ENFEN.",
+  intensidade: "Valor mensal. Sem critério oficial de episódio: a cor só mostra o tamanho do desvio (limiares em múltiplos do desvio-padrão desde 1950, salvo indicação), para ver o histórico de relance." };
+function tabelaHist(x, t) {
+  const sim = new Set(CL.anos_similares || []), cls = c => c > 0 ? `hq${c}` : c < 0 ? `hf${-c}` : "", completo = new Map(t.legenda.map(([c, , r]) => [c, r]));
+  const nomeC = c => c ? completo.get(c) : t.criterio === "intensidade" ? "perto do normal" : "sem episódio";
+  return `<div class="hist-leg">${t.legenda.map(([c, r]) => `<span><i class="${cls(c)}"></i>${esc(r)}</span>`).join("")}${sim.size ? `<span><b class="cor-simt">◆</b> ano similar ao regime atual</span>` : ""}</div>
+    <div class="hist-caixa"><table class="tab-hist"><thead><tr><th class="ano">Ano</th>${t.colunas.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${t.anos.map((a, i) => `<tr><th class="ano${sim.has(a) ? " sim" : ""}">${sim.has(a) ? "◆ " : ""}${a}</th>${t.linhas[i].map(([v, c], j) => `<td class="${cls(c)}" data-dica="${esc(v == null ? `${t.colunas[j]} ${a}: sem dado` : `${t.colunas[j]} ${a}${sim.has(a) ? " · ano similar" : ""}: ${sn(v, t.casas)} ${x.unid} · ${nomeC(c)}`)}">${v == null ? "" : sn(v, t.casas)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+    <p class="det-nota">${NOTA_TAB[t.criterio] || ""}${x.k === "soi" ? " SOI negativo é o lado do El Niño, por isso a cor vermelha fica nos valores negativos." : ""}${x.k === "nino34_rel" ? " Limiares fixos de 0,5, 1,0, 1,5 e 2,0 °C, os mesmos do ONI." : ""} Ano mais recente no topo.</p>`;
+}
 function itemIndice(x) {
-  const d = CL.indices[x.k], v = d.serie.valores, a0 = +d.serie.inicio.slice(0, 4), m0 = +d.serie.inicio.slice(5, 7) - 1, N = Math.min(120, v.length);
+  const d = CL.indices[x.k], v = d.serie.valores, a0 = +d.serie.inicio.slice(0, 4), m0 = +d.serie.inicio.slice(5, 7) - 1, N = v.length;
   const xs = Array.from({ length: N }, (_, j) => { const mm = m0 + v.length - N + j; return `${a0 + Math.floor(mm / 12)}-${String(mm % 12 + 1).padStart(2, "0")}`; });
   const med = d.medido && Object.keys(d.medido).length ? ["SE", "S", "NE", "N"].filter(k => d.medido[k]).map(k => { const r = d.medido[k]; return [SUBN4[k], { h: sn(r.r, 2) }, `${r.mes_indice} → ${r.mes_alvo}`, r.significativo ? `sim (${r.n_sig})` : "não"]; }) : [];
   return { id: `hyd:ind:${x.k}`, titulo: x.nome, rota: "#hyd/clima", valor: `${sn(d.valor, 2)} <span class="stat-un">${esc(x.unid)} · ${esc(x.fase(d.valor))}</span>`,
     chaves: [{ r: "Hoje", v: `${sn(d.valor, 2)}`, d: rot(d.ultimo_mes), forte: true }, { r: "Média de 3 meses", v: sn(d.tres_meses, 2) }, { r: "Variação em 3 meses", v: sn(d.variacao_3m, 2) }, { r: "Percentil desde 1950", v: n(d.percentil, 0) }, { r: "Papel no estudo", v: SELO[d.peso] || "—" }],
     resumo: `<p><b>O que é.</b> ${esc(x.oque)}</p><p><b>O que a literatura associa ao Brasil.</b> ${esc(x.lit)}</p><p><b>Papel no estudo.</b> ${esc(x.papel)}</p>`,
-    grafico: el => Q.grafico(el, { xs, rotX: (m, j) => m.endsWith("-01") && +m.slice(0, 4) % 2 === 0 ? m.slice(0, 4) : "", rotDica: rot, h: 150, titulo: x.nome, larguraRot: 30,
-      series: [{ nome: `${x.nome} (últimos ${N} meses)`, cor: "var(--s1)", v: v.slice(-N), fmt: q => sn(q, 2) }], refs: x.lims.map(l => ({ v: l })), casas: 2, fmtY: q => n(q, 1) }),
+    grafico: el => Q.grafico(el, { xs, rotX: m => m.endsWith("-01") && +m.slice(0, 4) % (N > 600 ? 20 : 10) === 0 ? m.slice(0, 4) : "", rotSempre: m => m.endsWith("-01") && +m.slice(0, 4) % (N > 600 ? 20 : 10) === 0, rotDica: rot, h: 170, titulo: x.nome, larguraRot: 30,
+      series: [{ nome: `Mensal desde ${rot(d.serie.inicio)}`, cor: "var(--ink-4)", v, larg: 0.9, fmt: q => sn(q, 2) }, { nome: "Últimos 24 meses", cor: "var(--s1)", v: v.map((q, i) => i >= N - 24 ? q : null), larg: 2, fmt: q => sn(q, 2) }], refs: x.lims.map(l => ({ v: l })), casas: 2, fmtY: q => n(q, 1) }),
     secoes: () => [...(med.length ? [{ titulo: "O que medimos", tabela: { colunas: ["Subsistema", "Correlação mais forte", "Índice → ENA", "Significativa"], linhas: med, esq: [2, 3] }, nota: "Spearman entre o índice dos 3 meses até um mês e a ENA de 1 a 6 meses depois, com correção para os milhares de testes do estudo." }] : []),
       ...(d.parecidos && d.parecidos.length ? [{ titulo: `Anos com valor parecido em ${Q.u.MESC[+d.ultimo_mes.slice(5, 7) - 1]} e o período úmido seguinte`, tabela: { colunas: ["Ano", "Valor", "SE", "Sul", "NE", "Norte"], casas: 0, casasCol: [null, 2],
-          linhas: d.parecidos.map(p => [String(p.ano), p.valor, ...["SE", "S", "NE", "N"].map(k => p.umido[k] != null ? { h: n(p.umido[k], 0) + "%" } : null)]) }, nota: `Média de 3 meses mais próxima da de hoje (${sn(d.tres_meses, 2)}); ENA de nov a abr seguinte, % da MLT. É leitura, não previsão.` }] : [])],
+          linhas: d.parecidos.map(p => [String(p.ano), p.valor, ...["SE", "S", "NE", "N"].map(k => p.umido[k] != null ? { h: n(p.umido[k], 0) + "%" } : null)]) }, nota: `Média de 3 meses mais próxima da de hoje (${sn(d.tres_meses, 2)}); ENA de nov a abr seguinte, % da MLT. É leitura, não previsão.` }] : []),
+      ...(d.tabela ? [{ titulo: `Histórico completo em tabela (${d.tabela.anos[d.tabela.anos.length - 1]}–${d.tabela.anos[0]})`, html: tabelaHist(x, d.tabela) }] : [])],
     origem: `<h4>De onde vem</h4><p><code>clima.json</code> da Hidrologia do app (NOAA: CPC, PSL, NCEI; ERSST). Mensal desde ${rot(d.serie.inicio)}. O que a literatura associa a cada índice é resumido de estudos publicados e não foi verificado, exceto em "O que medimos".</p>` };
 }
 function abaClima(el) {
