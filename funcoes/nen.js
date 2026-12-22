@@ -516,6 +516,16 @@ function itemConferir(x, a, sub) {
       nota: "A média por horas das contribuições dos semestres (e a dos trimestres) reproduz a cotação do ano. A contribuição não é a cotação do pedaço negociado sozinho." }] : [],
     origem: ORIGEM_CV() };
 }
+const CHQ = { v: 10, un: "rs" };
+function htmlChoque(x) {
+  if (x.vazio) return `<p class="fraco">Informe a curva do Sudeste acima.</p>`;
+  const aj = CHQ.un === "pct" ? v => v * (1 + CHQ.v / 100) : v => v + CHQ.v, ch = C.CONTA.calcular(x.r.se, aj);
+  const anos = produtos("ano"), sems = produtos("sem"), L = anos.flatMap(a => [a, ...sems.filter(z => z.meses.every(q => a.meses.includes(q)) && z.meses.length < a.meses.length)]);
+  return `<div class="tab-rola livre"><table class="tab chq"><thead><tr><th>Período</th><th class="num chq-d">Δ NE</th><th class="num chq-d">Δ N</th><th class="num">SE base</th><th class="num">SE com choque</th><th class="num">NE base</th><th class="num">NE com choque</th><th class="num">N base</th><th class="num">N com choque</th></tr></thead><tbody>
+    ${L.map(p => { const a = x.agregar(p.meses), b = C.CONTA.agregar(ch, p.meses); if (!a || !b) return ""; const ano = anos.includes(p);
+      return `<tr class="${ano ? "chq-ano" : ""}"><td>${ano ? `<b>${esc(p.rot)}</b>` : `<span class="chq-sem">${esc(p.rot)}</span>`}${p.parcial ? " *" : ""}</td><td class="num chq-d forte">${sn(b.NE - a.NE, 2)}</td><td class="num chq-d forte">${sn(b.N - a.N, 2)}</td><td class="num">${n(a.se, 1)}</td><td class="num">${n(b.se, 1)}</td><td class="num">${dn(a.NE)}</td><td class="num">${dn(b.NE)}</td><td class="num">${dn(a.N)}</td><td class="num">${dn(b.N)}</td></tr>`; }).join("")}</tbody></table></div>
+    <p class="cartao-nota">O choque é aplicado à curva do SE informada, em todos os meses. A resposta não é simétrica: com o SE perto do piso, um choque para baixo zera o descolamento em várias horas; ela também muda com a hora do dia em que o NE trava e com o semestre. * Período parcial.</p>`;
+}
 function htmlResumoCV(x) {
   const pld0 = [["Descolamento NE", "NE", false], ["Descolamento N", "N", false], ["PLD implícito NE", "NE", true], ["PLD implícito N", "N", true]], J = UI_CV.justo, nc = J ? 3 : 2;
   if (x.vazio) return `<p class="fraco">Informe a curva do Sudeste para ver o resumo por produto.</p>`;
@@ -603,6 +613,9 @@ function abaCompra(el) {
       <div data-rcv></div>
     </div>`;
   const mesHtml = graficos => recolhido("mes", null, `<span data-mes-tit>Mês a mês</span>`, `<div class="rec-barra">${Q.seletor(WID_COT, "sub", SUBS, sub0, "Submercado do gráfico")}<span class="fraco">mira compartilhada · clique num mês para o detalhe</span></div>${graficos}`, "o justo por mês e a faixa dos anos climáticos");
+  const chqHtml = recolhido("chq", null, "Choque no PLD do SE", `<div class="rec-barra chq-ctl"><label class="rot-seg">Choque de <input type="text" class="campo cel" inputmode="decimal" size="4" data-chq value="${n(CHQ.v, 0)}"></label>
+      <span class="seg mini" role="group" aria-label="Unidade do choque">${[["rs", "R$/MWh"], ["pct", "% do SE"]].map(([v, t]) => `<button type="button" data-chqun="${v}" aria-pressed="${CHQ.un === v}">${t}</button>`).join("")}</span>
+      <span class="seg mini" role="group" aria-label="Atalhos">${[-30, -10, 10, 30].map(v => `<button type="button" data-chqv="${v}" aria-pressed="${CHQ.un === "rs" && CHQ.v === v}">${v > 0 ? "+" : ""}${v}</button>`).join("")}</span></div><div data-chqt></div>`, "quanto o descolamento muda se o SE subir ou cair");
   const btHtml = recolhido("bt", null, "Backtest · como essa cotação se saiu no passado", `<div class="rec-barra">${btCtl()}</div><div data-btc></div>`, "perda da compra e da venda por período");
   const htmlCompacta = () => `<div class="cartao cv-cartao" id="nen-curvabox">
       <div class="cartao-cab"><h2><span class="sn">1</span>Curva do Sudeste <span class="h2-d">R$/MWh · horizonte do deck ${horiz()}</span></h2><div class="ctl">${ctlCurva}</div></div>
@@ -618,6 +631,7 @@ function abaCompra(el) {
       ${linhaRec("conf", "Conferir o ano", `<div data-conf></div>`, "compra do ano pelo ano, pelos semestres e pelos trimestres")}
     </div>
     ${resumoHtml(3)}
+    ${chqHtml}
     ${mesHtml(`<div class="g-mes g-se" id="g-se"></div><div class="g-mes g-desc" id="g-desc"></div>`)}
     ${btHtml}`;
   // visão Completa (a do terminal 08): curva e cotação numa tabela só, todos os meses abertos; depois a política, o resumo
@@ -636,6 +650,7 @@ function abaCompra(el) {
     </div>
     ${polHtml}
     ${resumoHtml(2)}
+    ${chqHtml}
     ${mesHtml(`<div class="g-mes g-desc" id="g-desc"></div>`)}
     ${btHtml}
     </div>`;
@@ -660,7 +675,13 @@ function abaCompra(el) {
       : "R$/MWh · compra em cima, venda embaixo";   // texto fixo: o submercado e a medida ficam no canto da grade (não muda a altura do cabeçalho)
     tbQ.innerHTML = comp ? cotLinhasX(avaliar()) : cotLinhas(avaliar()); };
   const pintarConf = () => { const d = $1("details[data-rec=conf]"); if (d.open) d.querySelector("[data-conf]").innerHTML = confHtml(avaliar()); else d.dataset.sujo = "1"; };
-  const pintarRes = () => { $1("[data-rcv]").innerHTML = htmlResumoCV(avaliar()); };
+  const pintarChq = () => { const d = $1("details[data-rec=chq]"); if (!d) return; d.querySelector("[data-chqt]").innerHTML = htmlChoque(avaliar());
+    d.querySelectorAll("[data-chqv]").forEach(b => b.setAttribute("aria-pressed", String(CHQ.un === "rs" && CHQ.v === +b.dataset.chqv))); d.querySelectorAll("[data-chqun]").forEach(b => b.setAttribute("aria-pressed", String(CHQ.un === b.dataset.chqun))); };
+  const pintarRes = () => { $1("[data-rcv]").innerHTML = htmlResumoCV(avaliar()); pintarChq(); };
+  { const d = $1("details[data-rec=chq]"); if (d) {
+    d.querySelector("[data-chq]").addEventListener("input", e => { const v = Q.u.parseNum(e.target.value); if (v == null) return; CHQ.v = v; pintarChq(); });
+    d.querySelectorAll("[data-chqv]").forEach(b => b.onclick = () => { CHQ.v = +b.dataset.chqv; CHQ.un = "rs"; d.querySelector("[data-chq]").value = n(CHQ.v, 0); pintarChq(); });
+    d.querySelectorAll("[data-chqun]").forEach(b => b.onclick = () => { CHQ.un = b.dataset.chqun; pintarChq(); }); } }
   const pintarBt = () => { const d = $1("details[data-rec=bt]"); if (d.open) d.querySelector("[data-btc]").innerHTML = htmlBacktest(); else d.dataset.sujo = "1"; };
   const pintarGraf = () => {
     const x = avaliar(), sub = subDe(WID_COT), pld = UI_CV.modo === "pld", gs = $1("#g-se"), gd = $1("#g-desc");
@@ -677,7 +698,7 @@ function abaCompra(el) {
   const depois = () => { placeholders(); resultado(); };
   // recolhidos: o conteúdo é montado ao abrir (e refeito só se algo mudou enquanto fechado)
   el.querySelectorAll("details[data-rec]").forEach(d => d.addEventListener("toggle", () => { ABERTO[d.dataset.rec] = d.open; if (!d.open || (d.dataset.ok && !d.dataset.sujo)) return;
-    d.dataset.ok = "1"; delete d.dataset.sujo; ({ conf: pintarConf, mes: pintarGraf, bt: pintarBt })[d.dataset.rec](); }));
+    d.dataset.ok = "1"; delete d.dataset.sujo; ({ conf: pintarConf, mes: pintarGraf, bt: pintarBt, chq: pintarChq })[d.dataset.rec](); }));
   // ---- curva ----
   tabC.addEventListener("change", e => { const i = e.target.closest("input[data-ck]"); if (i) { gravarCampo(i); depois(); } });
   tabC.addEventListener("keydown", e => teclaCurva(e, tabC, depois));
@@ -724,7 +745,7 @@ function abaCompra(el) {
   // primeira pintura (os recolhidos abertos montam o conteúdo agora)
   avisos(); pintarCot(); pintarGraf();
   pintarRes();
-  el.querySelectorAll("details[data-rec][open]").forEach(d => { d.dataset.ok = "1"; ({ conf: pintarConf, mes: pintarGraf, bt: pintarBt })[d.dataset.rec](); });
+  el.querySelectorAll("details[data-rec][open]").forEach(d => { d.dataset.ok = "1"; ({ conf: pintarConf, mes: pintarGraf, bt: pintarBt, chq: pintarChq })[d.dataset.rec](); });
 }
 
 /* ---------------- aba Realizado e deck: realizado (index e compra_venda › det-hist), fundamentos do deck, hidráulica do NE ---------------- */
@@ -740,7 +761,7 @@ function htmlRealizado() {
   return `${cab(1, `${pld ? "PLD implícito" : "Descolamento"} realizado do ${sub}`, `${Q.seletor(WID_REAL, "sub", SUBS, sub, "Submercado do realizado")}${segL("rmodo", [["d", "Descolamento"], ["pld", "PLD implícito"]], UI_R.modo, "Medida")}<span class="fraco">R$/MWh, dados horários até ${dataBr(D.meta.dados_ate)}</span>`, Q.botaoGrupo(WID_REAL, null))}
     <div class="tab-rola livre"><table class="tab prev"><thead><tr><th>${sub}</th>${CAB.map(c => `<th class="num">${c}</th>`).join("")}</tr></thead>
       <tbody>${HP.map(a => `<tr><th scope="row">${rotA(a)}</th>${["A", "S1", "S2", "T1", "T2", "T3", "T4"].map(k => cel(a[k], a.ano)).join("")}</tr>`).join("")}</tbody></table></div>
-    <div class="tab-rola livre"><table class="tab prev"><thead><tr><th>${sub}</th>${Q.u.MESC.map(m => `<th class="num">${m}</th>`).join("")}</tr></thead>
+    <div class="tab-rola livre"><table class="tab prev aperta"><thead><tr><th>${sub}</th>${Q.u.MESC.map(m => `<th class="num">${m}</th>`).join("")}</tr></thead>
       <tbody>${HP.map(a => `<tr><th scope="row">${rotA(a)}</th>${Q.u.MESC.map((_, i) => cel((a.M || {})[`${a.ano}-${String(i + 1).padStart(2, "0")}`], a.ano)).join("")}</tr>`).join("")}</tbody></table></div>
     <p class="cartao-nota">Realizado desde 2021 (PLD da CCEE; física do DESSEM): períodos agregados em cima e meses embaixo, com o SE médio em cinza. Quanto mais forte o fundo, mais descolado (escala: percentil 90 dos meses). ▲ / ▼ = bem mais / menos descolado que a média do mesmo período nos anos disponíveis. ◆ = <b>ano de referência</b> da venda ancorada (o ano em que aquele mês do calendário consumiu a menor fração da folga SE − piso). Clique numa célula para o período contra a média histórica. * Ano parcial.</p>`;
 }
@@ -768,7 +789,7 @@ function htmlFundamentos() {
     <p class="cartao-nota">Em negrito, o valor que entra no modelo (projeção do deck; hidráulica do N = média dos cenários). Embaixo, em cinza, o último realizado dos mesmos meses do calendário (para 2027 em diante a referência continua sendo o último ano realizado). Sobra NE = renovável − carga do NE; folga lim. = limite de exportação do NE − sobra: quanto menor, mais o NE trava. k = fração de (SE − piso) perdida nas horas em que trava. * Período parcial.</p>`;
 }
 function tabFund() {
-  return `<table class="tab prev"><thead><tr><th>Período</th>${COLS_FUND.map(c => `<th class="num">${c[2]}</th>`).join("")}</tr></thead><tbody>${D.fund_periodos[UI_R.fund].map(g =>
+  return `<table class="tab prev aperta"><thead><tr><th>Período</th>${COLS_FUND.map(c => `<th class="num">${c[2]}</th>`).join("")}</tr></thead><tbody>${D.fund_periodos[UI_R.fund].map(g =>
     `<tr ${Q.item(itemFund(g))}><th scope="row">${esc(g.rot)}${g.parcial ? "*" : ""}${refsRot(g.refs) ? `<small class="fraco" style="display:block">real: ${refsRot(g.refs)}</small>` : ""}</th>${COLS_FUND.map(([f, c]) => `<td class="num"><b>${fmtF(g.mod[f], c)}</b><small>${fmtF(g.rea[f], c)}</small></td>`).join("")}</tr>`).join("")}</tbody></table>`;
 }
 function minisFund(box) {
@@ -1421,7 +1442,11 @@ Q.registrar({
   pergunta: "Quanto o NE e o N descolam do SE, e a que preço comprar e vender?",
   carregar: () => Promise.all(CHAVES.map(k => Q.json(`pricing_descolamento/${k}.json`).then(v => { D[k] = v; }))).then(() => {
     if (!window.ContaDescolamento || !window.CVC) throw new Error("Faltam as contas do app: descolamento_conta.js e compra_venda_conta.js."); criar(); }),
-  frescor: () => `<span class="fr-lbl">Deck ${rot(D.meta.deck)} · ${esc(D.meta.versao)}</span>${frHtml()}`,
+  frescor: () => `<span class="fr-lbl">Deck ${rot(D.meta.deck)} · ${esc(D.meta.versao)}</span>${frHtml()}${Q.premissas({ id: "nen", funcao: "Pricing", itens: [
+    { r: "Deck NEWAVE", v: rot(D.meta.deck), d: "cenários climáticos do deck" }, { r: "Modelo", v: esc(D.meta.versao), d: "modelo estrutural horário condicionado à curva do SE" },
+    { r: "Dados horários até", v: dataBr(D.meta.dados_ate), d: "PLD da CCEE e física do DESSEM" }, { r: "Cenários climáticos", v: String(C ? C.nCen : "—"), d: "anos climáticos do deck" },
+    { r: "Horizonte", v: horiz(), d: "meses precificados" }, { r: "Piso e teto", v: `${n(D.meta.piso, 2)} e ${n(D.meta.teto, 2)} R$/MWh`, d: "do ano corrente, usados no horizonte" },
+    { r: "Rodada", v: dh(D.meta.rodada), d: "" }], origem: ORIGEM() })}`,
   abas: [{ id: "compra", nome: "Compra e venda", montar: abaCompra, chaves: ["cotacao", "politica", "conservador", "curva", "se", "justo", "descolamento"] }, { id: "realizado", nome: "Realizado e deck", montar: abaRealizado, chaves: ["historico", "fundamentos", "deck", "hidraulica"] },
     { id: "fisica", nome: "Física e desempenho", montar: abaFisica, chaves: ["fisica", "mapa", "trava", "auc", "desempenho", "backtest"] },
     { id: "metodologia", nome: "Metodologia", montar: abaMetodologia, chaves: ["metodologia", "metodo", "glossario", "versoes", "rodadas"] }],

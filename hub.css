@@ -1563,3 +1563,13 @@ details.rec-in { margin: 10px 0 0; } details.rec-in > summary { cursor: pointer;
 .hy-esp { display: inline-block; width: 22px; }
 .hy-exp { width: 18px; margin-right: 4px; }
 #hy-tabmes .pf-ctl { justify-content: space-between; }
+
+/* Pricing · choque no PLD do SE (auditoria, ramo auditoria-pricing) */
+.tab.chq th.chq-d, .tab.chq td.chq-d { background: var(--acc-soft, var(--sunken)); }
+.tab.chq tr.chq-ano td { border-top: 1px solid var(--line); }
+.chq-sem { padding-left: 14px; color: var(--ink-2); }
+.chq-ctl { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+/* tabelas largas do Pricing (12 meses; fundamentos por produto): cabem sem rolagem lateral */
+.tab.prev.aperta { font-size: 12px; } .tab.prev.aperta th, .tab.prev.aperta td { padding: 4px 3px; }
+.tab.prev.aperta thead th { white-space: normal; line-height: 1.2; vertical-align: bottom; }
+.tab.prev.aperta td.num small { font-size: 10px; }
