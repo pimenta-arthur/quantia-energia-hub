@@ -50,7 +50,7 @@ function itemSub(k) {
   return { ...base, id: `hyd:sub:${k}`,
     resumo: base.resumo + (b ? `<p>${rot(b.alvo)}: ${n(b.media, 0)}% (${n(b.p10, 0)}–${n(b.p90, 0)}).</p>` : "") };
 }
-const UI_HY = { rec: "SE", tab: "geral", trSub: "SE", trVis: "sim", trDisp: false, trArm: false, umF: ["sim"], ninoSim: true, gwSub: "SE", gwModo: "blocos" };
+const UI_HY = { clAba: "resumo", rec: "SE", tab: "geral", trSub: "SE", trVis: "sim", trDisp: false, trArm: false, umF: ["sim"], ninoSim: true, gwSub: "SE", gwModo: "blocos" };
 const ABERTO_H = {};
 const segH = (chave, ops, atual, rotulo) => `<span class="seg mini" role="group" aria-label="${esc(rotulo)}">${ops.map(([v, t]) => `<button type="button" data-hy="${chave}" data-v="${esc(v)}" aria-pressed="${String(v) === String(atual)}">${t}</button>`).join("")}</span>`;
 const recH = (id, titulo, corpo, dica = "abrir") => `<details class="cartao rec" data-rech="${id}"${ABERTO_H[id] ? " open" : ""}><summary><span class="rec-tit">${titulo}</span><span class="rec-seta fraco">${dica}</span></summary><div class="rec-corpo">${corpo}</div></details>`;
@@ -320,14 +320,28 @@ function itemGrupoClima(g, l) {
       nota: "Para a ficha de um índice (o que é, literatura, histórico e o que medimos), clique nele na tabela \"Os 14 índices\" da página." }],
     origem: `<h4>De onde vem</h4><p><code>clima.json</code> da Hidrologia do app (NOAA: CPC, PSL, NCEI; ERSST v6). A leitura do grupo segue as mesmas regras do clima.html do app.</p>` };
 }
+// Clima com páginas, como o clima.html do app: Resumo (leitura de hoje, CPC e os 14 índices) e uma página por grupo de índices,
+// com a ficha de cada um na largura da página (texto, histórico em gráfico, anos parecidos e o histórico completo em tabela)
 function montarClima(el) {
+  const ABAS = [["resumo", "Resumo"], ...GRUPOS_C.map(g => [g[0], g[1]])];
+  const ir = (aba, k) => { UI_HY.clAba = aba; desenhar(); requestAnimationFrame(() => { const f = k && el.querySelector(`#f-${k}`);
+    if (f) { f.scrollIntoView({ block: "start" }); f.classList.add("hy-ficha-real"); setTimeout(() => f.classList.remove("hy-ficha-real"), 2500); } else window.scrollTo(0, 0); }); };
   const desenhar = () => {
+    const aba = UI_HY.clAba || "resumo";
+    el.innerHTML = `<div class="seg hy-clnav" role="tablist" aria-label="Páginas do clima">${ABAS.map(([k, t]) => `<button type="button" data-cla="${k}" data-rola aria-pressed="${k === aba}">${t}</button>`).join("")}</div><div id="cl-corpo"></div>`;
+    const box = el.querySelector("#cl-corpo");
+    if (aba === "resumo") resumoClima(box, ir); else grupoClima(box, aba);
+    el.querySelectorAll("[data-cla]").forEach(b => b.onclick = () => ir(b.dataset.cla));
+  };
+  desenhar();
+}
+function resumoClima(box, ir) {
     const I = CL.indices, n34 = I.nino34_rel, FZ = CL.cpc_forca, FS = CL.cpc_fases;
     const CORF = ["var(--s3)", "var(--s3)", "var(--s3)", "var(--s4)", "var(--ink-4)", "var(--am)", "var(--ponta)", "var(--ruim)", "var(--v2)"];
     const NOMEF = ["La Niña muito forte (≤ −2,0)", "La Niña muito forte", "La Niña forte (−1,5 a −1,0)", "La Niña fraca/moderada", "Neutro", "El Niño fraco (0,5 a 1,0)", "El Niño moderado (1,0 a 1,5)", "El Niño forte (1,5 a 2,0)", "El Niño muito forte (≥ 2,0)"];
-    el.innerHTML = `<div class="cartao"><div class="cartao-cab"><h2>Leitura de hoje</h2><span class="fraco">valores até ${rot(n34.ultimo_mes)} · CPC de ${esc(emitidaPt(FS.emitida))}</span></div>
+    box.innerHTML = `<div class="cartao"><div class="cartao-cab"><h2>Leitura de hoje</h2><span class="fraco">valores até ${rot(n34.ultimo_mes)} · CPC de ${esc(emitidaPt(FS.emitida))}</span></div>
         <div class="hy-leit">${leituraClima().map(([g, k0, l]) => { const G = GRUPOS_C.find(z => z[0] === g);
-          return `<div class="hy-leit-it"><div class="hy-leit-g"><b>${G[1]}</b><button type="button" class="link" data-gc="${g}" data-rola>ver índices →</button></div>
+          return `<div class="hy-leit-it"><div class="hy-leit-g"><b>${G[1]}</b><button type="button" class="link" data-irg="${g}" data-rola>ver índices →</button></div>
             <div><span class="hy-rot">Como está</span>${l.estado}</div><div class="hy-implica${l.forte ? " forte" : ""}"><span class="hy-rot">O que significa para a ENA</span>${l.implica}</div></div>`; }).join("")}</div></div>
       <div class="bdes hy-clima2"><div class="cartao"><div class="cartao-cab"><h2>Previsão oficial do ENSO · CPC/NOAA</h2><span class="fraco">chance de cada fase e intensidade</span></div><div id="g-cpc"></div>
           <h3 class="pf-h3 pf-sep">Em números</h3>
@@ -337,18 +351,38 @@ function montarClima(el) {
         <div class="cartao"><div class="cartao-cab"><h2>Os 14 índices</h2><span class="fraco">clique para a ficha</span></div>
           <table class="tab hy-14"><thead><tr><th>Índice</th><th class="num">Hoje</th><th class="num" data-dica="variação em 3 meses">3 m</th><th>Fase</th><th class="num" data-dica="percentil desde 1950">Pct.</th></tr></thead>
           <tbody>${GRUPOS_C.map(([g, nome]) => `<tr class="hy-14g"><td colspan="5">${nome}</td></tr>` + INFO.filter(x => x.g === g).map(x => { const d = I[x.k], f = x.fase(d.valor), tom = /El Niño|quente|positiv|norte mais/i.test(f) ? "hy-q" : /La Niña|frio|negativ|sul mais/i.test(f) ? "hy-f" : "";
-            return `<tr data-g="${g}" ${Q.item({ ...itemIndice(x), dica: `${x.nome}: ${sn(d.valor, 2)} · ${f} · 3 meses ${sn(d.variacao_3m, 2)} · percentil ${n(d.percentil, 0)}` })}><td>${esc(x.nome)}${d.peso === "cenario" ? ' <span class="hy-selo c">cenário</span>' : d.peso === "teste" ? ' <span class="hy-selo t">em teste</span>' : d.peso === "referencia" ? ' <span class="hy-selo r">ref.</span>' : ""}</td><td class="num forte ${tom}">${sn(d.valor, 2)}</td><td class="num hy-3m">${sn(d.variacao_3m, 2)}</td><td class="hy-fase ${tom}">${esc(f)}</td><td class="num fraco">${n(d.percentil, 0)}</td></tr>`; }).join("")).join("")}</tbody></table>
-          <p class="cartao-nota">Cor do valor: <span class="hy-q">lado quente/El Niño</span>, <span class="hy-f">lado frio/La Niña</span>. 3 m: variação em 3 meses; Pct.: percentil desde 1950. A ficha traz o histórico, a literatura e o que medimos. Selos: cenário (entra no cenário), em teste (modelo-sombra), ref. (referência oficial); sem selo, só contexto.</p></div></div>
+            return `<tr data-g="${g}" data-irk="${x.k}" data-rola tabindex="0" class="hy-14l" data-dica="${esc(`${x.nome}: abrir a ficha na página do grupo`)}"><td>${esc(x.nome)}${d.peso === "cenario" ? ' <span class="hy-selo c">cenário</span>' : d.peso === "teste" ? ' <span class="hy-selo t">em teste</span>' : d.peso === "referencia" ? ' <span class="hy-selo r">ref.</span>' : ""}</td><td class="num forte ${tom}">${sn(d.valor, 2)}</td><td class="num hy-3m">${sn(d.variacao_3m, 2)}</td><td class="hy-fase ${tom}">${esc(f)}</td><td class="num fraco">${n(d.percentil, 0)}</td></tr>`; }).join("")).join("")}</tbody></table>
+          <p class="cartao-nota">Cor do valor: <span class="hy-q">lado quente/El Niño</span>, <span class="hy-f">lado frio/La Niña</span>. 3 m: variação em 3 meses; Pct.: percentil desde 1950. Clique num índice para a ficha dele, na página do grupo (histórico em gráfico e em tabela, literatura e o que medimos). Selos: cenário (entra no cenário), em teste (modelo-sombra), ref. (referência oficial); sem selo, só contexto.</p></div></div>
       <p class="cartao-nota">Fontes: NOAA CPC (ONI, RONI, SOI, AAO e a previsão oficial do ENSO), NOAA PSL (séries de índices), NOAA NCEI (PDO, AMO) e ERSST v6 (temperatura da superfície do mar; Niño 3.4 relativo, TNA, TSA, gradiente do Atlântico, DMI e AMO relativa calculados a partir dela). O que a literatura associa a cada índice é resumido de estudos publicados e não foi verificado, exceto em "O que medimos" (correlações de Spearman com correção para os milhares de testes do estudo).</p>`;
-    Q.grafico(el.querySelector("#g-cpc"), { xs: FZ.linhas.map(l => l.trimestre), rotX: String, h: 230, y0: 0, y1: 100, larguraRot: 28,
+    Q.grafico(box.querySelector("#g-cpc"), { xs: FZ.linhas.map(l => l.trimestre), rotX: String, h: 230, y0: 0, y1: 100, larguraRot: 28,
       series: [8, 7, 6, 5, 4, 3, 2].map(j => ({ nome: NOMEF[j], cor: CORF[j], tipo: "pilha", v: FZ.linhas.map(l => l.valores[j] + (j === 2 ? l.valores[1] + l.valores[0] : 0)), fmt: v => n(v, 0) + "%" })), fmtY: v => n(v, 0) + "%" });
-    // "ver índices": além do detalhe do grupo no inspetor, realça as linhas do grupo na tabela ao lado
-    el.querySelectorAll("[data-gc]").forEach(b => b.addEventListener("click", () => {
-      const rows = el.querySelectorAll(`.hy-14 tr[data-g="${b.dataset.gc}"]`); el.querySelectorAll(".hy-14 tr.hy-real").forEach(r => r.classList.remove("hy-real"));
-      rows.forEach(r => r.classList.add("hy-real")); if (rows[0]) rows[0].scrollIntoView({ behavior: "smooth", block: "center" }); clearTimeout(el._real); el._real = setTimeout(() => rows.forEach(r => r.classList.remove("hy-real")), 4000); }));
-    ligarH(el, desenhar);
-  };
-  desenhar();
+    box.querySelectorAll("[data-irg]").forEach(b => b.onclick = () => ir(b.dataset.irg));
+    box.querySelectorAll("[data-irk]").forEach(r => { const vai = () => ir(r.dataset.g, r.dataset.irk); r.onclick = vai; r.onkeydown = e => { if (e.key === "Enter") vai(); }; });
+}
+function fichaClima(x) {
+  const d = CL.indices[x.k], f = x.fase(d.valor), tom = /El Niño|quente|positiv|norte mais/i.test(f) ? "hy-q" : /La Niña|frio|negativ|sul mais/i.test(f) ? "hy-f" : "";
+  const selo = d.peso === "cenario" ? ' <span class="hy-selo c">entra no cenário</span>' : d.peso === "teste" ? ' <span class="hy-selo t">em teste (modelo-sombra)</span>' : d.peso === "referencia" ? ' <span class="hy-selo r">referência oficial</span>' : ' <span class="hy-selo r">só contexto</span>';
+  const med = d.medido && Object.keys(d.medido).length ? ["SE", "S", "NE", "N"].filter(k => d.medido[k]).map(k => { const r = d.medido[k]; return `<tr><td>${SUBN4[k]}</td><td class="num">${sn(r.r, 2)}</td><td>${esc(r.mes_indice)} → ${esc(r.mes_alvo)}</td><td>${r.significativo ? `sim (${r.n_sig})` : "não"}</td></tr>`; }).join("") : "";
+  const mesH = Q.u.MESC[+d.ultimo_mes.slice(5, 7) - 1];
+  const par = d.parecidos && d.parecidos.length ? d.parecidos.map(p => `<tr><td>${p.ano}</td><td class="num">${sn(p.valor, 2)}</td>${["SE", "S", "NE", "N"].map(k => `<td class="num">${p.umido[k] != null ? n(p.umido[k], 0) + "%" : "—"}</td>`).join("")}</tr>`).join("") : "";
+  return `<div class="cartao hy-ficha" id="f-${x.k}"><div class="cartao-cab"><h2>${esc(x.nome)}${selo}</h2><span class="fraco">${esc(x.unid)}</span></div>
+    <p class="hy-hoje"><b>Hoje (${rot(d.ultimo_mes)}):</b> <span class="${tom}"><b>${sn(d.valor, 2)}</b> · ${esc(f)}</span> · média de 3 meses ${sn(d.tres_meses, 2)} · variação em 3 meses ${sn(d.variacao_3m, 2)} · maior que ${n(d.percentil, 0)}% dos meses desde 1950.</p>
+    <div class="bdes fd-in"><div class="hy-ficha-txt"><h4>O que é</h4><p>${esc(x.oque)}</p><h4>O que a literatura associa ao Brasil</h4><p>${esc(x.lit)}</p><h4>Papel no estudo</h4><p>${esc(x.papel)}</p>
+        ${med ? `<h4>O que medimos</h4><table class="tab hy-mini"><thead><tr><th>Subsistema</th><th class="num">Correlação</th><th>Índice → ENA</th><th>Significativa</th></tr></thead><tbody>${med}</tbody></table><p class="det-nota">Spearman entre o índice dos 3 meses até um mês e a ENA de 1 a 6 meses depois, com correção para os milhares de testes do estudo.</p>` : ""}</div>
+      <div><div id="fg-${x.k}"></div><p class="det-nota">Mensal desde ${rot(d.serie.inicio)}; azul: os últimos 24 meses; tracejado: limiares de fase.</p>
+        ${par ? `<h4>Anos com valor parecido em ${mesH} e o período úmido seguinte</h4><table class="tab hy-mini"><thead><tr><th>Ano</th><th class="num">Valor</th><th class="num">SE</th><th class="num">Sul</th><th class="num">NE</th><th class="num">Norte</th></tr></thead><tbody>${par}</tbody></table>
+          <p class="det-nota">Média de 3 meses mais próxima da de hoje (${sn(d.tres_meses, 2)}); ENA de nov a abr seguinte, % da MLT. É leitura, não previsão.</p>` : ""}</div></div>
+    ${d.tabela ? `<details class="rec-in" data-hist="${x.k}"${ABERTO_H["hist-" + x.k] ? " open" : ""}><summary>Histórico completo em tabela (${d.tabela.anos[d.tabela.anos.length - 1]}–${d.tabela.anos[0]})</summary>${tabelaHist(x, d.tabela)}</details>` : ""}</div>`;
+}
+function grupoClima(box, g) {
+  const G = GRUPOS_C.find(z => z[0] === g), L = INFO.filter(x => x.g === g), I = CL.indices, l = (leituraClima().find(z => z[0] === g) || [])[2];
+  box.innerHTML = `<div class="cartao"><div class="cartao-cab"><h2>${G[1]}: os índices, um a um</h2><span class="fraco">${L.length} ${L.length === 1 ? "índice" : "índices"} · valores até ${rot(I[L[0].k].ultimo_mes)}</span></div>
+      <p class="hy-leitura">${esc(G[2])}</p>${l ? `<div class="hy-leit hy-leit-2"><div><span class="hy-rot">Como está</span>${l.estado}</div><div class="hy-implica${l.forte ? " forte" : ""}"><span class="hy-rot">O que significa para a ENA</span>${l.implica}</div></div>` : ""}
+      ${L.length > 1 ? `<p class="fraco hy-sub hy-pulos">Ir para: ${L.map(x => `<a href="#" data-f="${x.k}">${esc(x.nome)}</a>`).join(" · ")}</p>` : ""}</div>
+    ${L.map(fichaClima).join("")}`;
+  L.forEach(x => itemIndice(x).grafico(box.querySelector(`#fg-${x.k}`)));
+  box.querySelectorAll("details[data-hist]").forEach(d => d.addEventListener("toggle", () => { ABERTO_H["hist-" + d.dataset.hist] = d.open; }));
+  box.querySelectorAll("[data-f]").forEach(a => a.onclick = e => { e.preventDefault(); const f = box.querySelector(`#f-${a.dataset.f}`); if (f) f.scrollIntoView({ behavior: "smooth", block: "start" }); });
 }
 
 /* ---------------- Desempenho e rodadas (index do app): CRPSS do modelo-v1 por antecedência → modelos-sombra 2026/27 →

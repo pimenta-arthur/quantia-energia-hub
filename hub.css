@@ -1537,3 +1537,17 @@ details.rec-in { margin: 10px 0 0; } details.rec-in > summary { cursor: pointer;
 .tab-hist .hf1, .hist-leg .hf1 { background: color-mix(in srgb, var(--s1) 18%, transparent); }
 .tab-hist .hf2, .hist-leg .hf2 { background: color-mix(in srgb, var(--s1) 40%, transparent); }
 .tab-hist .hf3, .hist-leg .hf3 { background: color-mix(in srgb, var(--s1) 78%, transparent); color: var(--surface); font-weight: 600; }
+/* Clima em páginas (Resumo e grupos) com fichas na página */
+.hy-clnav { align-self: flex-start; }
+.hy-14l { cursor: pointer; } .tab.hy-14 tr.hy-14l:hover td { background: var(--surface-2); }
+.hy-hoje { margin: 0 0 10px; font-size: 13.5px; color: var(--ink-2); }
+.hy-ficha-txt h4, .hy-ficha h4 { margin: 12px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); font-weight: 600; }
+.hy-ficha-txt h4:first-child { margin-top: 0; }
+.hy-ficha-txt p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink); }
+.tab.hy-mini th, .tab.hy-mini td { padding: 3px 6px; font-size: 12px; white-space: normal; }
+.hy-ficha .hist-caixa { max-height: 560px; }
+.hy-ficha.hy-ficha-real { outline: 2px solid var(--acc); outline-offset: 2px; transition: outline-color 0.4s ease; }
+.hy-leit-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; font-size: 13px; line-height: 1.45; margin-top: 8px; }
+@media (max-width: 760px) { .hy-leit-2 { grid-template-columns: 1fr; } }
+.hy-pulos { margin-top: 10px; } .hy-pulos a { color: var(--acc); text-decoration: none; } .hy-pulos a:hover { text-decoration: underline; }
+.hy-ficha .tab-hist { font-size: 12px; } .hy-ficha .tab-hist th, .hy-ficha .tab-hist td { padding: 3px 6px; }
