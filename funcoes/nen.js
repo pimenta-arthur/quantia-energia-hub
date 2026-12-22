@@ -10,7 +10,7 @@
 "use strict";
 const { n, sn, pct, esc, rot, dataBr, dh, seta, ok, parseNum, ls, csv, eixo } = Q.u;
 const CHAVES = ["meta", "sazonal_se", "meses", "historico_periodos", "cv_historico", "cv_backtest", "fund_periodos",
-  "fundamentos", "desempenho", "historico_rodadas", "hidr_ne", "hist_marcos", "cv_exemplo"];
+  "fundamentos", "historico", "desempenho", "historico_rodadas", "hidr_ne", "hist_marcos", "cv_exemplo"];
 const D = {};
 const CONSERVADOR = { compra: { p: 0.3, alfa: 0.1, lam: 1 }, venda: { p: 0.3, alfa: 0.1, lam: 1 }, ancora: true };
 const CH_CURVA = "quantia-hub.nen.curva", CH_POL = "quantia-hub.nen.politica";
@@ -32,7 +32,8 @@ const ligarRecolhidos = el => el.querySelectorAll("details[data-rec]").forEach(d
 // seletor local (estado da própria seção, como no app); o de submercado usa Q.seletor com o vínculo por cor
 const segL = (grupo, ops, atual, rotulo) => `<span class="seg mini" role="group" aria-label="${esc(rotulo)}">${ops.map(([v, t]) => `<button type="button" data-nv="${grupo}" data-v="${v}" aria-pressed="${String(atual) === String(v)}">${t}</button>`).join("")}</span>`;
 const chaveL = (id, rotulo, marcado, dica = "") => `<label class="chave"${dica ? ` data-dica="${esc(dica)}"` : ""}><input type="checkbox" data-ck2="${id}" ${marcado ? "checked" : ""}><span>${rotulo}</span></label>`;
-const subDe = wid => Q.selecao(wid, { sub: "NE" }).sub === "N" ? "N" : "NE";
+const subDe = (wid, ops) => { const v = Q.selecao(wid, { sub: "NE" }).sub; return ops ? (ops.some(o => o[0] === v) ? v : "NE") : v === "N" ? "N" : "NE"; };
+const SUBS_R = [["NE", "NE"], ["N", "N"], ["S", "Sul"]];   // só o realizado tem o Sul
 const PRODS = [["mes", "Mês"], ["tri", "Trimestre"], ["sem", "Semestre"], ["ano", "Ano"]];
 // copia no formato do Excel (tabulação, vírgula decimal), como o "Copiar tabela" do app
 function copiarTabela(txt, oque) {
@@ -250,6 +251,14 @@ function itemCotacao(p, sub, lado = "compra") {
   };
 }
 // realizado de um período (histDetalhe da 08): comparação com a média dos anos e posição
+// o Sul no realizado: só o descolamento e o SE do período (o Pricing não modela o Sul)
+function itemRealSul(c, ano) {
+  return { id: `nen:realS:${ano}:${c.rot}`, titulo: `Realizado do Sul · ${c.rot}`, rota: "#nen/realizado", valor: `${dn(c.d_S)} <span class="stat-un">R$/MWh · Sul − SE</span>`,
+    dica: `${c.rot}: SE ${n(c.SE, 1)} · Sul ${dn(c.d_S)} · PLD Sul ${n(c.SE + c.d_S, 1)}`,
+    chaves: [{ r: "SE", v: n(c.SE, 1) }, { r: "Sul − SE", v: dn(c.d_S), forte: true }, { r: "PLD do Sul", v: n(c.SE + c.d_S, 1) }],
+    resumo: `<p>${esc(c.rot)}: SE médio R$ ${n(c.SE, 1)}; o Sul descolou ${dn(c.d_S)} (positivo = acima do SE). O Sul descola para cima, no horário solar, com física própria: o Pricing ainda não o modela.</p>`,
+    origem: `<h4>De onde vem</h4><p><code>fundamentos.json</code> do Pricing do app (série mensal do PLD da CCEE): média por horas dos meses do período.</p>` };
+}
 function itemReal(c, ano, sub = "NE") {
   const fmt = (v, t) => v == null ? "—" : t === "rs" ? dn(v) : t === "pct" ? pct(v) : t === "k" ? n(v, 2) : n(v, 1);
   const ref = c.meses.length === 1 && anoRefVenda(c.meses[0], sub) === +c.meses[0].slice(0, 4);
@@ -731,18 +740,23 @@ function abaCompra(el) {
 const WID_REAL = "nen:real";
 const UI_R = { modo: "d", fund: "ano" };
 function htmlRealizado() {
-  const HP = D.historico_periodos.slice().sort((a, b) => a.ano - b.ano), sub = subDe(WID_REAL), pld = UI_R.modo === "pld", ds = c => c["d_" + sub];
-  const vm = HP.flatMap(a => Object.values(a.M || {})).map(c => Math.abs(ds(c))).filter(v => v > 0).sort((a, b) => a - b), escala = vm.length ? vm[Math.floor(0.9 * (vm.length - 1))] : 1;
-  const cel = (c, ano, cls = "") => { if (!c) return `<td class="num ${cls}">${Q.ausente("sem dado no período")}</td>`;
-    const v = ds(c), ref = c.meses && c.meses.length === 1 && anoRefVenda(c.meses[0], sub) === +c.meses[0].slice(0, 4), m = c.marca && c.marca[sub];
-    return `<td class="num ${cls}" style="background:color-mix(in oklch, var(--acc) ${Math.round(Math.min(1, Math.abs(v) / escala) * 34)}%, transparent)" ${Q.item(itemReal(c, ano, sub))}><b>${pld ? n(c.SE + v, 1) : dn(v)}</b><span class="marca-r">${ref ? "◆" : ""}${m || ""}</span><small>SE ${n(c.SE, 0)}</small></td>`; };
+  const HP = D.historico_periodos.slice().sort((a, b) => a.ano - b.ano), sub = subDe(WID_REAL, SUBS_R), pld = UI_R.modo === "pld";
+  // o Sul não está no histórico por período do Pricing: média por horas dos meses de fundamentos.json (PLD da CCEE)
+  const SM = Object.fromEntries(D.fundamentos.serie.map(x => [x.mes, x])), HM = Object.fromEntries(D.historico.map(x => [x.mes, x.horas]));
+  const doSul = c => { if (!c || !c.meses) return null; const ms = c.meses.filter(m => SM[m] && SM[m].S != null && HM[m]); if (ms.length < c.meses.length || !ms.length) return null;
+    const H = ms.reduce((t, m) => t + HM[m], 0); return { ...c, d_S: ms.reduce((t, m) => t + SM[m].S * HM[m], 0) / H, SE: ms.reduce((t, m) => t + SM[m].SE * HM[m], 0) / H }; };
+  const pega = c => sub === "S" ? doSul(c) : c, ds = c => c["d_" + sub];
+  const vm = HP.flatMap(a => Object.values(a.M || {})).map(pega).filter(Boolean).map(c => Math.abs(ds(c))).filter(v => v > 0).sort((a, b) => a - b), escala = vm.length ? vm[Math.floor(0.9 * (vm.length - 1))] : 1;
+  const cel = (c0, ano, cls = "") => { const c = pega(c0); if (!c) return `<td class="num ${cls}">${Q.ausente("sem dado no período")}</td>`;
+    const v = ds(c), it = sub === "S" ? itemRealSul(c, ano) : itemReal(c, ano, sub);
+    return `<td class="num ${cls}" style="background:color-mix(in oklch, var(--acc) ${Math.round(Math.min(1, Math.abs(v) / escala) * 34)}%, transparent)" ${Q.item(it)}><b>${pld ? n(c.SE + v, 1) : dn(v)}</b><small>SE ${n(c.SE, 0)}</small></td>`; };
   const rotA = a => String(a.ano) + (a.parcial ? "*" : "");
-  return `${cab(1, `${pld ? "PLD implícito" : "Descolamento"} realizado do ${sub}`, `${Q.seletor(WID_REAL, "sub", SUBS, sub, "Submercado do realizado")}${segL("rmodo", [["d", "Descolamento"], ["pld", "PLD implícito"]], UI_R.modo, "Medida")}<span class="fraco">R$/MWh, dados horários até ${dataBr(D.meta.dados_ate)}</span>`, Q.botaoGrupo(WID_REAL, null))}
-    <div class="tab-rola livre"><table class="tab prev"><thead><tr><th>${sub}</th>${CAB.map(c => `<th class="num">${c}</th>`).join("")}</tr></thead>
+  return `${cab(1, `${pld ? "PLD implícito" : "Descolamento"} realizado do ${sub === "S" ? "Sul" : sub}`, `${Q.seletor(WID_REAL, "sub", SUBS_R, sub, "Submercado do realizado")}${segL("rmodo", [["d", "Descolamento"], ["pld", "PLD implícito"]], UI_R.modo, "Medida")}<span class="fraco">R$/MWh, dados horários até ${dataBr(D.meta.dados_ate)}</span>`, Q.botaoGrupo(WID_REAL, null))}
+    <div class="tab-rola livre"><table class="tab prev"><thead><tr><th>${sub === "S" ? "Sul" : sub}</th>${CAB.map(c => `<th class="num">${c}</th>`).join("")}</tr></thead>
       <tbody>${HP.map(a => `<tr><th scope="row">${rotA(a)}</th>${["A", "S1", "S2", "T1", "T2", "T3", "T4"].map(k => cel(a[k], a.ano)).join("")}</tr>`).join("")}</tbody></table></div>
-    <div class="tab-rola livre"><table class="tab prev"><thead><tr><th>${sub}</th>${Q.u.MESC.map(m => `<th class="num">${m}</th>`).join("")}</tr></thead>
+    <div class="tab-rola livre"><table class="tab prev aperta"><thead><tr><th>${sub === "S" ? "Sul" : sub}</th>${Q.u.MESC.map(m => `<th class="num">${m}</th>`).join("")}</tr></thead>
       <tbody>${HP.map(a => `<tr><th scope="row">${rotA(a)}</th>${Q.u.MESC.map((_, i) => cel((a.M || {})[`${a.ano}-${String(i + 1).padStart(2, "0")}`], a.ano)).join("")}</tr>`).join("")}</tbody></table></div>
-    <p class="cartao-nota">Realizado desde 2021 (PLD da CCEE; física do DESSEM): períodos agregados em cima e meses embaixo, com o SE médio em cinza. Quanto mais forte o fundo, mais descolado (escala: percentil 90 dos meses). ▲ / ▼ = bem mais / menos descolado que a média do mesmo período nos anos disponíveis. ◆ = <b>ano de referência</b> da venda ancorada (o ano em que aquele mês do calendário consumiu a menor fração da folga SE − piso). Clique numa célula para o período contra a média histórica. * Ano parcial.</p>`;
+    <p class="cartao-nota">Realizado desde 2021 (PLD da CCEE; física do DESSEM): períodos agregados em cima e meses embaixo, com o SE médio em cinza. Quanto mais forte o fundo, mais descolado (escala: percentil 90 dos meses). Clique numa célula para o período contra a média dos mesmos meses nos outros anos. O Sul descola para cima (positivo) e o Pricing ainda não o modela; os valores do Sul são a média por horas dos meses (PLD da CCEE). * Ano parcial.</p>`;
 }
 const FUND9 = [["renov_NE", "Renovável do NE", "GW", 1], ["carga_NE", "Carga do NE", "GW", 1], ["carga_N", "Carga do N", "GW", 1], ["hidr_N", "Hidráulica do N", "GW", 1],
   ["sobra", "Sobra renovável do NE (renov. − carga)", "GW", 1], ["lim_NE", "Limite de exportação do NE", "GW", 1], ["folga", "Folga até o limite de exportação", "GW", 1],
@@ -768,7 +782,7 @@ function htmlFundamentos() {
     <p class="cartao-nota">Em negrito, o valor que entra no modelo (projeção do deck; hidráulica do N = média dos cenários). Embaixo, em cinza, o último realizado dos mesmos meses do calendário (para 2027 em diante a referência continua sendo o último ano realizado). Sobra NE = renovável − carga do NE; folga lim. = limite de exportação do NE − sobra: quanto menor, mais o NE trava. k = fração de (SE − piso) perdida nas horas em que trava. * Período parcial.</p>`;
 }
 function tabFund() {
-  return `<table class="tab prev"><thead><tr><th>Período</th>${COLS_FUND.map(c => `<th class="num">${c[2]}</th>`).join("")}</tr></thead><tbody>${D.fund_periodos[UI_R.fund].map(g =>
+  return `<table class="tab prev aperta"><thead><tr><th>Período</th>${COLS_FUND.map(c => `<th class="num">${c[2]}</th>`).join("")}</tr></thead><tbody>${D.fund_periodos[UI_R.fund].map(g =>
     `<tr ${Q.item(itemFund(g))}><th scope="row">${esc(g.rot)}${g.parcial ? "*" : ""}${refsRot(g.refs) ? `<small class="fraco" style="display:block">real: ${refsRot(g.refs)}</small>` : ""}</th>${COLS_FUND.map(([f, c]) => `<td class="num"><b>${fmtF(g.mod[f], c)}</b><small>${fmtF(g.rea[f], c)}</small></td>`).join("")}</tr>`).join("")}</tbody></table>`;
 }
 function minisFund(box) {
@@ -1421,7 +1435,11 @@ Q.registrar({
   pergunta: "Quanto o NE e o N descolam do SE, e a que preço comprar e vender?",
   carregar: () => Promise.all(CHAVES.map(k => Q.json(`pricing_descolamento/${k}.json`).then(v => { D[k] = v; }))).then(() => {
     if (!window.ContaDescolamento || !window.CVC) throw new Error("Faltam as contas do app: descolamento_conta.js e compra_venda_conta.js."); criar(); }),
-  frescor: () => `<span class="fr-lbl">Deck ${rot(D.meta.deck)} · ${esc(D.meta.versao)}</span>${frHtml()}`,
+  frescor: () => `<span class="fr-lbl">Deck ${rot(D.meta.deck)} · ${esc(D.meta.versao)}</span>${frHtml()}${Q.premissas({ id: "nen", funcao: "Pricing", itens: [
+    { r: "Deck NEWAVE", v: rot(D.meta.deck), d: "cenários climáticos do deck" }, { r: "Modelo", v: esc(D.meta.versao), d: "modelo estrutural horário condicionado à curva do SE" },
+    { r: "Dados horários até", v: dataBr(D.meta.dados_ate), d: "PLD da CCEE e física do DESSEM" }, { r: "Cenários climáticos", v: String(C ? C.nCen : "—"), d: "anos climáticos do deck" },
+    { r: "Horizonte", v: horiz(), d: "meses precificados" }, { r: "Piso e teto", v: `${n(D.meta.piso, 2)} e ${n(D.meta.teto, 2)} R$/MWh`, d: "do ano corrente, usados no horizonte" },
+    { r: "Rodada", v: dh(D.meta.rodada), d: "" }], origem: ORIGEM() })}`,
   abas: [{ id: "compra", nome: "Compra e venda", montar: abaCompra, chaves: ["cotacao", "politica", "conservador", "curva", "se", "justo", "descolamento"] }, { id: "realizado", nome: "Realizado e deck", montar: abaRealizado, chaves: ["historico", "fundamentos", "deck", "hidraulica"] },
     { id: "fisica", nome: "Física e desempenho", montar: abaFisica, chaves: ["fisica", "mapa", "trava", "auc", "desempenho", "backtest"] },
     { id: "metodologia", nome: "Metodologia", montar: abaMetodologia, chaves: ["metodologia", "metodo", "glossario", "versoes", "rodadas"] }],
