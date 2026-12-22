@@ -176,7 +176,7 @@ function itemSim(mes, Dm) {
 /* ---------------- abas ---------------- */
 /* ---------------- Hoje e mês (index.html do app, "PLD horário: acompanhamento"): nível do dia com as revisões do DECOMP,
  * o PLD horário alinhado embaixo, o desvio por bloco (histórico mensal e o mês por dia) e, recolhido, por tipo de dia ---- */
-const UI_HJ = { per: "mes", hist: "todo", mesDias: null };
+const UI_HJ = { per: "mes", hist: "todo", mesDias: null, rotMes: null, rotCl: "sub" };
 function diasPeriodo(sub, per) {
   const T = dias(sub), u = T[T.length - 1].data;
   if (per === "todo") return T;
@@ -225,13 +225,20 @@ function abaHoje(el) {
     const PERS = [["rev", `Revisão atual${rvU ? ` (RV${rvU.rv})` : ""}`], ["mes", `Mês corrente (${rot(u.data.slice(0, 7))})`], ["3m", "Últimos 3 meses"], ["ano", `No ano (${u.data.slice(0, 4)})`], ["todo", "Todo o histórico"]];
     const rotXN = (d, i) => longo ? (d.slice(5, 10) === "01-01" || i === 0 ? d.slice(0, 4) : "") : modo === "nenhum" ? (i % Math.max(1, Math.ceil(L.length / 12)) === 0 ? ddmm(d) + "/" + d.slice(2, 4) : "") : modo === "compacto" ? (d.endsWith("-01") || i === 0 ? rot(d.slice(0, 7)) : "") : d.slice(8, 10);
         const horas = new Map(Object.values(D.dias_perfil[sub] || {}).flat().map(x => [x.data, x.pld])), curto = modo !== "nenhum";
-    el.innerHTML = `<div class="cartao"><div class="cartao-cab"><h2>${Q.botaoGrupo(wid, gp)}PLD médio do dia: DESSEM e DECOMP · ${SUBN[sub]}</h2><div class="ctl">${Q.seletor(wid, "sub", SUBS, sub, "Submercado")}</div></div>
-        <div class="pf-ctl"><span class="seg mini" role="group" aria-label="Período">${PERS.map(([k, t]) => `<button type="button" data-hper="${k}" aria-pressed="${k === UI_HJ.per}">${t}</button>`).join("")}</span><span class="fraco">${L.length} ${L.length === 1 ? "dia" : "dias"} · ${dataBr(L[0].data)} a ${dataBr(L[L.length - 1].data)}</span></div>
-        <div id="g-nivel"></div><h3 class="pf-h3">PLD horário do DESSEM, alinhado aos dias de cima</h3><div id="g-hora"></div>
-        <p class="cartao-nota">R$/MWh. Em cima, a média das 24 horas de cada dia e o DECOMP (PLD semanal da revisão vigente, com limites); embaixo, ${curto ? "o PLD hora a hora no mesmo eixo de dias" : "a faixa do mínimo ao máximo horário de cada dia e a média"}. ${modo === "completo" ? "Rótulo de cada revisão: datas de sábado a sexta, DECOMP (PLD semanal da revisão) e DESSEM médio dos dias mostrados. Faixas alternadas = uma revisão." : modo === "compacto" ? "Rótulo de cada revisão: RV (e o mês do PMO quando muda) e DECOMP · DESSEM médios dos dias mostrados; datas na dica. Faixas alternadas = uma revisão." : "Revisão de cada dia na dica."}${D.estado.calculados ? ` Dias de ${ddmm(D.estado.calculados[0])} a ${ddmm(D.estado.calculados[1])} calculados do deck (publicação oficial pendente).` : ""} Clique num dia para o detalhe.</p></div>
+    el.innerHTML = `<div class="cartao" id="hj-rot"></div>
+      ${recolhidoR("hj-nivel", "PLD médio do dia no histórico · DESSEM, DECOMP e revisões", `<div id="hj-nivel"></div>`, "o gráfico de nível, de uma revisão a todo o histórico")}
       <div class="cartao" id="hj-desvio"></div>
       <p class="cartao-nota">Análise estatística, não é PLD oficial. O PLD horário é publicado pela CCEE com os decks do DESSEM. Fontes: decks do DESSEM e do DECOMP da CCEE, PLD horário publicado pela CCEE e limites do PLD de cada ano; dados até ${dataBr(D.estado.ultimo_deck)}${D.estado.calculados ? ` (${ddmm(D.estado.calculados[0])} a ${ddmm(D.estado.calculados[1])} calculados do deck pela regra da CCEE)` : ""}.</p>`;
+    const nv = el.querySelector("#hj-nivel"), nvAberto = nv.closest("details").open;
+    nv.innerHTML = `<div class="cartao-cab"><h2>${Q.botaoGrupo(wid, gp)}PLD médio do dia: DESSEM e DECOMP · ${SUBN[sub]}</h2><div class="ctl">${Q.seletor(wid, "sub", SUBS, sub, "Submercado")}</div></div>
+        <div class="pf-ctl"><span class="seg mini" role="group" aria-label="Período">${PERS.map(([k, t]) => `<button type="button" data-hper="${k}" aria-pressed="${k === UI_HJ.per}">${t}</button>`).join("")}</span><span class="fraco">${L.length} ${L.length === 1 ? "dia" : "dias"} · ${dataBr(L[0].data)} a ${dataBr(L[L.length - 1].data)}</span></div>
+        <div id="g-nivel"></div><h3 class="pf-h3">PLD horário do DESSEM, alinhado aos dias de cima</h3><div id="g-hora"></div>
+        <p class="cartao-nota">R$/MWh. Em cima, a média das 24 horas de cada dia e o DECOMP (PLD semanal da revisão vigente, com limites); embaixo, ${curto ? "o PLD hora a hora no mesmo eixo de dias" : "a faixa do mínimo ao máximo horário de cada dia e a média"}. ${modo === "completo" ? "Rótulo de cada revisão: datas de sábado a sexta, DECOMP (PLD semanal da revisão) e DESSEM médio dos dias mostrados. Faixas alternadas = uma revisão." : modo === "compacto" ? "Rótulo de cada revisão: RV (e o mês do PMO quando muda) e DECOMP · DESSEM médios dos dias mostrados; datas na dica. Faixas alternadas = uma revisão." : "Revisão de cada dia na dica."}${D.estado.calculados ? ` Dias de ${ddmm(D.estado.calculados[0])} a ${ddmm(D.estado.calculados[1])} calculados do deck (publicação oficial pendente).` : ""} Clique num dia para o detalhe.</p>`;
     const clique = x => { const it = itemDia(sub, x); if (!it) return; Q.item(it); Q.abrirPainel(it.id); };
+    desenharRotina();
+    nv.closest("details").addEventListener("toggle", e => { if (e.target.open && !nv.dataset.ok) desenhar(); });
+    if (!nvAberto) { el.querySelectorAll("[data-hper]").forEach(b => b.onclick = () => { UI_HJ.per = b.dataset.hper; desenhar(); }); ligarRec(el); desenharDesvio(); return; }
+    nv.dataset.ok = "1";
     const gRev = G.map(g => ({ g, set: new Set(g.dias.map(r => r.data)) })), revDe = d0 => (gRev.find(z => z.set.has(d0)) || {}).g;
     Q.grafico(el.querySelector("#g-nivel"), { xs: L.map(r => r.data), rotX: rotXN, rotDica: d0 => { const r = L.find(z => z.data === d0), g = revDe(d0); return `${dataBr(d0)} ${diaSem(d0)}${r && r.tipo ? " · " + r.tipo : ""}${g ? ` · ${descrRev(g)}` : ""}`; },
       h: modo === "nenhum" ? 270 : 320, mt: modo === "nenhum" ? 10 : 56, eixo: "risk-dias", titulo: "PLD médio do dia", clique, larguraRot: 22, y0: 0, antes: desenhoRev(G, modo, true),
@@ -253,7 +260,46 @@ function abaHoje(el) {
         if (fim != null) S(svg, "text", { x: w - m.r + 5, y: y(fim) + 3.5, class: "g-fim", style: "fill:var(--s1)" }, "DESSEM " + n(fim, 0)); },
       casas: 1, fmtY: v => n(v, 0) });
     el.querySelectorAll("[data-hper]").forEach(b => b.onclick = () => { UI_HJ.per = b.dataset.hper; desenhar(); });
-    desenharDesvio();
+    ligarRec(el); desenharDesvio();
+  };
+  // acompanhamento de rotina (o primeiro cartão): PLD horário em mapa de calor (horas × dias) e, alinhados aos dias, a carga
+  // líquida (média do dia e na ponta, em barras lado a lado) e o PLD (média do dia, ponta e DECOMP). Últimos 6 meses (perfis_dia).
+  const desenharRotina = () => {
+    const box = el.querySelector("#hj-rot"); if (!box) return;
+    if (!D.perfis_dia) { box.innerHTML = `<p class="fraco">Carregando o PLD hora a hora…</p>`; carregarPerfis().then(() => { if (box.isConnected) desenharRotina(); }); return; }
+    const sub = (s => SUBN[s] ? s : "SE")(Q.selecao(wid, { sub: "SE" }, gp).sub), PP = D.perfis_dia.pld[sub] || {}, ms = Object.keys(PP).sort().reverse();
+    if (!UI_HJ.rotMes || !ms.includes(UI_HJ.rotMes)) UI_HJ.rotMes = ms[0];
+    const mes = UI_HJ.rotMes, P = PP[mes], DC = (D.perfis_dia.decomp[sub] || {})[mes], subCl = UI_HJ.rotCl === "SIN" ? "SIN" : sub, CL = (D.perfis_dia.carga_liquida[subCl] || {})[mes];
+    const dias = P.dias, med = a => { const v = a.filter(x => x != null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
+    const mDia = P.v.map(med), mPonta = P.v.map(v => med(PONTA_H.map(h => v[h]))), dDia = DC ? DC.v.map(med) : dias.map(() => null);
+    const clDia = CL ? CL.v.map(v => med(v) / 1000) : null, clPonta = CL ? CL.v.map(v => med(PONTA_H.map(h => v[h])) / 1000) : null;
+    const todos = P.v.flat().filter(x => x != null).sort((a, b) => a - b), q = f => todos[Math.floor(f * (todos.length - 1))], lo = q(0.05), hi = q(0.95), tt = v => Math.max(0, Math.min(1, (v - lo) / ((hi - lo) || 1)));
+    const cel = (v, dica, cls = "") => v == null ? `<td class="${cls}"></td>` : `<td class="${cls}${tt(v) > 0.6 ? " esc" : ""}" style="--t:${(6 + 82 * tt(v)).toFixed(0)}%" data-dica="${esc(dica)}">${n(v, 0)}</td>`;
+    const ult = mes === ms[0];
+    box.innerHTML = `<div class="cartao-cab"><h2>${Q.botaoGrupo(wid, gp)}Acompanhamento diário · PLD hora a hora · ${SUBN[sub]}</h2><div class="ctl">${Q.seletor(wid, "sub", SUBS, sub, "Submercado")}
+        <select class="campo sel-mes" data-rmes aria-label="Mês">${ms.map(m => `<option value="${m}"${m === mes ? " selected" : ""}>${rot(m)}${m === ms[0] ? " (corrente)" : ""}</option>`).join("")}</select></div></div>
+      <div class="tab-rola livre"><table class="calor hj-calor"><thead><tr><th>hora</th>${dias.map((d, i) => `<th class="${P.tipos[i] === "útil" ? "" : "fds"}" data-dica="${esc(`${dataBr(d)} ${diaSem(d)} · ${P.tipos[i]}`)}">${d.slice(8, 10)}<small>${diaSem(d)[0]}</small></th>`).join("")}<th class="med">média</th></tr></thead><tbody>
+        ${HORAS.map(h => `<tr class="${PONTA_H.includes(h) ? "hp" : VALE_H.includes(h) ? "hv" : ""}"><th>${h}h</th>${dias.map((d, i) => cel(P.v[i][h], `${dataBr(d)} ${diaSem(d)} · ${h}h: R$ ${n(P.v[i][h], 1)}`)).join("")}${cel(med(P.v.map(v => v[h])), `Média do mês às ${h}h`, "med")}</tr>`).join("")}
+        <tr class="tot"><th>média</th>${dias.map((d, i) => cel(mDia[i], `${dataBr(d)}: média do dia R$ ${n(mDia[i], 1)}`)).join("")}${cel(med(mDia), "Média do mês", "med")}</tr>
+        <tr><th>ponta</th>${dias.map((d, i) => cel(mPonta[i], `${dataBr(d)}: ponta 18h–21h R$ ${n(mPonta[i], 1)}`)).join("")}${cel(med(mPonta), "Ponta média do mês", "med")}</tr>
+        <tr class="dec"><th>DECOMP</th>${dias.map((d, i) => `<td class="dec" data-dica="${esc(`${dataBr(d)}: DECOMP vigente R$ ${n(dDia[i], 1)}`)}">${dDia[i] == null ? "" : n(dDia[i], 0)}</td>`).join("")}<td class="med dec">${n(med(dDia), 0)}</td></tr></tbody></table></div>
+      <p class="cartao-nota">R$/MWh. Cada coluna é um dia (letra = dia da semana; sábados e domingos/feriados em cinza) e cada linha uma hora; ponta 18h–21h marcada em vermelho e vale 8h–15h em azul à esquerda. Cor de um só tom, do claro (≤ ${n(lo, 0)}) ao forte (≥ ${n(hi, 0)}), percentis 5 e 95 do mês.${ult ? ` Mês corrente até ${dataBr(dias[dias.length - 1])}.` : ""}</p>
+      <div class="hj-rot-g"><div class="sim-h-cab"><h3 class="pf-h3">Carga líquida · GW</h3><span class="seg mini" role="group" aria-label="Carga líquida de">${[["sub", SUBN[sub]], ["SIN", "SIN"]].map(([k, t]) => `<button type="button" data-rcl="${k}" aria-pressed="${k === UI_HJ.rotCl}">${t}</button>`).join("")}</span></div><div id="g-rcl"></div>
+        <h3 class="pf-h3">PLD do dia · R$/MWh</h3><div id="g-rpld"></div></div>
+      <p class="cartao-nota">Mesmos dias do mapa, mira compartilhada. Carga líquida = demanda − renováveis (eólica, solar e MMGD); barras: a média do dia e a média da ponta. A previsão de carga líquida dos próximos dias entra aqui, tracejada, quando o app passar a publicá-la. Clique num dia para o detalhe.</p>`;
+    const xs = dias, rotXd = (d, i) => i % Math.max(1, Math.ceil(xs.length / 16)) === 0 ? d.slice(8, 10) : "", rotD = d => `${dataBr(d)} ${diaSem(d)}`, clique = d0 => { const it = itemDia(sub, d0); if (it) { Q.item(it); Q.abrirPainel(it.id); } };
+    if (clDia) Q.grafico(box.querySelector("#g-rcl"), { xs, rotX: rotXd, rotDica: rotD, h: 170, eixo: "hj-rot", larguraRot: 18, clique,
+      series: [{ nome: "Média do dia", cor: "var(--s4)", v: clDia, opac: 0, fmt: v => n(v, 1) + " GW" }, { nome: "Ponta 18h–21h", cor: "var(--ponta)", v: clPonta, opac: 0, fmt: v => n(v, 1) + " GW" }],
+      depois: ({ svg, S, x, y, bw, ax }) => xs.forEach((_, i) => { const w2 = Math.max(1.5, bw * 0.34); [[clDia[i], "var(--s4)", -w2], [clPonta[i], "var(--ponta)", 0]].forEach(([v, c, dx]) => { if (v == null) return;
+        S(svg, "rect", { x: x(i) + dx, y: y(v), width: w2, height: Math.max(0.6, y(ax.a) - y(v)), fill: c, opacity: 0.85, rx: 1 }); }); }), casas: 1, fmtY: v => n(v, 0) });
+    else box.querySelector("#g-rcl").innerHTML = `<p class="fraco">Sem carga líquida para ${SUBN[subCl]} em ${rot(mes)}.</p>`;
+    Q.grafico(box.querySelector("#g-rpld"), { xs, rotX: rotXd, rotDica: rotD, h: 190, eixo: "hj-rot", larguraRot: 18, y0: 0, clique,
+      series: [{ nome: "Média do dia", cor: "var(--s1)", v: mDia, larg: 2, pontos: true, fmt: v => "R$ " + n(v, 1) }, { nome: "Ponta 18h–21h", cor: "var(--ponta)", v: mPonta, larg: 1.6, fmt: v => "R$ " + n(v, 1) },
+        { nome: "DECOMP vigente", cor: "var(--ink-2)", tipo: "degrau", ligar: true, v: dDia, larg: 1.4, fmt: v => "R$ " + n(v, 1) }], casas: 1, fmtY: v => n(v, 0) });
+    box.querySelector("[data-rmes]").onchange = e => { UI_HJ.rotMes = e.target.value; desenharRotina(); };
+    box.querySelectorAll("[data-rcl]").forEach(b => b.onclick = () => { UI_HJ.rotCl = b.dataset.rcl; desenharRotina(); });
+    box.querySelectorAll("table.hj-calor td[data-dica], table.hj-calor thead th").forEach((c, k) => { c.style.cursor = "pointer"; });
+    box.querySelector("table.hj-calor").onclick = e => { const c = e.target.closest("td, th"); if (!c || !c.parentElement) return; const i = [...c.parentElement.children].indexOf(c) - 1; if (i >= 0 && i < dias.length) clique(dias[i]); };
   };
   // desvio por bloco: submercado próprio; histórico mensal (no ano, 12 meses, todo) e o mês escolhido, por dia
   const desenharDesvio = () => {

@@ -1576,3 +1576,11 @@ details.rec-in { margin: 10px 0 0; } details.rec-in > summary { cursor: pointer;
 .t12 td small { display: block; font-size: 10px; color: var(--ink-3); }
 .t12 th.grupo { text-align: center; border-bottom: 1px solid var(--line-soft); }
 .tab.aperta td { white-space: nowrap; } .tab.aperta td:first-child { white-space: normal; }
+/* PLD diário · acompanhamento de rotina (mapa horas × dias) */
+table.hj-calor { font-size: 9px; } table.hj-calor thead th small { display: block; font-size: 8.5px; color: var(--ink-4); }
+table.hj-calor thead th.fds { color: var(--ink-4); }
+table.hj-calor tbody th { width: 40px; } table.hj-calor tr.hp th { color: var(--ruim); font-weight: 600; box-shadow: inset 3px 0 var(--ruim); }
+table.hj-calor tr.hv th { color: var(--s1); box-shadow: inset 3px 0 var(--s1); }
+table.hj-calor tr.dec td, table.hj-calor td.dec { background: none; color: var(--ink-2); border-top: 1px dashed var(--line); }
+table.hj-calor td { padding: 1px 0; }
+.hj-rot-g { margin-top: 10px; }
