@@ -627,7 +627,6 @@ function abaCompra(el) {
       <div id="nen-avisos" class="avisos-box"></div>
       <p class="cartao-nota">Digitado em branco e negrito; em cinza e inteiro, o derivado (vale o nível mais específico) · ▸ abre os meses sob os trimestres (curva e cotação) · Enter desce um ano, Tab vai ao lado, Esc desfaz · cole do Excel (linhas = anos) a partir de qualquer campo.</p>
     </div>
-    ${polHtml}
     <div class="cartao cv-cartao" id="nen-cot">
       <div class="cartao-cab"><h2><span class="sn">2</span>Cotação por produto <span class="h2-d" data-cot-d></span></h2><div class="ctl">${ctlCot}</div></div>
       <div class="tab-rola livre"><table class="tab cmp cvg" id="nen-cott">${COLG}<thead>${cab2(`<span data-cot-th></span>`)}</thead><tbody>${cotLinhas(x0)}</tbody></table></div>
@@ -649,14 +648,13 @@ function abaCompra(el) {
       <div id="nen-avisos" class="avisos-box"></div>
       <p class="cartao-nota" data-dica="Colar do Excel: linhas = anos; a partir do Ano, a linha segue pelos semestres, trimestres e meses. Cada cotação é o produto sozinho (o que se negocia); “Fechar o ano” mostra a contribuição para o ano.">Curva: digitado em branco e negrito, derivado em cinza e inteiro · Enter desce, Tab vai ao lado, Esc desfaz, cole do Excel · Cotação: compra em cima, venda embaixo; informados em destaque; clique para o detalhe.</p>
     </div>
-    ${polHtml}
     ${resumoHtml(2)}
     ${mesHtml(`<div class="g-mes g-desc" id="g-desc"></div>`)}
     ${btHtml}
     </div>`;
   const visaoSw = `<div class="cv-visao"><span class="rot-seg">Visão</span><span class="seg mini" role="group" aria-label="Visão da Compra e venda">${[["compacta", "Compacta", "Curva e cotação em cartões; os meses de cada ano abrem com ▸"], ["completa", "Completa", "Tudo numa grade só, como no terminal: Ano, semestres, trimestres e os 12 meses de todos os anos, curva em cima e cotação embaixo"]].map(([v, t, d]) => `<button type="button" data-visao="${v}" aria-pressed="${cvCompleta() ? v === "completa" : v === "compacta"}" data-dica="${d}">${t}</button>`).join("")}</span></div>`;
   const comp = cvCompleta();
-  el.innerHTML = visaoSw + (comp ? htmlCompleta() : htmlCompacta());
+  el.innerHTML = visaoSw + polHtml + (comp ? htmlCompleta() : htmlCompacta());   // a política no topo, antes da curva
   if (el.id === "tela") { TELA_CV = el; lateralCompleta(comp); }
   el.querySelectorAll("[data-visao]").forEach(b => b.onclick = () => { const v = b.dataset.visao; if (v === VISAO_CV && cvCompleta() === (v === "completa")) return;
     VISAO_CV = v; ls.set(CH_VISAO, v); const y = scrollY; abaCompra(el); scrollTo(0, y); const nb = el.querySelector(`[data-visao="${v}"]`); if (nb) nb.focus({ preventScroll: true }); });
