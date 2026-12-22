@@ -297,7 +297,7 @@ function abaHoje(el) {
       <p class="cartao-nota">Mesmos dias do mapa, mira compartilhada. Carga líquida = demanda − renováveis (eólica, solar e MMGD); barras: a média do dia e a média da ponta, com o valor escrito; contornado, o dia de maior PLD médio do período. A previsão de carga líquida dos próximos dias entra aqui, tracejada, quando o app passar a publicá-la. Clique num dia para o detalhe.</p>`;
     const xs = dias, rotXd = (d, i) => i % Math.max(1, Math.ceil(xs.length / 16)) === 0 ? d.slice(8, 10) : "", rotD = d => `${dataBr(d)} ${diaSem(d)}`, clique = d0 => { const it = itemDia(sub, d0); if (it) { Q.item(it); Q.abrirPainel(it.id); } };
     const iMax = mDia.reduce((a, v, i) => (v != null && (a < 0 || v > mDia[a]) ? i : a), -1);
-    if (clDia) Q.grafico(box.querySelector("#g-rcl"), { xs, rotX: rotXd, rotDica: rotD, h: 190, eixo: "hj-rot", larguraRot: 18, clique,
+    if (clDia) Q.grafico(box.querySelector("#g-rcl"), { xs, rotX: rotXd, rotDica: rotD, h: 190, eixo: "hj-rot", larguraRot: 18, clique, ml: 44, mr: 12,
       mt: 16,
       series: [{ nome: "Média do dia", cor: "var(--s4)", v: clDia, opac: 0, fmt: v => n(v, 1) + " GW" }, { nome: "Ponta 18h–21h", cor: "var(--ponta)", v: clPonta, opac: 0, fmt: v => n(v, 1) + " GW" }],
       depois: ({ svg, S, x, y, bw, ax }) => xs.forEach((_, i) => { const w2 = Math.max(1.5, bw * 0.34); [[clDia[i], "var(--s4)", -w2], [clPonta[i], "var(--ponta)", 0]].forEach(([v, c, dx]) => { if (v == null) return;
@@ -305,10 +305,10 @@ function abaHoje(el) {
         S(svg, "text", { x: x(i) + dx + w2 / 2, y: y(v) - 3, "text-anchor": "middle", class: "g-val", style: `fill:${c};font-size:${xs.length > 20 ? 7.5 : 9}px` }, n(v, 0)); });
         if (i === iMax) S(svg, "text", { x: x(i), y: 10, "text-anchor": "middle", class: "g-rev-s", style: "fill:var(--ink)" }, "maior PLD"); }), casas: 1, fmtY: v => n(v, 0) });
     else box.querySelector("#g-rcl").innerHTML = `<p class="fraco">Sem carga líquida para ${SUBN[subCl]} em ${rot(mes)}.</p>`;
-    Q.grafico(box.querySelector("#g-rpld"), { xs, rotX: rotXd, rotDica: rotD, h: 190, eixo: "hj-rot", larguraRot: 18, y0: 0, clique,
+    Q.grafico(box.querySelector("#g-rpld"), { xs, rotX: rotXd, rotDica: rotD, h: 190, eixo: "hj-rot", larguraRot: 18, y0: 0, clique, ml: 44, mr: 12,   // mesmas margens da carga: dias alinhados
       mt: 18, depois: ({ svg, S, x, y }) => { const pq = xs.length > 20 ? 8 : 9.5; xs.forEach((_, i) => { [[mPonta[i], -6, "var(--ponta)"], [mDia[i], 12, "var(--s1)"]].forEach(([v, dy, c]) => { if (v == null) return;
         S(svg, "text", { x: x(i), y: y(v) + dy, "text-anchor": "middle", class: "g-val", style: `fill:${c};font-size:${pq}px` }, n(v, 0)); }); }); },
-      series: [{ nome: "Média do dia", cor: "var(--s1)", v: mDia, larg: 2, pontos: true, fim: v => "média " + n(v, 0), fmt: v => "R$ " + n(v, 1) }, { nome: "Ponta 18h–21h", cor: "var(--ponta)", v: mPonta, larg: 1.6, pontos: true, fim: v => "ponta " + n(v, 0), fmt: v => "R$ " + n(v, 1) },
+      series: [{ nome: "Média do dia", cor: "var(--s1)", v: mDia, larg: 2, pontos: true, fmt: v => "R$ " + n(v, 1) }, { nome: "Ponta 18h–21h", cor: "var(--ponta)", v: mPonta, larg: 1.6, pontos: true, fmt: v => "R$ " + n(v, 1) },
         { nome: "DECOMP vigente", cor: "var(--ink-4)", tipo: "degrau", ligar: true, tracejado: true, v: dDia, larg: 1, fmt: v => "R$ " + n(v, 1) }], casas: 1, fmtY: v => n(v, 0) });
     box.querySelector("[data-rmes]").onchange = e => { UI_HJ.rotMes = e.target.value; desenharRotina(); };
     box.querySelectorAll("[data-rcl]").forEach(b => b.onclick = () => { UI_HJ.rotCl = b.dataset.rcl; desenharRotina(); });
