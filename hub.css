@@ -1501,7 +1501,7 @@ details.rec-in { margin: 10px 0 0; } details.rec-in > summary { cursor: pointer;
 .fd-passos { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
 .fd-passos > div { border: 1px solid var(--line-soft); border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.45; }
 .fd-passos .n { font-size: 11px; color: var(--acc); } .fd-passos h3 { margin: 4px 0; font-size: 14px; } .fd-passos p { margin: 0; color: var(--ink-2); }
-.bac-lin:hover rect { fill: var(--sunken); }
+.bac-fundo { fill: transparent; } .bac-lin:hover .bac-fundo { fill: var(--sunken); }
 /* tabelas dentro de cartões lado a lado: cabeçalho quebra a linha em vez de cortar a última coluna */
 .bdes .tab thead th { white-space: normal; vertical-align: bottom; line-height: 1.25; }
 .bdes .tab th, .bdes .tab td { padding-left: 6px; padding-right: 6px; }

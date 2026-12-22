@@ -509,6 +509,7 @@ function faixasBacias(box, classe) {
   for (let t = 0; t <= hi; t += 50) { S(svg, "line", { x1: x(t), x2: x(t), y1: m.t, y2: h - m.b, class: "g-grade" }); S(svg, "text", { x: x(t), y: h - 8, "text-anchor": "middle", class: "g-eixo" }, n(t, 0) + "%"); }
   S(svg, "line", { x1: x(100), x2: x(100), y1: m.t, y2: h - m.b, class: "g-ref" });
   B.forEach((b, i) => { const yy = m.t + i * lh + lh / 2, sig = b.p < 0.05, g = S(svg, "g", { class: "bac-lin" });
+    S(g, "rect", { x: 0, y: yy - lh / 2, width: w, height: lh, class: "bac-fundo" });   // realce do hover, atrás do desenho
     S(g, "text", { x: m.l - 10, y: yy + 3.5, "text-anchor": "end", class: "g-eixo" }, NB_F(b.nome));
     S(g, "line", { x1: x(b.p10), x2: x(b.p90), y1: yy, y2: yy, stroke: "var(--ink-4)", "stroke-width": 4, "stroke-linecap": "round" });
     S(g, "line", { x1: x(b.neutro), x2: x(b.neutro), y1: yy - 7, y2: yy + 7, stroke: "var(--ink-2)", "stroke-width": 1.6 });
