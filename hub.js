@@ -1578,7 +1578,7 @@ Q.iniciar = function () {
 /* interação dentro da tela (clique, troca de seletor): a seção se redesenha e a página encolhe por um instante, o que puxava
    a rolagem para cima; segura a altura e a posição até o novo desenho assentar (links de índice e âncoras ficam de fora) */
 ["click", "change"].forEach(t => document.addEventListener(t, e => {
-  const tela = document.getElementById("tela"); if (!tela || !tela.contains(e.target) || e.target.closest("a[href], .doc-ind")) return;
+  const tela = document.getElementById("tela"); if (!tela || !tela.contains(e.target) || e.target.closest("a[href], .doc-ind, [data-rola]")) return;   // data-rola: o próprio clique rola a página
   const y = window.scrollY; tela.style.minHeight = tela.offsetHeight + "px";
   requestAnimationFrame(() => requestAnimationFrame(() => { if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); }));
   clearTimeout(tela._solta); tela._solta = setTimeout(() => { tela.style.minHeight = ""; }, 700);

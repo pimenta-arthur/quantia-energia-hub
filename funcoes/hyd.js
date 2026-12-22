@@ -314,7 +314,7 @@ function montarClima(el) {
     const NOMEF = ["La Niña muito forte (≤ −2,0)", "La Niña muito forte", "La Niña forte (−1,5 a −1,0)", "La Niña fraca/moderada", "Neutro", "El Niño fraco (0,5 a 1,0)", "El Niño moderado (1,0 a 1,5)", "El Niño forte (1,5 a 2,0)", "El Niño muito forte (≥ 2,0)"];
     el.innerHTML = `<div class="cartao"><div class="cartao-cab"><h2>Leitura de hoje</h2><span class="fraco">valores até ${rot(n34.ultimo_mes)} · CPC de ${esc(emitidaPt(FS.emitida))}</span></div>
         <div class="hy-leit">${leituraClima().map(([g, k0, l]) => { const G = GRUPOS_C.find(z => z[0] === g);
-          return `<div class="hy-leit-it"><div class="hy-leit-g"><b>${G[1]}</b><button type="button" class="link" data-gc="${g}" ${Q.item(itemGrupoClima(g, l))}>ver índices →</button></div>
+          return `<div class="hy-leit-it"><div class="hy-leit-g"><b>${G[1]}</b><button type="button" class="link" data-gc="${g}" data-rola>ver índices →</button></div>
             <div><span class="hy-rot">Como está</span>${l.estado}</div><div class="hy-implica${l.forte ? " forte" : ""}"><span class="hy-rot">O que significa para a ENA</span>${l.implica}</div></div>`; }).join("")}</div></div>
       <div class="bdes hy-clima2"><div class="cartao"><div class="cartao-cab"><h2>Previsão oficial do ENSO · CPC/NOAA</h2><span class="fraco">chance de cada fase e intensidade</span></div><div id="g-cpc"></div>
           <h3 class="pf-h3 pf-sep">Em números</h3>
@@ -332,7 +332,7 @@ function montarClima(el) {
     // "ver índices": além do detalhe do grupo no inspetor, realça as linhas do grupo na tabela ao lado
     el.querySelectorAll("[data-gc]").forEach(b => b.addEventListener("click", () => {
       const rows = el.querySelectorAll(`.hy-14 tr[data-g="${b.dataset.gc}"]`); el.querySelectorAll(".hy-14 tr.hy-real").forEach(r => r.classList.remove("hy-real"));
-      rows.forEach(r => r.classList.add("hy-real")); clearTimeout(el._real); el._real = setTimeout(() => rows.forEach(r => r.classList.remove("hy-real")), 3500); }));
+      rows.forEach(r => r.classList.add("hy-real")); if (rows[0]) rows[0].scrollIntoView({ behavior: "smooth", block: "center" }); clearTimeout(el._real); el._real = setTimeout(() => rows.forEach(r => r.classList.remove("hy-real")), 4000); }));
     ligarH(el, desenhar);
   };
   desenhar();
