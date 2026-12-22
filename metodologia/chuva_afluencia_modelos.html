@@ -1,0 +1,278 @@
+<!-- Copiado de web/chuva/metodologia.html do chuva-afluencia-analytics (seção 2) por ferramentas/copiar_chuva.py. -->
+<h1>Modelos meteorológicos da Tempo OK (<code>bacia_ascii</code>)</h1><section>
+<p>Pesquisa de 2026-10-30. Cada afirmação diz de onde vem: <strong>[fonte]</strong> = documentação oficial do centro (links no fim);
+<strong>[arquivo]</strong> = observado nos arquivos baixados; <strong>[hipótese]</strong> = inferência ainda não confirmada.</p>
+</section><section><h2>Conceitos</h2>
+<ul>
+<li><strong>Rodada (ciclo):</strong> hora da condição inicial, em UTC: 00Z, 06Z, 12Z, 18Z. "00Z" = 00h UTC = 21h BRT do dia
+  anterior. A rodada só fica disponível horas depois (tempo de processamento do centro + da Tempo OK); a hora de
+  publicação real precisa ser medida, não deduzida do nome.</li>
+<li><strong>Determinístico:</strong> uma única integração do modelo (ex.: ECMWF HRES, GFS, AIFS Single).</li>
+<li><strong>Conjunto (ensemble):</strong> N integrações com condições iniciais/física perturbadas. <strong>Membro 00 = controle</strong>
+  (não perturbado); os demais são perturbados. A <strong>média do conjunto</strong> costuma errar menos que um membro isolado,
+  mas suaviza extremos; o <strong>espalhamento</strong> entre membros mede a incerteza.</li>
+<li><strong>Na Tempo OK [arquivo]:</strong></li>
+<li>pasta <code>*m</code> = <strong>membros</strong>: <code>ECENSm/ECENSm00</code>, <code>ECENSm/ECENSm01</code>, … (confirmado: m00 e m01 existem e diferem;
+    a diferença cresce com a antecedência: 3,3 mm em média absoluta na rodada 2026-10-29 00Z, d0–d13).</li>
+<li>pasta <code>*_estat/*av_precip</code> = <strong>média do conjunto</strong> ("av" = average) <strong>[hipótese forte]</strong>; outras estatísticas
+    da mesma pasta (percentis?) não foram vistas.</li>
+</ul>
+</section><section><h2>Modelos de previsão</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Pasta Tempo OK</th>
+<th>Centro / sistema</th>
+<th>Configuração oficial</th>
+<th>Colunas no arquivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ECENSm</code>, <code>ECENS_estat</code></td>
+<td>ECMWF ENS (médio prazo)</td>
+<td>51 membros (controle + 50), 9 km desde o ciclo 48r1 (jun/2023); 00Z e 12Z até 15 dias; 06Z e 18Z até 6,5 dias [fonte]</td>
+<td>00Z: d0–d13</td>
+</tr>
+<tr>
+<td><code>ECENS12Zm</code>, <code>ECENS12Z_estat</code></td>
+<td>ECMWF ENS, rodada 12Z</td>
+<td>idem</td>
+<td>12Z: d0–d14</td>
+</tr>
+<tr>
+<td><code>ECENS45m</code>, <code>ECENS45_estat</code></td>
+<td>ECMWF extended range (subsazonal)</td>
+<td>desde 48r1: <strong>diário</strong> às 00Z, 101 membros, 36 km, até 46 dias [fonte]</td>
+<td>d0–d44</td>
+</tr>
+<tr>
+<td><code>ECENS45-PRELm</code>, <code>ECENS45-PREL_estat</code></td>
+<td>ECMWF extended range, "PREL"</td>
+<td><strong>não identificado</strong>; talvez versão preliminar [hipótese]</td>
+<td>d0–d44</td>
+</tr>
+<tr>
+<td><code>ECENSLTm</code>, <code>ECENSLT_estat</code></td>
+<td>ECMWF longo prazo (sazonal?)</td>
+<td>não pesquisado; é o produto do coletor <code>tempook-ena</code> (ENA mensal)</td>
+<td>não baixado</td>
+</tr>
+<tr>
+<td><code>ECHRES</code></td>
+<td>ECMWF HRES (determinístico)</td>
+<td>9 km, 00Z e 12Z, até 10 dias [fonte]</td>
+<td>d0–d8</td>
+</tr>
+<tr>
+<td><code>AIFS</code>, <code>AIFS_estat</code></td>
+<td>ECMWF AIFS (IA)</td>
+<td>AIFS Single (determinístico) e AIFS ENS (51 membros), 4 rodadas/dia, até 15 dias, ~0,25° [fonte]</td>
+<td>d0–d13</td>
+</tr>
+<tr>
+<td><code>GEFSm</code>, <code>GEFS_estat</code></td>
+<td>NOAA GEFS v12</td>
+<td>31 membros (controle + 30), 4 rodadas/dia; 00Z até <strong>35 dias</strong>, demais até 16 dias [fonte]</td>
+<td>00Z: d0–d14</td>
+</tr>
+<tr>
+<td><code>GEFS12Zm</code>, <code>GEFS12Z_estat</code></td>
+<td>NOAA GEFS, rodada 12Z</td>
+<td>16 dias [fonte]</td>
+<td>12Z: d0–d15</td>
+</tr>
+<tr>
+<td><code>GEFS35m</code>, <code>GEFS35_estat</code></td>
+<td>NOAA GEFS 00Z estendido</td>
+<td>35 dias [fonte]</td>
+<td>não baixado (nome não achado)</td>
+</tr>
+<tr>
+<td><code>GFS00Z</code>, <code>GFS06Z</code>, <code>GFS12Z</code>, <code>GFS18Z</code></td>
+<td>NOAA GFS (determinístico)</td>
+<td>4 rodadas/dia, 16 dias [fonte geral; não detalhado aqui]</td>
+<td>00Z: d0–d14; 12Z: d0–d15</td>
+</tr>
+<tr>
+<td><code>AIGFS</code></td>
+<td>NOAA AIGFS (emulador IA do GFS)</td>
+<td>operacional desde dez/2025; 4 rodadas/dia; 0,25° [fonte]</td>
+<td>d0–d14</td>
+</tr>
+<tr>
+<td><code>AIGEFSav</code></td>
+<td>NOAA AIGEFS (conjunto IA), média</td>
+<td>31 membros, até 16 dias [fonte]</td>
+<td>d0–d14</td>
+</tr>
+<tr>
+<td><code>HGEFSav</code></td>
+<td>NOAA HGEFS (híbrido), média</td>
+<td>GEFS 31 + AIGEFS 31 = 62 membros, até 10 dias [fonte]</td>
+<td>d0–d8</td>
+</tr>
+<tr>
+<td><code>CFS_estat</code> (<code>CFS45av_precip</code>), <code>CFSm</code></td>
+<td>NOAA CFSv2</td>
+<td>4 rodadas de controle/dia até 9 meses; rodadas extras até 45 dias [fonte]</td>
+<td>d0–d41 (esperava ~44; não explicado)</td>
+</tr>
+<tr>
+<td><code>ETA40</code></td>
+<td>CPTEC/INPE Eta, 40 km</td>
+<td>América do Sul, rodadas 00Z e 12Z [fonte]</td>
+<td>d0–d9</td>
+</tr>
+<tr>
+<td><code>TOK10</code>, <code>TOKDA</code>, <code>TOKMDlp</code></td>
+<td>Tempo OK (próprios)</td>
+<td>sem documentação pública encontrada</td>
+<td>TOK10: d0–d1</td>
+</tr>
+</tbody>
+</table></div>
+</section><section><h2>Chuva observada (verdade)</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Pasta</th>
+<th>Produto</th>
+<th>O que é</th>
+<th>Latência</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MERGE</code></td>
+<td>CPTEC/INPE MERGE (Rozante et al., 2010)</td>
+<td><strong>pluviômetros + satélite (GPM IMERG V07B)</strong>, grade 0,1° (~10 km), América do Sul, desde 1998; parceria com o ONS ampliou a rede de estações (versão nova, mai/2025). <strong>Benchmark</strong> do projeto (indicação do Arthur) [fonte]</td>
+<td>diária; data D = acumulado <strong>13h UTC de D−1 a 12h UTC de D</strong> [fonte]</td>
+</tr>
+<tr>
+<td><code>IMERG</code></td>
+<td>NASA GPM IMERG</td>
+<td>só satélite; Early (~4 h), Late (~14 h), Final (~3,5 meses, com correção por pluviômetros) [fonte]</td>
+<td>qual versão a Tempo OK usa: não confirmado</td>
+</tr>
+<tr>
+<td><code>TOKOBS</code></td>
+<td>Tempo OK, observado próprio</td>
+<td>sem documentação pública</td>
+<td>?</td>
+</tr>
+<tr>
+<td><code>PSATONS</code></td>
+<td>precipitação por satélite usada pelo ONS</td>
+<td>os códigos <code>PSAT…</code> da planilha de postos parecem ser esses postos [hipótese]</td>
+<td>?</td>
+</tr>
+<tr>
+<td><code>*-GFS</code>, <code>*-TOK10</code> (ex.: <code>MERGE-GFS</code>)</td>
+<td>observado completado com previsão?</td>
+<td><strong>não identificado</strong>; talvez o dia corrente, observado até agora + previsto no resto [hipótese]</td>
+<td>?</td>
+</tr>
+<tr>
+<td><code>CHIRPS_1991-2020</code>, <code>ANOS-*</code></td>
+<td>climatologia e anomalias?</td>
+<td>provavelmente climatologia 1991–2020 do CHIRPS e anomalias [hipótese]</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+</section><section><h2>Achado: o dia da Tempo OK parece ser 12Z–12Z, e d0 é o dia seguinte à rodada [hipótese forte]</h2>
+<p>Contando quantas janelas <strong>completas</strong> de 24 h, fechando às 12h UTC, cabem no horizonte oficial de cada rodada:</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Rodada</th>
+<th>Horizonte oficial</th>
+<th>Janelas 12Z–12Z completas</th>
+<th>Colunas no arquivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ECENS 00Z</td>
+<td>360 h</td>
+<td>+36 h … +348 h = 14</td>
+<td>14 (d0–d13) ✔</td>
+</tr>
+<tr>
+<td>ECENS 12Z</td>
+<td>360 h</td>
+<td>+24 h … +360 h = 15</td>
+<td>15 (d0–d14) ✔</td>
+</tr>
+<tr>
+<td>GFS 00Z</td>
+<td>384 h</td>
+<td>+36 h … +372 h = 15</td>
+<td>15 (d0–d14) ✔</td>
+</tr>
+<tr>
+<td>GFS / GEFS 12Z</td>
+<td>384 h</td>
+<td>+24 h … +384 h = 16</td>
+<td>16 (d0–d15) ✔</td>
+</tr>
+<tr>
+<td>ECHRES 00Z</td>
+<td>240 h</td>
+<td>+36 h … +228 h = 9</td>
+<td>9 (d0–d8) ✔</td>
+</tr>
+<tr>
+<td>HGEFS 00Z</td>
+<td>240 h</td>
+<td>9</td>
+<td>9 (d0–d8) ✔</td>
+</tr>
+<tr>
+<td>ECENS45 00Z</td>
+<td>46 dias = 1104 h</td>
+<td>+36 h … +1092 h = 45</td>
+<td>45 (d0–d44) ✔</td>
+</tr>
+<tr>
+<td>CFS45 00Z</td>
+<td>45 dias?</td>
+<td>44</td>
+<td>42 ✘ (não explicado)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Se for isso, para uma rodada da data D (00Z ou 12Z), <strong>d0 = chuva de 12h UTC de D a 12h UTC de D+1</strong>, que é
+exatamente a janela do <strong>MERGE de data D+1</strong> (09h–09h BRT). A janela parcial inicial (as primeiras 12 h da rodada
+00Z) é descartada. <strong>Confirmado com os dados para o ECENS média</strong> (<code>metodologia.md</code>, F007): o d0 da rodada de D
+casa com <code>MERGE_&lt;D+1&gt;</code> (correlação 0,70 contra no máximo 0,43 nos outros deslocamentos).</p>
+</section><section><h2>Implicações para o projeto</h2>
+<ul>
+<li>O ranking de acerto deve separar <strong>membro, média do conjunto e determinístico</strong>: comparar o controle (m00) com a
+  média não é justo. Proposta inicial: usar a <strong>média</strong> (<code>*_estat/*av_precip</code>) de cada conjunto e os
+  determinísticos; membros só para medir espalhamento.</li>
+<li>Comparar <strong>rodadas da mesma hora</strong> (00Z com 00Z): a 12Z sai depois e com dado mais recente.</li>
+<li>Antecedência D+k deve ser contada a partir da <strong>data da rodada</strong> e da janela 12Z–12Z (seção 4), não da coluna.</li>
+<li>Verdade: <code>MERGE</code> (benchmark). Atenção: o MERGE do dia D só existe depois das 12h UTC de D, então a "chuva do dia
+  corrente acumulada até agora" (saída 7) precisa de outra fonte (IMERG Early ou <code>TOKOBS</code>?).</li>
+</ul>
+</section><section><h2>Fontes</h2>
+<ul>
+<li>ECMWF ENS e extended range: <a href="https://www.ecmwf.int/en/newsletter/176/">Newsletter 176</a>,
+  <a href="https://www.ecmwf.int/en/newsletter/153/meteorology/25-years-ensemble-forecasting-ecmwf">25 anos de ensemble no ECMWF</a>,
+  <a href="https://confluence.ecmwf.int/x/owNNH">ciclo 48r1 (confluence)</a>, <a href="https://events.ecmwf.int/event/345/">webinar 48r1</a></li>
+<li>AIFS: <a href="https://www.ecmwf.int/en/forecasts/datasets/aifs-forecast-aifs-ensemble-set-x-aifs-ens">AIFS ENS</a>,
+  <a href="https://www.ecmwf.int/en/forecasts/datasets/aifs-machine-learning-data">dados AIFS</a></li>
+<li>GEFS: <a href="https://www.emc.ncep.noaa.gov/emc/pages/numerical_forecast_systems/gefs.php">EMC/NOAA GEFS</a>,
+  <a href="https://www.weather.gov/media/notification/pdf2/scn20-75gefs_v12_changes.pdf">SCN 20-75 GEFS v12</a></li>
+<li>AIGFS/AIGEFS/HGEFS: <a href="https://vlab.noaa.gov/documents/10157/138440/Abstract_VLabWebinar_Oct2025_AIGFSGEFS.pdf">webinar VLab out/2025</a>,
+  <a href="https://emc.ncep.noaa.gov/users/verification/global/aigefs/prod/main.php">verificação EMC</a>,
+  <a href="https://www.hpcwire.com/aiwire/2025/12/17/noaa-deploys-new-generation-of-ai-driven-global-weather-models/">anúncio NOAA dez/2025</a></li>
+<li>CFSv2: <a href="https://gdex.ucar.edu/datasets/d094002/">NCAR GDEX d094002</a></li>
+<li>Eta/CPTEC: <a href="https://www.ecmwf.int/sites/default/files/elibrary/2007/15579-use-medium-range-and-seasonal-forecast-cptec.pdf">ECMWF: uso de previsões no CPTEC</a></li>
+<li>MERGE: <a href="https://ftp.cptec.inpe.br/modelos/tempo/MERGE/GPM/MERGE_READ-ME.pdf">README do MERGE (INPE, mai/2025)</a>,
+  <a href="https://data.inpe.br/bdc/stac/v1/collections/prec_merge_daily-1">catálogo STAC INPE (janela diária)</a></li>
+<li>IMERG: <a href="https://gpm.nasa.gov/taxonomy/term/1357">Early</a>, <a href="https://gpm.nasa.gov/taxonomy/term/1415">Late</a>,
+  <a href="https://gpm.nasa.gov/taxonomy/term/1417">Final</a></li>
+</ul></section>

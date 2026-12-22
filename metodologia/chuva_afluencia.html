@@ -1,0 +1,662 @@
+<!-- Copiado de web/chuva/metodologia.html do chuva-afluencia-analytics (seção 1) por ferramentas/copiar_chuva.py. -->
+<h1>Metodologia: chuva e afluência (<code>chuva_afluencia</code>)</h1><section>
+<p>Registro do raciocínio, das decisões (D001…) e das questões em aberto. Resultados sempre rotulados como
+fora da amostra, dentro da amostra ou oráculo.</p>
+</section><section><h2>Problema</h2>
+<p>Acompanhar diariamente, no morning call, a <strong>chuva prevista por bacia</strong>, a <strong>ENA diária</strong> (por bacia e por submercado)
+e a <strong>chuva realizada</strong>, vindas da Tempo OK, e medir <strong>quais modelos meteorológicos acertam mais</strong>. Não se constrói um
+modelo chuva → ENA: a Tempo OK já entrega os dois produtos por modelo; a pesquisa consome, compara e visualiza.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Definição</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Grandezas</td>
+<td>precipitação por bacia (mm); ENA diária por bacia e por submercado (MWmed)</td>
+</tr>
+<tr>
+<td>Verdade</td>
+<td>chuva realizada: <strong>MERGE</strong> (CPTEC/INPE; benchmark, indicação do Arthur, 2026-10-30); ENA realizada do ONS (<code>ons-ena-diaria</code>)</td>
+</tr>
+<tr>
+<td>Granularidade</td>
+<td>dia; pêntada (bloco de 5 dias, definição a confirmar, Q4); antecedência D+1, D+2, D+3…</td>
+</tr>
+<tr>
+<td>Cadência</td>
+<td>diária, de manhã; chuva realizada ao longo do dia, se houver fonte near real time</td>
+</tr>
+<tr>
+<td>Insumos</td>
+<td>rodadas diárias de vários modelos, por bacia, guardadas com data/hora de emissão</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Saídas da página</strong></p>
+<ol>
+<li>Variação entre a rodada de hoje e a de ontem (ou de outra data escolhida), por bacia e por submercado.</li>
+<li>ENA diária por submercado: um gráfico por submercado, todos na mesma tela, todos os modelos juntos (dispersão) e
+   hoje contra ontem.</li>
+<li>Por bacia, agrupadas por submercado: previsão atual contra a anterior (ou outra data) em linha.</li>
+<li>Mapa das bacias do Brasil com a chuva (prevista, realizada, variação).</li>
+<li>Ranking de acerto dos modelos por antecedência (D+1, D+2, D+3…) e por pêntada.</li>
+<li>Correlações (chuva × ENA, entre modelos, entre bacias).</li>
+<li>Chuva realizada do dia corrente, acumulada de 0h até agora.</li>
+</ol>
+</section><section><h2>Dados</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Fonte</th>
+<th>Pasta</th>
+<th>Cobertura</th>
+<th>Uso</th>
+<th>Situação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tempo OK, previsão de chuva por bacia, N modelos</td>
+<td><code>Comercializadora/Arquivos/bacia_ascii/&lt;MODELO&gt;/&lt;AAAA-MM&gt;/&lt;MODELO&gt;_&lt;AAAAMMDD&gt;T&lt;HH&gt;.dat</code> (remoto)</td>
+<td>a mapear</td>
+<td>chuva prevista por modelo e rodada</td>
+<td><strong>12 meses baixados</strong> (rodada 00Z, 30/10/2025–hoje) de 10 produtos (D001), via <code>extracao_tempook</code>; padrões de caminho em <code>modelos_meteorologicos.md</code></td>
+</tr>
+<tr>
+<td>Cadastro das 45 bacias da Tempo OK (ID, nome, subsistema; postos, REE, PSAT)</td>
+<td><code>docs/contornos/ID_baciasTOK-postos-REE.xlsx</code></td>
+<td>45 bacias, 195 postos</td>
+<td>chave <code>basin</code> dos <code>.dat</code>; elo bacia → posto → REE</td>
+<td>recebida do Arthur</td>
+</tr>
+<tr>
+<td>Contornos das bacias</td>
+<td><code>docs/contornos/contorno_bacias-principais.shp</code> (+ <code>macrobasins.shp</code>, redundante)</td>
+<td>44 das 45 bacias, WGS84</td>
+<td>mapa da página</td>
+<td>recebida do Arthur; origem a confirmar</td>
+</tr>
+<tr>
+<td>Tempo OK, ENA diária por modelo</td>
+<td>a localizar (Q3)</td>
+<td>a mapear</td>
+<td>ENA prevista por modelo</td>
+<td>não localizada</td>
+</tr>
+<tr>
+<td>Chuva realizada: MERGE (CPTEC/INPE), pela Tempo OK</td>
+<td><code>bacia_ascii/MERGE/&lt;AAAA-MM&gt;/MERGE_&lt;AAAAMMDD&gt;T00.dat</code></td>
+<td>12 meses baixados; regravado ~3 dias depois (F012)</td>
+<td>verdade da chuva (benchmark)</td>
+<td>em uso; chuva do dia corrente ainda sem fonte (saída 7)</td>
+</tr>
+<tr>
+<td>ONS, ENA e EAR diárias por bacia e por reservatório (dados abertos)</td>
+<td>bucket <code>ons-aws-prod-opendata</code>, via <code>extracao_ons</code></td>
+<td>2021–hoje</td>
+<td>representatividade (F015); verdade da ENA (quando houver ENA por modelo)</td>
+<td>em uso</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Acesso à Tempo OK: <code>GET https://storage.tempook.com/tokstorage/download_get/?t=&lt;TEMPOOK_API_TOKEN&gt;&amp;r=Comercializadora&amp;f=&lt;subcaminho&gt;</code>
+  (como no coletor <code>tempook-ena</code>). <strong>A barra final em <code>download_get/</code> é obrigatória</strong> (sem ela vem 308) e a resposta
+  é um 302 para link assinado do Google Storage (validade ~23 h): seguir redirecionamentos (<code>curl -L</code>). Cuidado: o
+  corpo do 308 repete o token no link; nunca imprimir a resposta crua. Esse endpoint baixa um arquivo conhecido;
+  <strong>não foi confirmado que ele liste pastas</strong>. Limite de requisições: não consta nesta documentação do repositório
+  (não confirmado); usar pausa curta e espera crescente em 429/5xx.</li>
+<li>O coletor <code>tempook-ena</code> existente baixa só a ENA <strong>mensal</strong> de longo prazo (ECENSLT). Não serve para este problema;
+  a ingestão nova será uma fonte própria no <code>energia-data-ingestion</code> (nome provisório <code>tempook-chuva</code>), seguindo o
+  <code>TEMPLATE</code> (idempotente, escrita atômica, token só por variável de ambiente).</li>
+<li>Indicação do Arthur: dentro de <code>bacia_ascii</code> há N modelos de chuva; <strong>não é preciso olhar todos</strong>, mas é o caminho.
+  Escolher o subconjunto é decisão a registrar (D001).</li>
+</ul>
+</section><section><h2>Fatos observados</h2>
+<ul>
+<li><strong>F001. Hierarquia das bacias (geometria, EPSG:5880).</strong> A área do contorno agregado é igual à soma das partes:
+  Paraná (1) = 19 + 20 (301.368 km²); Grande (6) = 22 + 23 (144.063 vs 144.061); Paranaíba (4) = 24 + 25
+  (204.774 vs 204.773); Tocantins (9) = 21 + 27 (289.335); São Francisco (7) = 16 + 17 + 18 (620.402). Logo, somar as
+  45 bacias contaria a mesma área duas vezes. Hierarquia <strong>inferida da geometria</strong>, não informada pela Tempo OK.</li>
+<li><strong>F002. Arquivo AIFS 2026-10-01 00h:</strong> CSV com cabeçalho <code>basin,d0…d13</code> e 45 linhas (uma por bacia, <code>basin</code> =
+  <code>ID_Basin</code> da planilha), valores em mm. Ainda <strong>não</strong> se sabe a data de <code>d0</code> nem se o valor é acumulado de 24 h.</li>
+<li><strong>F003. Qualidade dos contornos:</strong> 44 de 45 bacias (falta a 45, UHE Suíça); 2 geometrias inválidas (Aripuanã 39 e
+  Alto Grande 22), corrigidas com <code>make_valid</code> em <code>bacias.py</code>.</li>
+<li><strong>F004. Planilha:</strong> subsistema da bacia é um só por bacia, mesmo nas agregadas (São Francisco 7 = Nordeste, mas Alto
+  São Francisco 16 = Sudeste; Tocantins 9 = Norte, Alto Tocantins 21 = Sudeste). A aba <code>ID_posto_REE</code> coloca Mauá no
+  Iguaçu; a <code>ID_posto_Basin</code> a coloca no Paranapanema (5): divergência não resolvida. O subsistema da planilha <strong>não
+  foi conferido</strong> na fonte oficial (Q4).</li>
+<li><strong>F005. Horário de gravação no storage (<code>Last-Modified</code>), rodada 00Z de 2026-10-29, em BRT:</strong> GFS00Z 02h33,
+  AIFS 02h31, AIGEFSav 03h51, GEFSav 04h15, ECENSav 04h17, ECENSm00 04h17, ECHRES 04h17, GEFSm00 04h48,
+  AIFSav 05h43, <strong>ECENS45av 09h57</strong>, <strong>MERGE 13h41</strong>; ECENS12Zav de 28/10 às 16h11 do dia 28. Um único dia; o
+  <code>Last-Modified</code> é a última gravação (uma regravação o adiantaria). Medir em mais dias antes de fixar.</li>
+<li><strong>F006. EC45 preliminar × definitivo (<code>ECENS45-PREL_estat</code> × <code>ECENS45_estat</code>, média, 00Z):</strong> nas rodadas de 27, 28
+  e 29/10 os dois arquivos são <strong>idênticos</strong> (diferença 0,0 mm em 45 bacias × 45 dias) e gravados no mesmo segundo
+  (27/10 às 09h07 BRT; 29/10 às 09h57; a rodada de 28/10 foi gravada só em 29/10 às 09h56). Nenhum arquivo foi
+  regravado no fim do dia. Ou seja, nesta pasta da Tempo OK não aparece uma versão "definitiva" diferente da
+  preliminar; se ela existe (relato do Arthur: preliminar de manhã, definitiva no fim do dia), está em outro lugar.</li>
+<li><strong>F007. Alinhamento d0 × MERGE (Q7), ECENS média 00Z, rodadas 1–20/10/2026 × MERGE 1–28/10, 45 bacias:</strong> a coluna
+  <code>dk</code> da rodada de D casa com o arquivo <strong><code>MERGE_&lt;D+k+1&gt;</code></strong>. Para d0: s=+1 dá EAM 2,87 mm e correlação 0,696;
+  s=0 dá 3,96 mm e 0,431; s=+2 dá 4,53 mm e 0,259; s=−1 dá 4,74 mm e 0,267. O mesmo vale para d1 (0,648 contra
+  ≤0,471) e d2 (0,641 contra ≤0,461). Confirma a hipótese da janela 12Z–12Z (<code>modelos_meteorologicos.md</code>, seção 4).
+  Ressalva: um mês e um modelo; repetir para os demais produtos ao montar a base.</li>
+<li><strong>F008. Profundidade do histórico (teste em 1º de outubro de cada ano):</strong> <code>ECENS_estat</code> existe em 2021–2026 e não
+  em 2020 ou 2018; <code>MERGE</code> existe em 2018, 2020–2026. Não há <code>AIFSm/AIFSm00</code> nem <code>AIGEFSm/AIGEFSm00</code> (404).</li>
+<li><strong>F009. Arquivos antigos foram regravados depois (<code>Last-Modified</code>):</strong> ECENS de 2024-10-01 e 2025-10-01 gravados no
+  próprio dia às 04h42 BRT (operacional), mas os de 2021–2022 em 27/08/2024 e o de 2023 em 25/01/2024 (carga ou
+  reprocessamento em lote). Não se sabe se o arquivo regravado é igual ao que estava disponível na época. O MERGE é
+  regravado com atraso de dias a meses (o de 2024-10-01 em 29/11/2024; o de 2025-10-01 em 03/10/2025): a verdade é
+  <strong>revisada</strong>. No morning call, o MERGE de ontem é uma versão preliminar.</li>
+<li><strong>F011. <code>ECHRES</code> = <code>ECENS_m00</code>:</strong> valores idênticos em 100% dos 8.820 pares (rodadas 14–29/10/2026). Fonte
+  oficial: no IFS ciclo 50r1 (12/05/2026, a partir da rodada 06 UTC) o ECMWF deixou de rodar HRES e controle do ENS
+  separados; o antigo HRES passou a ser o controle do ENS (já eram idênticos desde o 49r1). Consequência: no
+  ranking, os dois contam como <strong>um só modelo</strong> ("ECMWF controle, ex-HRES"). O arquivo ECHRES de 01/10/2026 tinha
+  só d0–d8 e os de 14/10 em diante têm d0–d13: mudança a localizar.</li>
+<li><strong>F012. Base de 12 meses (rodadas 00Z de 30/10/2025 a 29/10/2026), <code>diagnostico.py</code>:</strong> cobertura completa para
+  AIFS, ECENS (média e m00), ECHRES, GEFS (média), GFS e MERGE; AIFS ENS média só desde 29/01/2026, AIGEFS média
+  desde 13/05/2026, EC45 desde 23/12/2025. d0 = MERGE de D+1 confirmado nos 10 produtos (correlação 0,65–0,83 em
+  s=+1 contra ≤0,48 nos demais). Hora mediana de gravação (BRT): AIFS 02h36, GFS 03h00, ECHRES 03h07, ECENS 04h05,
+  GEFS média 04h07, AIGEFS 04h10, AIFS ENS 05h31, GEFS m00 05h34; ≥97% antes das 08h30. EC45: 09h23 (só 5% antes
+  das 08h30). O MERGE é regravado ~3 dias depois da data (mediana 3,0 dias): a versão do dia é preliminar.
+  O ECHRES tinha 9 colunas até 06/10/2026 e 14 depois; idêntico ao ECENS_m00 em todos os meses (abr/2026: 97%).</li>
+<li><strong>F013. Primeira rodada do ranking (<code>avaliar.py</code>; fora da amostra; verdade = MERGE revisado).</strong> Resumo nas bacias
+  folha, peso igual. <strong>Cenário A (ano completo, 362 rodadas):</strong> EAM do acumulado D+1–D+5: AIFS 7,1 mm [IC 90%
+  6,8–7,4], ECENS média 8,9, consenso (ECENS+GEFS) 9,1, GFS 9,8, ECENS m00 9,8, GEFS média 10,3, GEFS m00 11,0;
+  chuva zero 17,1; persistência 19,8. AIFS é o melhor em 37 de 40 bacias folha (IC separado do 2º em 24).
+  <strong>Viés positivo em todos os modelos</strong>, maior na estação úmida (D+1–D+5: AIFS +6,0 mm; ECENS média +8,9; GEFS
+  média +11,1). Na D+14 diária as médias de conjunto (ECENS 4,25; GEFS 4,23) passam o AIFS (4,56). O EAM diário
+  da "chuva zero" (3,4 mm) é menor que o de todos os modelos a partir de ~D+8: efeito do EAM com chuva assimétrica
+  (premia prever a mediana, ~0); por isso o horizonte longo deve ser lido no acumulado de 5 dias. <strong>Cenário B
+  (desde 13/05/2026, 165 rodadas, quase só estação seca):</strong> AIFS ENS média 4,9 [4,6–5,3], AIFS 5,3, consenso 5,3,
+  AIGEFS 5,8 (viés −4,0), ECENS média 6,5, EC45 6,6 (≈ ECENS média). Escolher o "melhor" a partir disto é
+  <strong>dentro da amostra</strong>.</li>
+<li><strong>F014. Código do ONS ≠ posto da planilha:</strong> <code>cod_resplanejamento</code> (ONS, ENA/EAR por reservatório) coincide com
+  <code>ID_Posto</code> (planilha da Tempo OK) só em parte: de 120 códigos comuns, 70 têm nome compatível; há trocas claras
+  (Cana Brava × Itiquira II, Irapé × Aimorés, Espora × Sto. Antônio do Jari). Não usar o código como chave.</li>
+<li><strong>F015. Representatividade das 18 bacias prioritárias (D010)</strong> (<code>relevancia.representatividade</code>, ONS por
+  reservatório; ENA bruta média 2021–2025; EARmax de 28/10/2026; atribuição pela bacia do ONS de cada usina):
+  <strong>90,4% da ENA do SIN e 92,0% do EARmax; com o Tietê (19 bacias), 91,7% e 95,3%.</strong> Maiores: Paraná 19,8% / 1,2%; Tocantins 12,9 / 16,9; São Francisco
+  8,8 / 18,3; Madeira 8,3 / 0; Iguaçu 7,4 / 3,4; Uruguai 7,4 / 2,2; Xingu 7,0 / 0; Paranaíba 6,3 / 27,2; Grande
+  6,2 / 17,1; Teles Pires 3,0 / 0,3; Paranapanema 2,3 / 4,4; Jacuí 1,1 / 1,1. Fora: Paraíba do Sul 1,6 / 2,6; Tietê
+  1,3 / 3,3; Doce 1,1 / 0; demais &lt; 1. Ressalva: a ENA da usina usa a vazão total afluente, então a chuva em bacia
+  não selecionada a montante (ex.: Tietê → Alto Paraná/Itaipu) também pesa na ENA das selecionadas; a divisão
+  entre partes de uma cascata exige vazão incremental (não feito).</li>
+<li><strong>F016. Representatividade por bacia prioritária, usinas localizadas</strong> (<code>relevancia.representatividade_por_bacia</code>;
+  usina → parte pela localização do posto na planilha, conferida à mão): as 19 somam <strong>91,6% da ENA e 95,3% do
+  EARmax</strong> do SIN. % ENA / % EARmax: Baixo Paraná (Itaipu) 14,3 / 0; Araguaia (Tucuruí) 8,5 / 2,8; Madeira 8,3 / 0;
+  Iguaçu 7,4 / 3,4; Uruguai 7,4 / 2,2; Xingu 7,0 / 0; Paranaíba 6,3 / 27,2; Grande 6,2 / 17,1; Baixo São Francisco
+  5,9 / 0; Alto Paraná 5,4 / 1,2; Médio São Francisco 2,4 / 12,0; Baixo Teles Pires 2,4 / 0; Baixo Tocantins 2,3 / 0;
+  Paranapanema 2,3 / 4,4; Alto Tocantins 2,2 / 14,1; Tietê 1,3 / 3,3; Jacuí 1,1 / 1,1; Alto Teles Pires 0,6 / 0,3;
+  Alto São Francisco 0,5 / 6,3. <strong>Distorção da cascata:</strong> a ENA fica onde a energia é gerada (jusante), não onde a
+  chuva cai: o Alto São Francisco aparece com 0,5% da ENA, mas a água dele passa por todas as usinas do rio.</li>
+<li><strong>F017. Modelo de menor erro por horizonte</strong> (<code>avaliar.melhor_por_horizonte</code>; chuva acumulada no horizonte, bacias
+  folha; diferença para o 2º medida nas mesmas rodadas, IC 90% por reamostragem; fora da amostra, mas a escolha é
+  dentro da amostra). Ano completo (cenário A): D+1–D+3 AIFS 4,6 mm × ECMWF ENS média 5,6 (dif. 1,05 [0,94; 1,17]);
+  D+4–D+7 AIFS 7,3 × ECMWF ENS média 8,6 (1,32 [1,16; 1,50]); D+8–D+14 AIFS 16,5 × consenso 16,7 (0,23 [−0,20; 0,66],
+  <strong>empate</strong>). Desde 13/05/2026 (cenário B, quase só estação seca): D+1–D+3 AIFS ENS média 3,15 × AIFS 3,35
+  (0,20 [0,12; 0,29]); D+4–D+7 AIFS ENS média × consenso, empate; D+8–D+14 consenso × AIGEFS, empate.</li>
+<li><strong>F018. Menor erro por horizonte, horizontes da D014</strong> (<code>avaliar.melhor_por_horizonte</code>, 40 bacias folha; diferença pareada para o 2º, IC 90%).
+  Ano completo (A): D+1 AIFS 1,98 mm × ECMWF ENS média 2,30 (0,32 [0,28; 0,36]); D+1–D+3 AIFS 4,56 × 5,61 (1,05 [0,94; 1,16]); D+1–D+5 AIFS 7,13 ×
+  8,85 (1,72 [1,55; 1,91]); D+6–D+10 AIFS 10,51 × 11,62 (1,11 [0,83; 1,44]): o AIFS é melhor de fato em todos. Desde 13/05/2026 (B, quase só seca):
+  D+1 AIFS ENS média 1,33 × AIFS 1,41 (0,08 [0,04; 0,11]); D+1–D+3 AIFS ENS média 3,15 × AIFS 3,35; D+1–D+5 AIFS ENS média 4,91 × consenso 5,33;
+  D+6–D+10 AIGEFS média × consenso, empate. Seleção dentro da amostra.</li>
+<li><strong>F019. Histórico para a climatologia</strong> (<code>outros/historico_climatologia</code>, MERGE diário por bacia da Tempo OK, jun/2000–abr/2025, 19
+  bacias + 13 macrobacias; sem Teles Pires). Coincide com o MERGE diário de <code>bacia_ascii</code> na mesma data em 15/01/2023 (dif. média 0,17 mm, corr.
+  0,999), 15/01/2024 (0,31; 0,998) e 15/07/2024 (0,16; 0,955), mas <strong>não</strong> em 15–17/01/2025 (dif. 6–10 mm, corr. ≤ 0,38 em qualquer
+  deslocamento): o trecho de 2025 do arquivo está corrompido (jan–mar/2025 com 8–10 dias por mês de ~0 mm em todas as bacias ao mesmo tempo, em
+  plena estação úmida). Climatologia (<code>climatologia.py</code>) feita só com jun/2000–dez/2024, média por dia do ano suavizada em 31 dias. Ciclo anual
+  coerente (pico dez–jan, mínimo jun–ago); chuva anual de 523 mm (Baixo São Francisco) a 1.791 mm (Uruguai).</li>
+<li><strong>F021. Revisões diárias: tamanho</strong> (<code>notebooks/01_revisoes.ipynb</code>; rodadas 00Z 31/10/2025–25/10/2026, 18 bacias, 8 modelos;
+  revisão = hoje − ontem para os mesmos dias-alvo). Penta 1: mediana |R| de 0,4 mm (AIGEFS média) a 2,3 mm (GFS, GEFS controle),
+  p90 de 3,9 a 13,3 mm; Penta 2 ≈ o dobro. Determinísticos e controles revisam bem mais que as médias de conjunto.</li>
+<li><strong>F022. Revisões são sinal, mas os determinísticos exageram</strong> (teste de eficiência E = α + β·R, erro-padrão agrupado por rodada;
+  descritivo, dentro da amostra). Penta 1: β ≈ 1,02 (AIFS ENS média), 0,90 (ECMWF ENS média, AIGEFS média), 0,81 (AIFS), 0,75 (GEFS
+  média), 0,73 (ECMWF controle), 0,68 (GEFS controle), 0,64 (GFS). Penta 2: 0,59–0,85. Médias de conjunto revisam com eficiência;
+  em determinísticos e controles ~1/3 da revisão é ruído.</li>
+<li><strong>F023. Acerto do sentido da revisão</strong> (o realizado foi para o lado da revisão). Por tamanho relativo (|R| ÷ ontem, ontem ≥ 2 mm):
+  &lt; 10%: 56%; 10–20%: 63%; 20–30%: 69%; 30–50%: 69%; 50–100%: 72%; ≥ 100%: 76%. Por mm (P1): &lt; 2: 59%; 2–5: 64%; 5–10: 68%;
+  10–20: 73%; ≥ 20: 76%. Regras: ≥ 2 mm e ≥ 10% sinaliza 41% das revisões com 69% de acerto (contra 59% nas demais); ≥ 5 mm e ≥ 10%,
+  24% com 71%; ≥ 10 mm e ≥ 20%, 8% com 74%. O piso relativo de 10% é o que separa sinal de ruído.</li>
+<li><strong>F024. Consenso eleva o acerto</strong>: fração dos modelos que revisaram para o mesmo lado (&gt; 1 mm) × acerto do sentido da revisão média
+  (P1): &lt; 50%: 61%; 50–62%: 58%; 62–75%: 66%; 75–87%: 71%; ≥ 87% (7–8 de 8): 79%.</li>
+<li><strong>F025. Atualizar vale e determinísticos oscilam</strong>: a rodada de hoje erra 3–9% menos que a de ontem para os mesmos dias (P1 e P2).
+  Correlação entre revisões sucessivas do mesmo dia-alvo: GFS, GEFS e ECMWF controles −0,25 a −0,48 (vão e voltam); ECMWF ENS média
+  ≈ 0 até D+10 (a revisão persiste); AIFS cai de −0,15 (D+1) a −0,4 (D+10).</li>
+<li><strong>F026. Decomposição do erro (Murphy)</strong> (<code>notebooks/02_erro.ipynb</code>; Penta 1, rodadas 00Z de 12 meses, 18 bacias; dentro da
+  amostra). Erro majoritariamente de fase (quando/onde chove): 75–93% do EQM nos modelos físicos e de IA. Exceção: AIGEFS média, com
+  37% de amplitude (σ previsto = 63% do real) e viés −4,5 mm. Viés por pêntada: ECMWF média +5,2 e controle +5,7 mm; GEFS +4,0–4,1;
+  AIFS +3,0; AIFS ENS +2,1.</li>
+<li><strong>F027. O viés é da estação úmida</strong>: todos os modelos juntos, Penta 1, estação seca: viés −0,35 mm (0,1% do EQM); úmida: +7,9 mm,
+  <strong>30% do EQM é viés e 10% amplitude</strong> (σ previsto = 1,26 × real).</li>
+<li><strong>F028. Viés condicional (diário, D+1)</strong>: chuva fraca superestimada (previsto 0,5–2 mm → realizado 0,8–1,8 mm) e chuva forte
+  subestimada (realizado 20–40 mm → previsto 17–21 mm; realizado ≥ 40 mm → previsto 25 (GEFS) a 38 mm (ECMWF)). Viés de frequência:
+  dias ≥ 5–10 mm previstos 15–37% mais vezes que ocorrem em D+1 e 40–60% mais em D+5 (ECMWF, GEFS); AIGEFS prevê chuva forte raramente
+  (FBI 0,26 para 20 mm). ETS (acerto do dia de chuva): AIFS e AIFS ENS lideram em todos os limiares (ETS 0,44 do AIFS em 20 mm, D+1,
+  contra 0,21–0,22 de GEFS/GFS).</li>
+<li><strong>F029. Viés por bacia e estação</strong>: na úmida, positivo em todas as bacias e modelos (+2% a +78%), máximo no GEFS no Paranaíba
+  (+72 a +78%) e no Grande (+61%); menor no AIFS. Na seca, o sinal se divide: ECMWF segue molhado (até +112% no Baixo São Francisco);
+  GEFS, GFS e AIGEFS secos (−20% a −65% no Norte e Teles Pires). Uma correção de viés precisa ser por estação/regime.</li>
+<li><strong>F030. Teto de uma correção de viés (ORÁCULO, dentro da amostra)</strong>: escalar pela razão realizado/previsto por bacia e estação
+  reduziria o EAM da Penta 1 em 32–34% (ECMWF), 27% (GEFS), 20% (AIFS, GFS), 19% (AIFS ENS), 12% (AIGEFS). Multiplicativa sempre melhor
+  que aditiva. Ganho fora da amostra ainda não medido (seria um modelo; depende de pedido).</li>
+<li><strong>F031. Atraso chuva → ENA</strong> (<code>notebooks/03_chuva_ena.ipynb</code>; ENA bruta das usinas por bacia do ONS × chuva MERGE da bacia,
+  semanal, 2021–2024). Pico da correlação chuva(w−l) × ΔENA(w): Sul (Uruguai, Jacuí, Iguaçu) l = 0 (0,61–0,70) com recessão logo depois;
+  Paranaíba, Paranapanema, Tietê l = 0; Grande e Paraná l = 1; Tocantins l = 0–1; Madeira e Xingu l = 1–2; São Francisco espalhado até
+  l = 3 (pico 0,41).</li>
+<li><strong>F032. Efeito da chuva na ENA</strong> (ΔENA_w = c + Σβ_l·chuva_(w−l) + γ·ENA_(w−1), l = 0..4, por estação; dentro da amostra 2021–2024).
+  Efeito líquido, MWmed por 10 mm semanais, úmida / seca: Tocantins+Araguaia 792 / 123; São Francisco 718 / 32; Uruguai 713 / 1.575;
+  Iguaçu 556 / 598; Grande 467 / 101; Paraná 372 / 417; Paranaíba 363 / −8; Xingu 309 / 294; Madeira 249 / 150; Paranapanema 241 / 150;
+  Tietê 137 / 56; Jacuí 102 / 223. Na seca, chuva nas cabeceiras do SE e no NE quase não vira ENA; no Sul, vira o ano todo.</li>
+<li><strong>F033. Fora da amostra</strong> (coeficientes de 2021–2024 aplicados à chuva realizada de nov/2025–out/2026, 47 semanas): correlação entre
+  ΔENA prevista e realizada 0,92 (Jacuí), 0,85 (Uruguai), 0,82 (Paranaíba), 0,81 (Grande), 0,78 (Paraná), 0,77 (Tocantins), 0,75 (Tietê),
+  0,71 (Madeira), 0,69 (Xingu), 0,57 (Iguaçu), 0,56 (São Francisco), 0,55 (Paranapanema).</li>
+<li><strong>F034. Viés de chuva em MWmed</strong> (viés médio da Penta 1 na estação úmida × efeito da úmida; aproximação linear): soma das 12 bacias
+  ≈ +2,4 GWmed (AIFS ENS média), +2,6 (AIFS), +4,0 (GFS), +4,3 (ECMWF ENS média), +4,8 (ECMWF controle), +5,0 (GEFS controle), +5,1 (GEFS
+  média). Tocantins 0,5–1,1 GWmed e São Francisco 0,3–0,8 GWmed são as maiores parcelas.</li>
+<li><strong>F035. Divergência entre modelos × erro</strong> (<code>notebooks/04_confianca.ipynb</code>; Penta 1 e 2, consenso = média de ≥ 6 dos 8 modelos;
+  dentro da amostra). Por quintil de dispersão o erro do consenso vai de 0,5 a 16 mm (P1), mas a chuva prevista também (0,6 a 46 mm).
+  Controlando o nível (faixas de chuva prevista ≥ 5 mm), o terço de maior divergência erra 1,3–1,6× o de menor (P1) e 1,4–1,8× (P2).</li>
+<li><strong>F036. A divergência informa mais na seca</strong> (razão 1,5–2,0×) que na úmida (1,2–1,4×), porque na úmida os modelos erram juntos.</li>
+<li><strong>F037. A faixa entre os modelos não contém a chuva real na estação úmida</strong>: P1/P2 úmida — realizado dentro da faixa 40/42%, abaixo de
+  todos os modelos 54/54%, acima 6/4%; seca — dentro 64/68%, abaixo 17/20%, acima 18/12%. Pior no Madeira (57% abaixo de todos, P1).</li>
+<li><strong>F038. Eventos fortes</strong> (<code>notebooks/05_eventos.ipynb</code>; evento = pêntada no decil superior da chuva realizada da bacia, ~590 eventos;
+  alerta = previsão no decil superior do próprio modelo; dentro da amostra). CSI por início D+1 / D+5 / D+10: AIFS 0,56 / 0,44 / 0,26;
+  ECMWF ENS média 0,51 / 0,42 / 0,27; AIFS ENS média 0,50 / 0,38 / 0,26; ECMWF controle 0,49 / 0,38 / 0,21; GFS 0,42 / 0,33 / 0,19;
+  GEFS média 0,40 / 0,33 / 0,22; GEFS controle 0,40 / 0,32 / 0,18; AIGEFS 0,22 / 0,15 / 0,13.</li>
+<li><strong>F039. Detecção × falso alarme</strong>: AIFS POD 0,71 (D+1) com FAR 0,26; AIFS ENS POD 0,73 com FAR 0,38; AIGEFS POD 0,51 com FAR 0,72.
+  Em D+10, POD 0,30–0,48 em todos.</li>
+<li><strong>F040. Volume nos eventos</strong>: determinísticos ~95–113% do realizado até D+5 (AIFS 101% em D+1, 98% em D+5); médias de conjunto perdem
+  volume com a antecedência (AIFS ENS 99% → 87% → 66% em D+1/D+5/D+10; ECMWF ENS 109% → 104% → 89%); AIGEFS ~50%.</li>
+<li><strong>F041. Horizonte longo em mm não vence a climatologia</strong> (<code>notebooks/06_horizonte_longo.ipynb</code>; semanas D+15–21, 22–28, 29–34, 35–42;
+  17 bacias; climatologia 2000–2024; EC45 desde 23/12/2025, GEFS 35 e CFS desde 12/05/2026 — estes <strong>só estação seca</strong>; dentro da
+  amostra). Ganho bruto 1 − EAM/EAM_clima: EC45 seca −0,1% a −3,8%, úmida −16% a −28%; GEFS 35 −2% a −5%; CFS −5% a −9%.
+  Sem o viés médio (ORÁCULO): EC45 +6% a +8% (seca) e +10% a +15% (úmida); GEFS 35 ~0; CFS segue negativo (−5% a −9%).</li>
+<li><strong>F042. Viés chuvoso do longo prazo, misturado com um ano seco</strong>: EC45 prevê acima da climatologia em 9 de 10 meses (D+22–28: jan
+  53,6 × 44,7 mm/semana; set 28,9 × 15,3); viés contra o realizado +12 a +15 mm/semana na úmida, +3 a +4 na seca. A úmida 2025/26 choveu
+  19% abaixo da climatologia (27,2 × 33,5 mm/semana; realizado abaixo dela em ~75% das semanas). Com uma estação, não dá para separar
+  viés do modelo e anomalia do ano (n = 1). Correção fora da amostra exigiria hindcasts.</li>
+<li><strong>F043. A anomalia tem sinal na seca, não demonstrado na úmida</strong>: correlação (previsto − clima × realizado − clima), IC 95% bootstrap em
+  blocos de 14 dias de rodadas. Seca: EC45 0,41 (0,27–0,53) na semana 3 → 0,35 na semana 6; GEFS 35 0,36 → 0,28; CFS 0,30 → 0,19.
+  Persistência da anomalia de D−8..D−2: 0,06–0,14. EC45 e GEFS 35 vencem a persistência em todas as semanas (IC da diferença &gt; 0);
+  CFS só na semana 3. Úmida (EC45, 8 blocos): 0,08–0,16, IC inclui zero em 3 de 4 semanas. Por região (semana 3, seca): sinal no
+  Paraná (EC45 0,40, GEFS 35 0,39; persistência −0,11) e na Amazônia (0,45/0,52), Sul 0,28–0,34; São Francisco e Tocantins–Araguaia
+  sem conclusão (seca quase sem chuva, IC de negativo a ~0,7).</li>
+<li><strong>F044. Acerto do sinal engana no horizonte longo</strong>: com o realizado abaixo da climatologia em 60–75% das semanas, "sempre abaixo"
+  acerta 60–75% e a persistência 53–64%; EC45 bruto na úmida acerta 39–43% (pior que moeda, pelo viés chuvoso), 57–60% sem o viés
+  (oráculo). Para o longo prazo, avaliar pela correlação das anomalias, não pelo acerto do sinal.</li>
+<li><strong>F045. Qualidade do MERGE (preliminar × revisado): ainda sem dados</strong> (31/10/2026). O extrator guarda a versão anterior em
+  <code>data/raw/tempook/versoes/</code> quando um dos últimos dias muda, mas até agora nenhuma versão foi guardada (0 arquivos). A análise 07
+  fica pendente até acumular revisões (extração diária; ~2–3 semanas dão ~15 dias × 18 bacias de pares preliminar/revisado).</li>
+<li><strong>F046. ENA diária por modelo localizada (responde Q3):</strong> <code>Arquivos/ENA/</code> espelha a <code>bacia_ascii</code>, um <code>.tar.gz</code> por rodada:
+  <code>ENA/&lt;M&gt;_estat/&lt;M&gt;av_precip/&lt;AAAA-MM&gt;/ENA_&lt;M&gt;av_precip_&lt;AAAAMMDD&gt;.tar.gz</code> (médias; também <code>_vaz</code>, que difere &lt; 0,5% da <code>_precip</code>
+  na rodada de 29/10/2026), <code>ENA/&lt;det&gt;/&lt;AAAA-MM&gt;/ENA_&lt;det&gt;_&lt;AAAAMMDD&gt;.tar.gz</code> (AIFS, GFS00Z, ECHRES, AIGEFSav) e
+  <code>ENA/ECENSm/ECENSm00/...</code> (controles). Não existe para o MERGE nem <code>AIFSav_vaz</code>. Conteúdo: ENA em MWmed por <strong>subsistema</strong>,
+  <strong>REE</strong> (12), bacia (arquivos <code>SMP_*</code> com as usinas) e <strong>posto</strong> (~200), de D−1 até D+13 (D+14 nos NOAA; D+44 no EC45), além de
+  % da MLT diária e mensal. Gravação (BRT, rodada de 29/10/2026): AIFS 04h46, GFS 04h47, GEFS média 04h46, ECHRES 05h01, ECENS média
+  05h08, AIFS ENS 05h35, ECENS m00 06h11; <strong>EC45-PREL 10h10</strong> (depois do morning call, como a chuva, D008). Escala conferida: bacias
+  Paranapanema 9.284 × 9.218 (ONS, 28/10) e Iguaçu 19.428 × 20.340 (29/10). <strong>O valor inicial (D−1) é igual em todos os modelos e
+  não é a ENA do ONS</strong>: em 28/10, Sul 27.391 × 33.082 e Nordeste 3.081 × 2.482 MWmed (estimativa própria da Tempo OK; a medir).
+  Extração: <code>extracao_tempook_ena.py</code> (bruto em <code>data/raw/tempook/ena/</code>); leitura: <code>preparar_ena.py</code>; verdade: ENA do ONS por
+  subsistema e REE (<code>extracao_ons.py</code>).</li>
+<li><strong>F047. Profundidade do histórico (sonda de 31/10/2026, 1º dia de cada trimestre, rodada 00Z; responde Q6).</strong>
+  Chuva: ECENS média, ECHRES, GFS, CFS, GEFS 35 dias e <strong>EC45 definitivo</strong> (<code>ECENS45_estat</code>) desde out/2021; GEFS média desde jul/2021;
+  controles ECENS m00 e GEFS m00 desde out/2023; AIFS desde jan/2025; AIFS ENS, AIGEFS e EC45 preliminar só nos períodos já baixados
+  (F012); MERGE desde 2018. Arquivos até jan/2024 foram gravados em lote (27/08/2024 e 25/01/2024; F009); a partir de ~fev/2024 a
+  gravação é a do próprio dia (operacional). ENA por modelo (F046): desde abr/2024 (404 em jan/2024), gravação operacional; EC45 só
+  o definitivo. A lacuna de CFS e GEFS 35 antes de 12/05/2026 na base era do download, não da fonte.
+  <strong>Consequência:</strong> a estação úmida 2024/25 tem chuva e ENA operacionais e <strong>não foi usada</strong> em nenhuma das análises 01–06; serve de
+  teste fora da amostra das hipóteses da seção 8 já agora (rotulado "retroativo", pois os dados existiam antes do registro).
+  O ECHRES antes do ciclo 49r1 é o HRES de fato (modelo diferente do controle, F011).</li>
+<li><strong>F048. ENA prevista × ONS: alinhamento e ponto de partida</strong> (<code>notebooks/07_ena.ipynb</code>; rodadas 00Z 30/10/2025–31/10/2026; AIFS,
+  ECMWF ENS média e controle, GEFS média e controle, GFS; subsistemas; verdade = ENA bruta diária do ONS, versão consolidada).
+  Data alinhada: correlação das variações diárias com pico em defasagem 0 (0,73–0,74). O valor inicial (D−1) desvia do ONS em
+  6–7% (absoluto médio) no Sudeste, Sul e Norte, sem viés; no <strong>Nordeste na seca, −24% em média</strong> (p90 do desvio 35%); na úmida, +5%.</li>
+<li><strong>F049. Erro da ENA prevista por subsistema</strong> (EAM em % da ENA realizada; fora da amostra por rodada; persistência = ONS de D−2):
+  Sudeste/CO — D+1 empata com a persistência (~6–7%); em D+5 ~9% contra 13%; em D+10 ECMWF ENS média 9,8% (seca) e GEFS média/AIFS
+  ~10,5% (úmida); controles pioram rápido (GEFS controle 18,9% em D+10, úmida). Sul — persistência erra 22–42%; modelos 10–13% em D+1;
+  em D+10 AIFS 22,7% (úmida) e ECMWF ENS média 29,0% (seca); GEFS controle 45,9% (úmida). Norte — modelos ≥ persistência desde D+1.
+  Nordeste — na seca <strong>todos os modelos ~25% em qualquer antecedência</strong> (persistência 3–12%): erro do ponto de partida, não da chuva.
+  Viés na úmida com sinais opostos por família: AIFS e ECMWF ENS média abaixo (Sudeste −5% e 0%; Sul −7% e −5%); GEFS controle acima
+  (+11% e +19%). Na seca, todos negativos (Nordeste −26%, Sul −8% a −18%, Sudeste −5% a −11%). A chuva saiu molhada na úmida (F027)
+  e a ENA não sai inflada na mesma proporção: hipótese (não verificada) de que a conversão da Tempo OK e o ponto de partida absorvem
+  parte do viés.</li>
+<li><strong>F050. Corrigir o ponto de partida</strong> pelo desvio da rodada anterior (ONS de D−2 ÷ valor inicial da rodada de ontem; só passado):
+  Nordeste na seca −21 p.p. em D+1 e −18 p.p. em D+10 (de ~25% para ~4–8%); nos demais subsistemas entre −1 e +4 p.p. (o desvio
+  diário é ruído). Leitura: no Nordeste, ancorar a ENA prevista no último dado do ONS.</li>
+<li><strong>F051. API de mapas da Tempo OK</strong> (05/11/2026): <code>POST https://www.tempook.com/api/auth/</code> troca o <code>TEMPOOK_API_TOKEN</code> por um access
+  token (Bearer); <code>GET https://apitok.tempook.com/maps/download/maps</code> devolve <code>[{file_name, url}]</code> com link assinado de <strong>5 minutos</strong>
+  para um PNG (1182 × 1441, com legenda e logo). Especificação em <code>https://apitok.tempook.com/maps/openapi.json</code>; opções em
+  <code>/maps/filters?view=maps</code>. Precipitação: <code>adjustment_id</code> none | anom | anom_perc; integração 1D a 45D, <code>W-SAT</code> (semana operativa),
+  <code>1MS</code>; camadas <code>tok_basins</code> e <code>tok_basins_values</code> (bacias da Tempo OK com o valor em mm), mesorregiões, estados, regiões de opinião.
+  Modelos incluem AIFS, AIFSav, AIGEFSav, ECENSav, ECENSm00, GEFSav, GFS00Z, EC45, CFS, MERGE, IMERG; <strong>não há GEFS controle</strong>.
+  Janela: <code>start_date</code> = D dá 12h de D a 12h de D+5 = nossa Penta 1 (D+1 a D+5, F007). Pedido além do horizonte devolve
+  "No data found". Diferença entre rodadas só pelo <code>POST /comparator</code>, que <strong>cria um objeto na conta</strong> (não usado).</li>
+<li><strong>F010. Lacuna no MERGE:</strong> a bacia 17 (Baixo São Francisco) falta nos arquivos de 11 a 25/10/2026.</li>
+</ul>
+</section><section><h2>Modelos</h2>
+<p>Não há modelo chuva → ENA. O "modelo" aqui é a <strong>avaliação</strong>: baseline primeiro.
+- <strong>Baselines para o acerto:</strong> persistência (a chuva/ENA de ontem), climatologia (média histórica do dia/pêntada) e a
+  média simples dos modelos (consenso). Um modelo só vale o que ganha delas.</p>
+</section><section><h2>Backtest</h2>
+<p>Desenho a fechar após conhecer os dados. Princípios já fixados:
+- Cada <strong>rodada</strong> de cada modelo é guardada com a data/hora de emissão e nunca substituída pela versão revisada.
+- Erro de uma previsão com antecedência k é medido só contra o realizado do dia-alvo (emissão + k).
+- Métricas: erro absoluto médio e viés por modelo, bacia/submercado, antecedência e pêntada; correlação; e a
+  <strong>estabilidade</strong> (quanto a previsão muda de uma rodada para a seguinte), que é o que o morning call acompanha.</p>
+</section><section><h2>Decisões</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Data</th>
+<th>Decisão</th>
+<th>Motivo</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D001</td>
+<td>2026-10-30</td>
+<td>Modelos, rodada 00Z: médias ECENS, GEFS, AIFS ENS, AIGEFS (<code>*_estat</code>/<code>AIGEFSav</code>); controles m00 de ECENS e GEFS (de AIFS ENS e AIGEFS se existirem na Tempo OK; não há <code>AIFSm</code>/<code>AIGEFSm</code> na listagem); determinísticos ECHRES, GFS00Z, AIFS; ECENS45 (média) para pêntadas; verdade MERGE</td>
+<td>Arthur + proposta; ver <code>modelos_meteorologicos.md</code></td>
+<td>adotada (controles de AIFS ENS/AIGEFS a localizar)</td>
+</tr>
+<tr>
+<td>D024</td>
+<td>2026-11-05</td>
+<td>Variante de teste <code>web/chuva/index_mapa_tok.html</code>: na seção de mapas, PNGs prontos da Tempo OK (<code>mapas_tok.py</code>, camadas de bacias com valores) no lugar do mapa calculado; "variação" = mapas da rodada de hoje e da comparada lado a lado, mesmas janelas; resto da página igual. Imagens e manifesto fora do git (licenciados)</td>
+<td>pedido do Arthur para comparar com o mapa calculado</td>
+<td>em teste</td>
+</tr>
+<tr>
+<td>D023</td>
+<td>2026-10-31</td>
+<td>Resumo “molhou ou secou” no topo (categorias e depois números por região × pêntada × modelo, com Leitura por consenso) <strong>testado e removido</strong>: a página começa pelos mapas. Na tabela colapsada dos mapas, botões Total (P1 a P3) / Penta 1 / Penta 2 / Penta 3 (os números de cada pêntada dentro da célula foram testados e confundiam)</td>
+<td>o Arthur preferiu manter os mapas como primeira visão</td>
+<td>removida</td>
+</tr>
+<tr>
+<td>D022</td>
+<td>2026-10-31</td>
+<td>Dispersão: mudança do modelo selecionado = <strong>bolinha pequena e clara</strong> (rodada de comparação) + <strong>linha</strong> + <strong>bolinha cheia</strong> (hoje), na cor do modelo; sem linha quando mudou menos de 1 mm (variação V3). Mapas abrem com “só o selecionado”</td>
+<td>escolhida pelo Arthur entre 11 variações lado a lado (anel, setas, barras pelo sentido, degradê, Δ escrito e a versão original)</td>
+<td>adotada</td>
+</tr>
+<tr>
+<td>D021</td>
+<td>2026-10-31</td>
+<td>Dispersão: cada modelo tem uma cor (8 cores da paleta de referência, ordem fixa), mostrada como bolinha na lista; o <strong>modelo em destaque</strong> assume a sua cor (ponto de hoje, anel de comparação e linha); os demais pontos seguem cinza</td>
+<td>pedido do Arthur, depois de testar cor nos extremos (poluía). Com um só modelo colorido por vez, os pares de cor parecidos (validador: vermelho×laranja ΔE 7) nunca aparecem juntos no gráfico</td>
+<td>em teste</td>
+</tr>
+<tr>
+<td>D020</td>
+<td>2026-10-31</td>
+<td>Fundo dos cartões dos mapas: meio caminho entre a superfície e o cinza da paleta (<code>--bg</code>), com borda fina; segue o tema</td>
+<td>escolhido pelo Arthur numa escala de 9 passos (branco → cinza da paleta): separa os mapas do bloco sem apagar as bacias de variação perto de zero</td>
+<td>adotada</td>
+</tr>
+<tr>
+<td>D019</td>
+<td>2026-10-31</td>
+<td><strong>Teles Pires total</strong> (id 100, agregada sintética = Alto 37 + Baixo 38, chuva média ponderada pela área; contorno = união) no lugar das partes, em gráficos e tabelas; 18 bacias acompanhadas. Acumulado × climatologia volta à divisão macro (Paraná, São Francisco, Tocantins–Araguaia, Amazônia, Sul), sem as bacias sem climatologia (Teles Pires), com “mês anterior” e “mês atual” até o fim da previsão (marcador no fim do mês). Dispersão volta ao cinza + destaque azul, com a lista de modelos à direita. Tabelas compactas</td>
+<td>pedido do Arthur</td>
+<td>adotada</td>
+</tr>
+<tr>
+<td>D018</td>
+<td>2026-10-31</td>
+<td>Morning call: filtros em cada seção (sem barra central); mapas com rótulo Penta 1/2/3 e tabela colapsável de todos os modelos × pêntadas; dispersão com <strong>cor por centro</strong> (azul ECMWF, laranja NOAA) e <strong>forma por tipo</strong> (◆ determinístico, ● média, ■ controle, ▲ conjunto de IA), lista vertical de modelos como seletor; acumulado × climatologia agrupado por <strong>submercado</strong> (subsistema da planilha); EC45 abre em variação (rodada de hoje × anterior) com botão para previsão; escala dos mapas no percentil 95</td>
+<td>pedido do Arthur. Oito cores distintas não passam no validador de paleta para gráfico de pontos (todos os pares); duas cores + forma passam com folga (ΔE ≥ 24)</td>
+<td>adotada</td>
+</tr>
+<tr>
+<td>D017</td>
+<td>2026-10-31</td>
+<td>Morning call reorganizado: (1) mapas por pêntada no topo (grade de 3 modelos — AIFS, ECMWF ENS média, GEFS média — ou só o selecionado; número dentro das 19 bacias; variação ou prevista; na variação o 3º bloco vai até o último dia coberto pelas duas rodadas); (2) dispersão de todos os modelos; (3) <strong>chuva acumulada × climatologia</strong> por bacia (mês atual, 2, 3 e 6 meses; realizada MERGE + dia de hoje pela rodada de ontem + prevista), com % da normal e botão de <strong>emenda com o longo prazo da mesma família</strong> (ECMWF/AIFS → EC45; NOAA → GEFS 35 dias; o CFS não emenda); (4) EC45 por pêntada. Cards de resumo removidos</td>
+<td>pedido do Arthur: a mesa quer o mapa no topo e compacto e o acumulado contra a normal; emendar modelos de famílias diferentes não é razoável</td>
+<td>adotada</td>
+</tr>
+<tr>
+<td>D016</td>
+<td>2026-10-31</td>
+<td><strong>Horizonte longo</strong> em semanas a partir de D+15 (D+15–21, 22–28, 29–34, 35–42) com EC45, GEFS 35 dias e CFS (médias). Duas medidas: (1) erro comparado com a <strong>climatologia</strong> como previsão sem modelo (ganho = 1 − erro do modelo ÷ erro da climatologia; abaixo de zero o modelo não informa mais que a média histórica) e (2) <strong>acerto do sinal da anomalia</strong> (acima/abaixo da climatologia; ignora casos a menos de 10% da normal). Bacias sem climatologia (Teles Pires) ficam fora dessa tabela</td>
+<td>discussão com o Arthur: vencer a climatologia é barreira mínima, não critério de escolha; o uso do horizonte longo na mesa é o sinal da anomalia</td>
+<td>adotada</td>
+</tr>
+<tr>
+<td>D015</td>
+<td>2026-10-31</td>
+<td>Formato das tabelas de acerto: <strong>opção 2</strong> (resumo do melhor por horizonte em cima, erro por janela embaixo); a unificada sai</td>
+<td>o trader lê o resumo primeiro e desce para o detalhe se quiser</td>
+<td>adotada (Arthur)</td>
+</tr>
+<tr>
+<td>D014</td>
+<td>2026-10-30</td>
+<td>Horizontes do acompanhamento: <strong>D+1</strong>, <strong>D+1 a D+3</strong> e <strong>D+1 a D+5</strong> (acumulados desde o dia seguinte); depois blocos de 5 dias (D+6–D+10, D+11–D+15; além de D+15 só o EC45, comparado com referências). Substitui D+1–3/D+4–7/D+8–14 (F017). Modelos de 14 dias (AIFS, ECMWF ENS, AIFS ENS) não completam D+11–D+15. Placar diário com D+1 (padrão) e D+1–D+3</td>
+<td>pedido do Arthur: é como a mesa lê (“quem acertou o dia seguinte”)</td>
+<td>adotada</td>
+</tr>
+<tr>
+<td>D013</td>
+<td>2026-10-30</td>
+<td>Acerto por <strong>período</strong> (último dia, 7, 15, 30, 60 dias, 12 meses) na página de modelos: período de N dias = previsões cujo horizonte terminou nos últimos N dias com MERGE; entram os modelos com previsão em ≥ 95% dos pares rodada × bacia; base = as <strong>19 bacias acompanhadas</strong> (os números de 12 meses diferem de F013/F017, que usaram as 40 folhas); IC só com ≥ 5 rodadas. Opção 1 (tabela unificada) e opção 2 (duas tabelas) ficam lado a lado até o Arthur escolher; placar diário fixo em D+1–D+3; linha “últimos 7 dias” no morning call</td>
+<td>a mesa quer saber quem acerta no regime de tempo atual; períodos curtos têm muito ruído e são rotulados</td>
+<td>adotada (formato da tabela pendente)</td>
+</tr>
+<tr>
+<td>D012</td>
+<td>2026-10-30</td>
+<td>Duas páginas: <code>web/chuva/index.html</code> (morning call da mesa: objetiva, todos os modelos lado a lado, mapa, EC45, uma linha de “em quem confiar”) e <code>web/chuva/modelos.html</code> (assertividade: melhor modelo por horizonte com diferença pareada, evolução do erro, ranking por janela e por bacia, representatividade)</td>
+<td>públicos diferentes: a mesa precisa de leitura em 2–3 minutos</td>
+<td>adotada (Arthur)</td>
+</tr>
+<tr>
+<td>D011</td>
+<td>2026-10-30</td>
+<td>Página: representatividade mostrada <strong>agregada por bacia do ONS</strong> (F015), como referência e explicação ao usuário; mapas, variações e ranking pelas <strong>19 bacias separadas</strong> (D010). A tabela por parte (F016) não vai para a página</td>
+<td>a ENA por parte distorce a cascata (F016); o agregado é robusto</td>
+<td>adotada (Arthur)</td>
+</tr>
+<tr>
+<td>D010</td>
+<td>2026-10-30</td>
+<td><strong>19 bacias prioritárias:</strong> Alto (20) e Baixo (19) Paraná; Paranaíba (4) e Grande (6) agregados; Alto (16), Médio (18) e Baixo (17) São Francisco; Alto (21) e Baixo (27) Tocantins, Araguaia (34); Madeira (26), Xingu (28), Alto (37) e Baixo (38) Teles Pires; Iguaçu (2), Uruguai (10), Jacuí (3); Paranapanema (5); <strong>Tietê (8)</strong>, incluído depois (F015). As demais ficam em segundo plano</td>
+<td>relevância energética (Q9: ENA e EARmax do ONS) + divisão pela resposta hidrológica distinta das partes</td>
+<td>adotada (Arthur)</td>
+</tr>
+<tr>
+<td>D009</td>
+<td>2026-10-30</td>
+<td>Unidade de avaliação = <strong>bacia</strong> (as 45, com IC 90% por reamostragem de rodadas); resumo geral = média das bacias <strong>folha</strong> com peso igual; submercado só para visualização (média por área, D005)</td>
+<td>uma bacia afeta mais de um submercado; a média por área esconde erros que se compensam (Arthur + concordância)</td>
+<td>adotada</td>
+</tr>
+<tr>
+<td>D008</td>
+<td>2026-10-30</td>
+<td>Morning call inclui o <strong>EC45 da rodada de D−1</strong> (rotulado "rodada de ontem"); às ~10h, nova comunicação com o EC45 de D. Usar <code>ECENS45-PREL</code> (chega primeiro; conteúdo idêntico ao <code>ECENS45</code>, F006)</td>
+<td>às 8h30 não há outra informação para as semanas 3–6</td>
+<td>adotada (Arthur)</td>
+</tr>
+<tr>
+<td>D007</td>
+<td>2026-10-30</td>
+<td>Previsão "do morning call" = a última rodada <strong>gravada no storage antes das 08h30 BRT (11h30 UTC)</strong></td>
+<td>morning call 08h30–09h; F005</td>
+<td>adotada</td>
+</tr>
+<tr>
+<td>D002</td>
+<td>2026-10-29</td>
+<td>Código da funcionalidade: <code>chuva_afluencia</code></td>
+<td>proposta; decisão do Arthur</td>
+<td>pendente de confirmação</td>
+</tr>
+<tr>
+<td>D003</td>
+<td>2026-10-29</td>
+<td>Não construir modelo chuva → ENA; usar a ENA pronta da Tempo OK</td>
+<td>Arthur</td>
+<td>adotada</td>
+</tr>
+<tr>
+<td>D004</td>
+<td>2026-10-29</td>
+<td>Ingestão em fonte nova no <code>energia-data-ingestion</code>, não no <code>tempook-ena</code></td>
+<td><code>tempook-ena</code> é mensal de longo prazo</td>
+<td>proposta</td>
+</tr>
+<tr>
+<td>D005</td>
+<td>2026-10-29</td>
+<td>Agregar chuva por submercado só com bacias <strong>folha</strong> (40 das 45); as agregadas (1, 4, 6, 7, 9) só para exibição</td>
+<td>F001: agregada = soma das partes; somar tudo dupla-conta</td>
+<td>revista por D009: vale só para visualização; testar se o valor da agregada é a média das partes</td>
+</tr>
+<tr>
+<td>D006</td>
+<td>2026-10-29</td>
+<td>Cadastro e contornos em <code>data/processed/bacias.{parquet,geojson}</code>, gerados por <code>chuva_afluencia_analytics.bacias</code>; contornos simplificados a 0,01° (~1 km)</td>
+<td>mapa leve para a página</td>
+<td>adotada</td>
+</tr>
+</tbody>
+</table></div>
+</section><section><h2>Limitações e questões em aberto</h2>
+<ul>
+<li><strong>Q1.</strong> Quais modelos e arquivos existem em <code>bacia_ascii</code> (formato, rodadas por dia, horizonte, cobertura histórica)?
+  <strong>Parcial:</strong> token disponível e válido; formato do AIFS conhecido (F002). Falta saber quais modelos existem (o
+  endpoint pode não listar pastas), as rodadas por dia, o horizonte dos demais e o histórico.</li>
+<li><strong>Q2.</strong> Qual a fonte da <strong>chuva realizada</strong>, e há versão em tempo real (acumulado do dia)? Tempo OK ou outra?</li>
+<li><strong>Q3.</strong> Onde está a <strong>ENA diária por modelo</strong> da Tempo OK (pasta, formato, bacia ou submercado)? <strong>Respondida (F046).</strong>
+  Em aberto: o que é a variante <code>_vaz</code> e como a Tempo OK obtém o valor inicial (D−1).</li>
+<li><strong>Q4.</strong> Definição da <strong>pêntada</strong> usada pela mesa (blocos fixos do mês? semana operativa?) e da conversão
+  bacia → submercado. Conferir na fonte oficial antes de usar.</li>
+<li><strong>Q5.</strong> <em>(Respondida em parte.)</em> O <code>.dat</code> é série por bacia, não grade; o mapa usa os contornos recebidos
+  (D006). Em aberto: origem dos contornos, bacia 45 (UHE Suíça) sem polígono, e se o valor das bacias agregadas é a
+  média das partes (D005).</li>
+<li><strong>Q7.</strong> <code>d0</code> é o dia da emissão ou o dia seguinte? O valor é acumulado de 24 h (e em qual fuso/hora de corte)?
+  Decide a antecedência D+k do ranking. <strong>Respondida com os dados (F007):</strong> <code>dk</code> da rodada de D = <code>MERGE_&lt;D+k+1&gt;</code>
+  (janela 12Z–12Z). Falta repetir para os demais modelos.</li>
+<li><strong>Q9.</strong> Quais bacias recebem foco (e quais ficam em segundo plano)? Decidir <strong>depois da primeira rodada do
+  ranking</strong> (Arthur, 2026-10-30). Critério proposto: relevância energética, não área (participação na ENA do SIN,
+  EARmax dos reservatórios, sensibilidade do preço segundo a mesa); números a conferir na fonte oficial.
+  <strong>Números (2026-10-30, <code>relevancia.py</code>, ONS dados abertos):</strong> participação na ENA bruta média 2021–2025 /
+  no EARmax do SIN: Amazonas 20,2% / — (fio d'água); Paraná 19,9 / 1,3; Tocantins 13,0 / 17,0; São Francisco
+  8,2 / 18,4; Uruguai 7,5 / 2,2; Iguaçu 7,5 / 3,4; Grande 6,2 / 17,2; Paranaíba 6,1 / 27,4; Paranapanema 2,2 / 4,4;
+  Jacuí 1,8 / 1,1; Tietê 1,6 / 3,3; Paraíba do Sul 1,5 / 2,6; demais &lt; 1,1 / &lt; 1,1. Proposta de prioridade 1
+  (≥ 5% da ENA ou ≥ 10% do EARmax): Paranaíba, Grande, São Francisco, Tocantins, Paraná, Iguaçu, Uruguai e o
+  grupo Amazonas (Madeira, Xingu, Teles Pires). Mapeamento ONS → Tempo OK inferido pelos nomes; aguarda decisão.</li>
+<li><strong>Q8.</strong> Pastas <code>*m</code> são <strong>membros</strong> (m00 = controle; m01 confirmado) e <code>*_estat/*av_precip</code> provavelmente a
+  média do conjunto. Ver <code>docs/modelos_meteorologicos.md</code>. O que são <code>ECENS45-PREL</code>, <code>TOK10</code>, <code>TOKOBS</code>,
+  <code>PSATONS</code> e as variantes <code>-GFS</code>/<code>-TOK10</code> do observado?</li>
+<li><strong>Q6.</strong> Histórico: quantos dias de rodadas passadas a Tempo OK guarda? Define o tamanho do backtest. <strong>Respondida (F047).</strong></li>
+</ul>
+</section><section><h2>Hipóteses pré-registradas para a estação úmida 2026/27</h2>
+<p>Registradas em 31/10/2026, <strong>antes</strong> de existirem os dados do teste. Origem: análises 01–06 (F021–F044), todas dentro da amostra e
+com uma única estação úmida (2025/26, ~19% abaixo da climatologia, F042). O teste é <strong>fora da amostra</strong> por construção.</p>
+<p><strong>Amostra do teste:</strong> rodadas 00Z de 01/11/2026 a 30/04/2027 (estação úmida pela mesma definição: meses 11–4), mesmas 18 bacias e os
+mesmos 8 modelos de <code>revisoes.MODELOS</code>; verdade = MERGE revisado. Leitura final quando o último alvo tiver MERGE revisado (~meados de
+maio/2027). Uma leitura intermediária com as rodadas de nov/2026–jan/2027 é permitida, rotulada "intermediária", e <strong>não</strong> decide nada.
+<strong>Código:</strong> as mesmas funções e parâmetros das análises (<code>revisoes</code>, <code>erro</code>, <code>confianca</code>, <code>eventos</code>, <code>longo</code>, <code>chuva_ena</code>), na versão
+do commit que registrar esta seção. Qualquer mudança de método depois disso é anotada aqui, com motivo, e o resultado com o método
+original também é reportado.
+<strong>Contexto obrigatório no resultado:</strong> a anomalia da estação 2026/27 (realizado ÷ climatologia, média das bacias), para separar o que
+é do modelo do que é do ano.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Origem</th>
+<th>Hipótese (Penta 1 = D+1..D+5, salvo indicação)</th>
+<th>Confirma se</th>
+<th>Refuta se</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>H1</td>
+<td>F023</td>
+<td>Revisões abaixo de 10% da previsão anterior são ruído; o piso relativo separa sinal de ruído</td>
+<td>acerto do sentido (ontem ≥ 2 mm): grupo ≥ 2 mm e ≥ 10% supera o grupo &lt; 10% em ≥ 8 p.p.</td>
+<td>diferença &lt; 4 p.p.</td>
+</tr>
+<tr>
+<td>H2</td>
+<td>F024</td>
+<td>Consenso de revisão eleva o acerto</td>
+<td>7–8 de 8 modelos no mesmo lado: acerto ≥ 72% e ≥ 10 p.p. acima do grupo &lt; 50%</td>
+<td>acerto do grupo 7–8 &lt; 65%</td>
+</tr>
+<tr>
+<td>H3</td>
+<td>F022</td>
+<td>Médias de conjunto revisam com eficiência; determinísticos e controles exageram</td>
+<td>β médio (ECMWF ENS média, AIFS ENS média, GEFS média) − β médio (GFS, GEFS controle, ECMWF controle) ≥ 0,10</td>
+<td>diferença ≤ 0</td>
+</tr>
+<tr>
+<td>H4</td>
+<td>F025</td>
+<td>Atualizar para a rodada de hoje reduz o erro</td>
+<td>EAM(hoje) &lt; EAM(ontem), mesmos alvos, em ≥ 7 de 8 modelos (P1)</td>
+<td>em ≤ 4 de 8</td>
+</tr>
+<tr>
+<td>H5</td>
+<td>F027, F029, F037</td>
+<td>O viés molhado da úmida é <strong>do modelo</strong>, não só do ano seco</td>
+<td>viés da P1 &gt; 0 em ≥ 6 de 8 modelos <strong>e</strong> realizado abaixo de todos os modelos em ≥ 35% dos casos</td>
+<td>viés ≤ 0 em ≥ 4 de 8 modelos</td>
+</tr>
+<tr>
+<td>H6</td>
+<td>F035, F036</td>
+<td>A divergência entre modelos indica incerteza além do nível previsto</td>
+<td>terço de maior divergência erra ≥ 1,2× o de menor, em todas as faixas de chuva prevista ≥ 5 mm (P1)</td>
+<td>razão &lt; 1,1 em metade ou mais das faixas</td>
+</tr>
+<tr>
+<td>H7</td>
+<td>F038</td>
+<td>O AIFS é o melhor detector de eventos fortes no curto prazo; o AIGEFS, o pior</td>
+<td>CSI do AIFS entre os 2 maiores em D+1 e D+5; AIGEFS o menor</td>
+<td>AIFS fora dos 3 maiores em D+1 ou D+5</td>
+</tr>
+<tr>
+<td>H8</td>
+<td>F028</td>
+<td>AIFS e AIFS ENS acertam mais o dia de chuva forte</td>
+<td>ETS em 20 mm, D+1: AIFS e AIFS ENS acima de GFS e GEFS média</td>
+<td>algum dos dois abaixo de GFS ou GEFS média</td>
+</tr>
+<tr>
+<td>H9</td>
+<td>F043</td>
+<td>(pergunta aberta) A anomalia do EC45 tem sinal na úmida</td>
+<td>correlação das anomalias na semana 3 (D+15–21) &gt; 0 com IC 95% em blocos acima de zero</td>
+<td>IC inclui zero nas semanas 3 e 4 (não refuta a existência de sinal; apenas não o demonstra)</td>
+</tr>
+<tr>
+<td>H10</td>
+<td>F033</td>
+<td>A resposta chuva → ENA de 2021–2024 continua valendo</td>
+<td>correlação ΔENA prevista × realizada (coeficientes 2021–2024, chuva realizada) ≥ 0,5 em ≥ 10 de 12 bacias, semanas de nov/2026–abr/2027</td>
+<td>≥ 0,5 em ≤ 7 de 12</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Teste retroativo (F047):</strong> as mesmas hipóteses e critérios valem para a úmida <strong>2024/25</strong> (rodadas de 01/11/2024 a 30/04/2025),
+que não entrou em nenhuma análise. Rotulado "retroativo" (os dados existiam antes do registro, mas não foram olhados). Modelos
+disponíveis: ECMWF ENS média e controle, GEFS média e controle, GFS, ECHRES (ainda HRES) e AIFS a partir de jan/2025; sem AIFS ENS
+e AIGEFS. Nas hipóteses que citam 8 modelos, os limiares viram proporção (7 de 8 → 7/8 dos disponíveis); H7 e H8 só com os
+modelos presentes; H9 com o EC45 definitivo.</p>
+<p>O que <strong>não</strong> foi pré-registrado e por quê: ganho de uma correção de viés fora da amostra (seria um modelo; depende de pedido);
+ranking geral de EAM entre modelos (já acompanhado continuamente por <code>avaliar.py</code>).</p></section>

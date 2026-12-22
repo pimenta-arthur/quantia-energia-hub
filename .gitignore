@@ -1,2 +1,5 @@
 .DS_Store
 __pycache__/
+
+# Chuva (Tempo OK): dados pagos, ficam fora do repositório público
+dados/chuva_afluencia/

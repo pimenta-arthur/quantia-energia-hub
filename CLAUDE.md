@@ -8,6 +8,8 @@ com abas, inspetor à direita, paleta Ctrl+K, teclado). Responder sempre em port
 - **Referência de funcionalidades e de conta: o Quant Energia App** (`~/projects/quant-energia-app`, rodando em
   http://127.0.0.1:8000). É o "pai": tudo deriva dele. Leitura só de `web/` e `data/serving/`; nunca escrever lá.
   Ao trazer uma página, abrir a do app, comparar e **explicar a proposta antes de construir**.
+- **Chuva (22/12/26):** a página da chuva vem do `~/projects/chuva-afluencia-analytics` (`web/chuva/` e os dados que ela
+  lê), autorizado pelo Arthur: só leitura, nunca escrever lá. Mesmo método: copiar para `dados/`/`app/`, comparar e explicar.
 - Referência de forma: o terminal (variante 08 do `~/projects/quantia-ui-lab`): compacidade, tudo numa tela, inspetor
   denso sem rolagem interna. Experimentos e comparações A/B continuam no laboratório; aqui entra o que for escolhido.
 - Contas do app copiadas **sem alteração** (`app/<função>/*_conta.js`); não mudar método ao portar.

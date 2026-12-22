@@ -637,7 +637,7 @@ function chaveTab(t, nc) {
 const larguraUtil = el => { const cs = getComputedStyle(el); return el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); };
 function rolaX(el) { for (let p = el.parentElement; p && p.id !== "vista"; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if (o === "auto" || o === "scroll") return true; } return false; }
 function travarTabela(t) {
-  if (!t.isConnected || !t.offsetParent || t.classList.contains("solta") || t.classList.contains("aperta")) return;   // aperta: cabe pelo CSS (cabeçalho quebra linha)
+  if (!t.isConnected || !t.offsetParent || t.classList.contains("solta") || t.classList.contains("aperta") || t.closest(".chu")) return;   // aperta: cabe pelo CSS (cabeçalho quebra linha); .chu: páginas da chuva, com o desenho de lá
   if (!t.dataset.trava && getComputedStyle(t).tableLayout === "fixed") return;   // já tem colunas definidas no CSS (curva, cotação, grade do Mercado)
   const { nc, ref } = colunasDe(t); if (!ref || nc < 2) return;
   const k = chaveTab(t, nc), soma = a => a.reduce((x, y) => x + y, 0); let w = LARG.get(k);
@@ -849,6 +849,7 @@ const ICO = {
   nen: '<path d="M2.5 4.5h11M2.5 11.5h11"/><path d="M5 2.5v4M11 9.5v4"/>',
   mp: '<path d="M2 13.5h12"/><path d="M3.5 11V8M6.5 11V5.5M9.5 11V7M12.5 11V3.5"/>',
   hyd: '<path d="M8 2.2c2.6 3.2 4.2 5.4 4.2 7.4a4.2 4.2 0 0 1-8.4 0c0-2 1.6-4.2 4.2-7.4z"/>',
+  chu: '<path d="M4.5 9.5a3 3 0 0 1 .4-6 4 4 0 0 1 7.4 1.2 2.4 2.4 0 0 1-.3 4.8z"/><path d="M5.5 11.5l-.8 2M8.5 11.5l-.8 2M11.5 11.5l-.8 2"/>',
   mkt: '<rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M2 6h12M6 6v7.5M10 6v7.5"/>',
   res: '<path d="M3 13.5V3.5a1 1 0 0 1 1-1h6l3 3v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M5.5 8h5M5.5 10.5h3.5"/>',
 };
