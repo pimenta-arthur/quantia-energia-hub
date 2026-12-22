@@ -785,7 +785,7 @@ Q.grafico = function (el, o) {
     };
     const idx = ev => { const r = svg.getBoundingClientRect(); const px = (ev.clientX - r.left) * (w / r.width); return Math.max(0, Math.min(N - 1, Math.floor((px - m.l) / bw))); };
     alvo.addEventListener("pointermove", ev => { mirar(c.eixo, xs[idx(ev)], c); if (!c.eixo) c.marcar(xs[idx(ev)], true); });
-    alvo.addEventListener("pointerleave", () => { if (c.eixo) mirar(c.eixo, null, c); else c.marcar(null); });
+    alvo.addEventListener("pointerleave", () => { if (c.eixo) mirar(c.eixo, null, c); else c.marcar(null, true); esconderDica(false); });   // sem mira compartilhada a dica ficava presa
     if (o.clique) { alvo.style.cursor = "pointer"; alvo.addEventListener("click", ev => o.clique(xs[idx(ev)], idx(ev))); }
   }
   desenhar(); el.style.minHeight = "";

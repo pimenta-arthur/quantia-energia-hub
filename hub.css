@@ -1602,3 +1602,4 @@ table.hj-calor tr.hj-dlt td { color: var(--ink); font-weight: 600; } table.hj-ca
 .tab.mp-mm tr.mp-futuro th { color: var(--s1); }
 .tab.mp-mm td.num { text-align: center; }
 .tab.mp-mm th, .tab.mp-mm td { padding: 3px 2px; font-size: 11.5px; } .tab.mp-mm thead th { font-size: 11px; }
+.mp-semp { color: var(--ink-3) !important; }
