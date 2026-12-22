@@ -83,6 +83,23 @@ def escopo(css):
     return "".join(out)
 
 
+# remendos de apresentação nas páginas (nunca nas contas): cada um precisa casar, senão o script para (a página de lá mudou)
+REMENDOS = {
+    "ena": [  # valor escrito no fim da curva do modelo em destaque e no último realizado (regra do hub: valores escritos)
+        ("      // cruz e tooltip por dia\n",
+         "      if (!evo && sel.length === 1) {  // [hub] valores escritos no fim da curva\n"
+         "        const ip = hoje[est.ref].findLastIndex(v => v != null), io = ons.findLastIndex(v => v != null);\n"
+         "        if (ip >= 0) S(svg, \"text\", { x: x(dias[ip]) - 2, y: y(hoje[est.ref][ip]) - 7, \"text-anchor\": \"end\", class: \"forte chu-rot\" }, n(hoje[est.ref][ip]));\n"
+         "        if (io >= 0) S(svg, \"text\", { x: x(dias[io]) - 2, y: y(ons[io]) - 7, \"text-anchor\": \"end\", class: \"chu-rot\" }, n(ons[io]));\n"
+         "      }\n"
+         "      // cruz e tooltip por dia\n"),
+    ],
+    "modelos": [  # o modelo em destaque leva o valor da média móvel no fim da linha
+        ("class: dest ? \"forte\" : null }, nomeCurto(p))",
+         "class: dest ? \"forte\" : null }, dest ? `${nomeCurto(p)} ${n(ser[p][ult], 1)}` : nomeCurto(p))"),
+    ],
+}
+
 PAGS = {"chuva": "index.html", "ena": "ena.html", "modelos": "modelos.html"}
 partes, estilos = {}, []
 base = (WEB / "padrao/base.css").read_text(encoding="utf-8") + "\n" + (WEB / "padrao/painel.css").read_text(encoding="utf-8")
@@ -93,6 +110,9 @@ base = re.sub(r":root\[data-theme=\"dark\"\]\s*\{.*?\}", "", base, count=1, flag
 estilos.append(escopo(base))
 for nome, arq in PAGS.items():
     main, css, js = pagina(arq)
+    for velho, novo in REMENDOS.get(nome, []):
+        assert js.count(velho) == 1, f"remendo não casou em {arq}: {velho[:50]!r}"
+        js = js.replace(velho, novo)
     partes[nome] = (main, js)
     estilos.append(f"/* {arq} */\n" + escopo(re.sub(r":root\s*\{[^}]*--mod-1[^}]*\}|@media \(prefers-color-scheme: dark\)\s*\{\s*:root[^}]*\}\s*\}|:root\[data-theme=\"dark\"\]\s*\{[^}]*\}", "", css)))
 
@@ -114,7 +134,9 @@ TOKENS = """/* cores e fontes do padrão da chuva ligadas às do hub (seguem o t
 js = ["/* gerado por ferramentas/copiar_chuva.py a partir de web/chuva do chuva-afluencia-analytics: não editar à mão */",
       "window.CHU_PAGINAS = {};"]
 for nome, (main, script) in partes.items():
-    js.append(f"window.CHU_PAGINAS[{json.dumps(nome)}] = function (el) {{\n  el.innerHTML = {json.dumps(main)};\n{script}\n}};")
+    js.append(f"window.CHU_PAGINAS[{json.dumps(nome)}] = function (el) {{\n  el.innerHTML = {json.dumps(main)};\n{script}\n  return {{ pegar: nm => eval(nm) }};\n}};")
+libs = "\n".join((APP / f).read_text(encoding="utf-8") for f in ["graficos.js", "comum.js", "aval.js"])
+js.append(f"/* só as contas (sem página), para o topo e o widget da Mesa */\nwindow.CHU_MOTOR = function () {{\n{libs}\n  return {{ pegar: nm => eval(nm) }};\n}};")
 (APP / "paginas.js").write_text("\n".join(js), encoding="utf-8")
 
 # metodologia: só o <main>

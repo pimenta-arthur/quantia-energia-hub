@@ -1,0 +1,54 @@
+/* funcoes/chuva.css · camada do hub sobre as páginas da chuva (carregada depois de app/chuva_afluencia/chuva.css)
+ * Só apresentação: filtros e tabelas no formato do hub, faixa "Em quem confiar", Copiar e o widget da Mesa. */
+
+/* a rodada, o MERGE e a data de geração já estão no topo (Premissas ⓘ) */
+.chu > .meta { display: none; }
+
+/* filtros: botões segmentados do hub no lugar das pílulas de lá */
+.chu .filtros { gap: 8px 14px; }
+.chu .filtros label { font-size: 12.5px; color: var(--ink-3); gap: 6px; }
+.chu .abas { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 2px; background: var(--sunken); border-radius: 9px; }
+.chu .abas button { border: 0; background: transparent; color: var(--ink-2); font: 500 12.5px/1.3 var(--fonte); padding: 4px 10px; border-radius: 7px; box-shadow: none; }
+.chu .abas button:hover { color: var(--ink); }
+.chu .abas button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--sh-1); }
+.chu select { font: 500 12.5px var(--fonte); padding: 3px 6px; border-radius: 7px; border-color: var(--line); }
+.chu .lista-mod button { font-size: 12.5px; padding: 3px 8px; }
+.chu section > h2 { font-size: 15px; }
+.chu .ttl { font-size: 13px; }
+.chu .leg { font-size: 12px; color: var(--ink-3); }
+
+/* tabelas compactas, como as do hub, com o Copiar acima */
+.chu table.compacta { font-size: 12.5px; }
+.chu table.compacta td, .chu table.compacta th { padding: 3px 7px; }
+.chu table th { font-size: 11px; }
+.chu-cop { display: flex; justify-content: flex-end; margin-bottom: 2px; }
+.chu-cop .btn { padding: 2px 9px; font-size: 12px; border-radius: 7px; }
+.chu th.sub { white-space: normal; padding-inline: 4px; }   /* cabeçalho dos modelos quebra ("D+1 a D+13" embaixo) e a tabela cabe no cartão */
+.chu #tab-mod td.cel { padding-inline: 5px; }
+.chu details.tabela-mod > summary { display: none; }   /* tabela dos modelos sempre aberta */
+
+/* valores escritos no fim das curvas (ENA) */
+.chu text.chu-rot { font-family: var(--f-data); font-size: 13px; fill: var(--ink-2); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.chu text.chu-rot.forte { fill: var(--ink); font-weight: 600; }
+
+/* Em quem confiar: 4 números no topo da aba Chuva */
+.chu-conf { background: var(--surface); border: 1px solid var(--line-soft); border-radius: 12px; padding: 12px 16px; display: grid; gap: 8px; }
+.chu-conf-tit { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 13px; }
+.chu-conf-tit span { color: var(--ink-3); font-size: 12px; }
+.chu-conf-tit a, .chu-conf-pe a { color: var(--acc); }
+.chu-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 760px) { .chu-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.chu-kpi { display: grid; gap: 1px; padding: 8px 10px; border-radius: 9px; background: var(--surface-2); color: var(--ink); text-decoration: none; min-width: 0; }
+.chu-kpi:hover { background: var(--sunken); }
+.chu-kpi .k-h { font-size: 11.5px; color: var(--ink-3); }
+.chu-kpi b { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chu-kpi .k-v { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--ink-2); }
+.chu-kpi .k-n { font-size: 11.5px; color: var(--ink-3); }
+.chu-selo { display: inline-block; font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; padding: 0 5px; border-radius: 4px; background: var(--sunken); color: var(--ink-2); }
+.chu-conf-pe { margin: 0; font-size: 12px; color: var(--ink-3); }
+
+/* widget da Mesa */
+.wchu th small { display: block; font-weight: 400; color: var(--ink-3); font-size: 10.5px; }
+.wchu td.wchu-d { color: var(--ink-3); font-size: 11.5px; padding-left: 2px; }
+.wchu td.chu-mais { color: var(--acc); }
+.wchu td.chu-menos { color: var(--ruim); }

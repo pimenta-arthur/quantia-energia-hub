@@ -35,6 +35,9 @@ ENA, Modelos e Metodologia) com as contas e o desenho de lá sem alteração; o 
 | `metodologia/chuva_afluencia*.html` | `web/chuva/metodologia.html` | o texto, um capítulo por `<h2>` (gerado) |
 
 - **Cópia de 22/12/2026**, do commit `2176d96` (09/12/2026): chuva até a rodada de 12/11/26; ENA até 31/10/26.
+- **Camada do hub** (só apresentação): `funcoes/chuva.css` (filtros, tabelas compactas, Em quem confiar, widget) e, no
+  gerador, `REMENDOS` (valores escritos no fim das curvas da ENA e da evolução do erro). Se a página de lá mudar e um
+  remendo não casar, o `copiar_chuva.py` para e diz qual.
 - Os mapas em PNG da Tempo OK (`index_mapa_tok.html`, variante de teste de lá) não vêm: a página usa o mapa calculado.
 - Num clone sem os dados (o repositório é público), a aba avisa como trazê-los. Para copiar ou recopiar:
 ```sh

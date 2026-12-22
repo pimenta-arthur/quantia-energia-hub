@@ -558,6 +558,7 @@ function errosPorRodada(jan, baciasIdx) {
 
   topo(); listaModelos(); mapas(); grafico(); confianca(); acumulado(); semanas();
 
+  return { pegar: nm => eval(nm) };
 };
 window.CHU_PAGINAS["ena"] = function (el) {
   el.innerHTML = "\n  \n\n  <div class=\"meta\" id=\"meta\"></div>\n\n  <p class=\"proposta\" id=\"proposta\"></p>\n\n  <section aria-labelledby=\"s-sub\">\n    <h2 id=\"s-sub\">ENA Di\u00e1ria por Submercado em Todos os Modelos</h2>\n    <div class=\"filtros\">\n      <div class=\"abas\" id=\"vis\" role=\"group\" aria-label=\"Vis\u00e3o\">\n        <button type=\"button\" data-v=\"mod\" aria-pressed=\"true\">Modelos lado a lado</button>\n        <button type=\"button\" data-v=\"evo\">Evolu\u00e7\u00e3o das rodadas</button>\n      </div>\n      <label id=\"lab-comp\">Comparar com <select id=\"comp\"></select></label>\n      <label id=\"lab-nrod\" hidden>Rodadas <select id=\"nrod\"></select></label>\n      <div class=\"abas\" id=\"un\" role=\"group\" aria-label=\"Unidade\">\n        <button type=\"button\" data-v=\"mw\" aria-pressed=\"true\">MWmed</button>\n        <button type=\"button\" data-v=\"mlt\">% da MLT</button>\n      </div>\n    </div>\n    <div class=\"bloco\">\n      <div class=\"ttl\" id=\"tt-sub\"></div>\n      <div class=\"disp\">\n        <div class=\"paineis\" id=\"paineis\"></div>\n        <div class=\"lista-mod\" id=\"lista-mod\" role=\"group\" aria-label=\"Modelo em destaque\"></div>\n      </div>\n      <div class=\"legenda-mini\" id=\"legenda-mod\">\n        <span><i class=\"l\" style=\"border-color:var(--ink)\"></i>Realizada (ONS)</span>\n        <span><i class=\"bola-oca\"></i>Valor inicial da Tempo OK (D\u22121)</span>\n        <span><i class=\"l\" style=\"border-color:var(--cor-destaque)\"></i>Selecionado, hoje (cor do modelo)</span>\n        <span><i class=\"t\" style=\"border-color:var(--cor-destaque)\"></i>Selecionado, rodada comparada</span>\n        <span><i class=\"l\" style=\"border-color:var(--ink-3);opacity:.6\"></i>Demais modelos, hoje</span>\n        <span><i style=\"background:var(--vazio);height:8px;width:18px\"></i>Faixa entre os modelos</span>\n      </div>\n      <div class=\"legenda-mini\" id=\"legenda-evo\" hidden>\n        <span><i class=\"l\" style=\"border-color:var(--ink)\"></i>Realizada (ONS)</span>\n        <span><i class=\"degrade\"></i>Rodadas do modelo, da mais antiga (apagada) \u00e0 de hoje (cor cheia)</span>\n        <span><i class=\"bola-oca\"></i>In\u00edcio de cada rodada (D\u22121)</span>\n      </div>\n      <p class=\"leg\" id=\"leg-sub\"></p>\n    </div>\n  </section>\n\n  <section aria-labelledby=\"s-var\">\n    <h2 id=\"s-var\">Varia\u00e7\u00e3o da ENA Prevista por P\u00eantada, em Todos os Modelos</h2>\n    <div class=\"filtros\">\n      <div class=\"abas\" id=\"nivel\" role=\"group\" aria-label=\"N\u00edvel\">\n        <button type=\"button\" data-v=\"subsistema\" aria-pressed=\"true\">Submercados</button>\n        <button type=\"button\" data-v=\"ree\">Submercados e REEs</button>\n      </div>\n      <div class=\"abas\" id=\"jan\" role=\"group\" aria-label=\"P\u00eantada\">\n        <button type=\"button\" data-v=\"0\" aria-pressed=\"true\">Penta 1 \u00b7 D+1 a D+5</button>\n        <button type=\"button\" data-v=\"1\">Penta 2 \u00b7 D+6 a D+10</button>\n        <button type=\"button\" data-v=\"2\">D+11 ao fim</button>\n      </div>\n      <div class=\"abas\" id=\"modo\" role=\"group\" aria-label=\"Varia\u00e7\u00e3o ou previs\u00e3o\">\n        <button type=\"button\" data-v=\"var\" aria-pressed=\"true\">Varia\u00e7\u00e3o</button>\n        <button type=\"button\" data-v=\"prev\">Previs\u00e3o</button>\n      </div>\n    </div>\n    <div class=\"bloco\">\n      <div class=\"ttl\" id=\"tt-var\"></div>\n      <div class=\"rolagem\"><table class=\"compacta\" id=\"tab-var\"></table></div>\n      <p class=\"leg\" id=\"leg-var\"></p>\n    </div>\n  </section>\n\n  <section aria-labelledby=\"s-ace\">\n    <h2 id=\"s-ace\">Erro da ENA Prevista por Submercado e Anteced\u00eancia</h2>\n    <div class=\"filtros\">\n      <div class=\"abas\" id=\"estacao\" role=\"group\" aria-label=\"Esta\u00e7\u00e3o\">\n        <button type=\"button\" data-v=\"todas\" aria-pressed=\"true\">12 meses</button>\n        <button type=\"button\" data-v=\"\u00famida\">\u00damida (nov\u2013abr)</button>\n        <button type=\"button\" data-v=\"seca\">Seca (mai\u2013out)</button>\n      </div>\n      <div class=\"abas\" id=\"anc\" role=\"group\" aria-label=\"Ponto de partida\">\n        <button type=\"button\" data-v=\"nao\" aria-pressed=\"true\">ENA da Tempo OK</button>\n        <button type=\"button\" data-v=\"sim\">Ancorada no ONS</button>\n      </div>\n    </div>\n    <div class=\"bloco\">\n      <div class=\"ttl\" id=\"tt-ace\"></div>\n      <div class=\"paineis\" id=\"paineis-ace\"></div>\n      <div class=\"legenda-mini\">\n        <span><i class=\"l\" style=\"border-color:var(--cor-destaque)\"></i>Selecionados (cor do modelo)</span>\n        <span><i class=\"l\" style=\"border-color:var(--ink-3);opacity:.6\"></i>Demais modelos</span>\n        <span><i class=\"t\" style=\"border-color:var(--ink)\"></i>Persist\u00eancia (ENA do ONS de D\u22122)</span>\n      </div>\n      <p class=\"leg\" id=\"leg-ace\"></p>\n    </div>\n  </section>\n\n  <div class=\"aviso\" id=\"aviso\"></div>\n";
@@ -803,6 +804,11 @@ const fundoErro = (e, escala) => {
           empilharRotulos(rot.sort((a, b) => b.y - a.y), 60, 11);
         }
       }
+      if (!evo && sel.length === 1) {  // [hub] valores escritos no fim da curva
+        const ip = hoje[est.ref].findLastIndex(v => v != null), io = ons.findLastIndex(v => v != null);
+        if (ip >= 0) S(svg, "text", { x: x(dias[ip]) - 2, y: y(hoje[est.ref][ip]) - 7, "text-anchor": "end", class: "forte chu-rot" }, n(hoje[est.ref][ip]));
+        if (io >= 0) S(svg, "text", { x: x(dias[io]) - 2, y: y(ons[io]) - 7, "text-anchor": "end", class: "chu-rot" }, n(ons[io]));
+      }
       // cruz e tooltip por dia
       const cruz = S(svg, "line", { class: "cruz", y1: mg.t, y2: h - mg.b, visibility: "hidden" });
       const passoX = (w - mg.l - mg.r) / (dias.length - 1);
@@ -944,6 +950,7 @@ const fundoErro = (e, escala) => {
   function tudo() { paineis(); tabela(); acerto(); }
   topo(); tudo();
 
+  return { pegar: nm => eval(nm) };
 };
 window.CHU_PAGINAS["modelos"] = function (el) {
   el.innerHTML = "\n  \n\n  <div class=\"meta\" id=\"meta\"></div>\n\n  <div class=\"controles\" aria-label=\"Sele\u00e7\u00e3o\">\n    <div class=\"abas\" id=\"abas-per\" role=\"group\" aria-label=\"Per\u00edodo\"></div>\n    <label>Bacias <select id=\"sel-bac\"></select></label>\n  </div>\n  <p class=\"sub\" id=\"sub-am\"></p>\n\n  <section aria-labelledby=\"s-hor\">\n    <h2 id=\"s-hor\">Modelo de Menor Erro em Cada Horizonte</h2>\n    <div class=\"bloco\">\n      <div class=\"rolagem\"><table id=\"tab-hor\"></table></div>\n      <p class=\"leg\">Erro absoluto m\u00e9dio da chuva acumulada no horizonte (mm), m\u00e9dia das bacias selecionadas. D+1, D+1 a D+3 e D+1 a D+5 acumulam desde\n        o dia seguinte; depois, blocos de 5 dias. Diferen\u00e7a = erro do 2\u00ba menos o do 1\u00ba, nas mesmas rodadas; intervalo de 90%. Se cruza zero, empatam.</p>\n    </div>\n    <div class=\"bloco\">\n      <div class=\"ttl\">Erro por janela de 5 dias (mm)</div>\n      <div class=\"rolagem\"><table id=\"tab-jan\"></table></div>\n      <p class=\"leg\">Menor \u00e9 melhor; em negrito, o melhor de cada janela; ao lado, o intervalo de 90%. Vi\u00e9s positivo: prev\u00ea mais chuva que o MERGE.\n        <b>Passe o mouse no vi\u00e9s</b> para ver o vi\u00e9s de cada bacia. \u201c\u2014\u201d em D+11 a D+15: AIFS, ECMWF ENS e AIFS ENS t\u00eam 14 dias e n\u00e3o completam o bloco.</p>\n    </div>\n  </section>\n\n  <section aria-labelledby=\"s-lon\">\n    <h2 id=\"s-lon\">Horizonte Longo: Semanas 3 a 6</h2>\n    <div class=\"bloco\">\n      <div class=\"ttl\">Erro da chuva acumulada na semana (mm) e quanto o modelo erra menos que a chuva normal</div>\n      <div class=\"rolagem\"><table id=\"tab-lon\"></table></div>\n      <p class=\"leg\">\u201cChuva normal\u201d = climatologia: a m\u00e9dia de 2000 a 2024 de cada bacia naquela \u00e9poca do ano, usada como previs\u00e3o sem modelo.\n        Ganho = 1 \u2212 erro do modelo \u00f7 erro da chuva normal: acima de zero, o modelo sabe mais que a m\u00e9dia hist\u00f3rica; abaixo, olhar para ele \u00e9 olhar para ru\u00eddo.\n        Sem Alto e Baixo Teles Pires (sem hist\u00f3rico). GEFS 35 dias vai at\u00e9 D+34; CFS, at\u00e9 D+42.</p>\n    </div>\n    <div class=\"bloco\">\n      <div class=\"ttl\">Acerto do sinal: o modelo previu acima (ou abaixo) da chuva normal e choveu acima (ou abaixo)?</div>\n      <div class=\"rolagem\"><table id=\"tab-sinal\"></table></div>\n      <p class=\"leg\">Porcentagem de acertos do sinal da anomalia por bacia e semana; ignora os casos em que choveu a menos de 10% da chuva normal. 50% = cara ou coroa.</p>\n    </div>\n  </section>\n\n  <section aria-labelledby=\"s-pla\">\n    <h2 id=\"s-pla\">Placar Dia a Dia</h2>\n    <div class=\"bloco\">\n      <div class=\"barra-abas\">\n        <div class=\"ttl\" id=\"tt-pla\"></div>\n        <div class=\"abas\" id=\"abas-pla\" role=\"group\" aria-label=\"Horizonte do placar\">\n          <button type=\"button\" data-v=\"D+1\" aria-pressed=\"true\">D+1</button>\n          <button type=\"button\" data-v=\"D+1 a D+3\">D+1 a D+3</button>\n          <button type=\"button\" data-v=\"D+1 a D+5\">D+1 a D+5</button>\n          <button type=\"button\" data-v=\"D+1 a D+14\">D+1 a D+14</button>\n        </div>\n      </div>\n      <div class=\"rolagem\"><table id=\"tab-pla\"></table></div>\n      <p class=\"leg\">Cada coluna \u00e9 o \u00faltimo dia do horizonte (em D+1, o pr\u00f3prio dia previsto na v\u00e9spera). Erro m\u00e9dio das bacias selecionadas (mm).\n        Destaque: o menor erro do dia. Linha \u201cchuva\u201d: o que choveu no horizonte, para dar contexto (per\u00edodo seco = todos acertam). * MERGE preliminar.</p>\n    </div>\n  </section>\n\n  <section aria-labelledby=\"s-evo\">\n    <h2 id=\"s-evo\">Evolu\u00e7\u00e3o do Erro ao Longo do Ano</h2>\n    <div class=\"bloco\">\n      <div class=\"barra-abas\">\n        <div class=\"ttl\">M\u00e9dia m\u00f3vel de 30 rodadas do erro absoluto (mm), bacias selecionadas</div>\n        <div class=\"abas\" id=\"abas-evo\" role=\"group\" aria-label=\"Modelo em destaque\"></div>\n      </div>\n      <div class=\"evo\"><div class=\"ttl\">D+1</div><svg id=\"g-evo-1\" viewBox=\"0 0 1040 220\" role=\"img\" aria-label=\"Evolu\u00e7\u00e3o do erro em D+1\"></svg></div>\n      <div class=\"evo\"><div class=\"ttl\">D+1 a D+5</div><svg id=\"g-evo-5\" viewBox=\"0 0 1040 220\" role=\"img\" aria-label=\"Evolu\u00e7\u00e3o do erro de D+1 a D+5\"></svg></div>\n      <div class=\"evo\"><div class=\"ttl\">D+6 a D+14</div><svg id=\"g-evo-14\" viewBox=\"0 0 1040 220\" role=\"img\" aria-label=\"Evolu\u00e7\u00e3o do erro de D+6 a D+14\"></svg></div>\n      <p class=\"leg\">Modelo selecionado em azul; demais em cinza; cada linha come\u00e7a quando o modelo passa a ter 30 rodadas. O erro sobe na esta\u00e7\u00e3o chuvosa\n        porque h\u00e1 mais chuva para errar: compare os modelos entre si no mesmo momento. D+6 a D+14 inclui os modelos de 14 dias.</p>\n    </div>\n  </section>\n\n  <section aria-labelledby=\"s-bac\">\n    <h2 id=\"s-bac\">Melhor Modelo por Bacia, de D+1 a D+5, nos 12 Meses</h2>\n    <div class=\"bloco\">\n      <div class=\"rolagem\"><table id=\"tab-bacia\"></table></div>\n      <p class=\"leg\">Modelos com hist\u00f3rico no ano todo. \u201cSeparado\u201d = o intervalo de 90% do 1\u00ba lugar n\u00e3o encosta no do 2\u00ba.</p>\n    </div>\n  </section>\n\n  <section aria-labelledby=\"s-rep\">\n    <h2 id=\"s-rep\">Representatividade das Bacias Acompanhadas</h2>\n    <p class=\"texto-ref\" id=\"txt-rep\"></p>\n    <div class=\"bloco\">\n      <div class=\"rolagem\"><table id=\"tab-rep\"></table></div>\n      <p class=\"leg\">ENA bruta m\u00e9dia 2021\u20132025 e energia armazen\u00e1vel m\u00e1xima (EARmax) das usinas de cada bacia, dados abertos do ONS. <b>Passe o mouse na bacia</b>\n        para ver as principais usinas. A ENA de uma usina usa toda a \u00e1gua que chega a ela, por isso a usina de jusante concentra a energia da chuva de montante.</p>\n    </div>\n  </section>\n\n  <div class=\"aviso\">\n    <span>Verdade: MERGE (CPTEC/INPE); os \u00faltimos ~3 dias s\u00e3o preliminares e podem mudar. Per\u00edodo de N dias = previs\u00f5es cujo horizonte terminou nos\n      \u00faltimos N dias. Per\u00edodos curtos medem quem est\u00e1 acertando neste regime de tempo, com muito ru\u00eddo; a escolha estrutural do modelo \u00e9 a dos 12 meses.\n      Erros fora da amostra; escolher o melhor olhando o passado \u00e9 sele\u00e7\u00e3o dentro da amostra. M\u00e9todo em <a href=\"#chu/metodologia\">Metodologia</a>.</span>\n  </div>\n";
@@ -1318,7 +1325,7 @@ function errosPorRodada(jan, baciasIdx) {
         let trecho = [];
         const fecha = () => { if (trecho.length > 1) S(svg, "polyline", { points: trecho.join(" "), fill: "none", stroke: dest ? "var(--accent)" : "var(--bar-pers)", "stroke-width": dest ? 2.2 : 1.1 }); trecho = []; };
         ser[p].forEach((v, i) => { if (v == null) fecha(); else trecho.push(`${x(i)},${y(v)}`); }); fecha();
-        if (ser[p][ult] != null) rotulos.push({ el: S(svg, "text", { x: x(ult) + 6, y: y(ser[p][ult]) + 3, class: dest ? "forte" : null }, nomeCurto(p)), x: x(ult) + 6, y: y(ser[p][ult]) + 3, dest });
+        if (ser[p][ult] != null) rotulos.push({ el: S(svg, "text", { x: x(ult) + 6, y: y(ser[p][ult]) + 3, class: dest ? "forte" : null }, dest ? `${nomeCurto(p)} ${n(ser[p][ult], 1)}` : nomeCurto(p)), x: x(ult) + 6, y: y(ser[p][ult]) + 3, dest });
       }
       rotulos.sort((a, b) => b.dest - a.dest); empilharRotulos(rotulos, 140, 11);
       datas.forEach((d, i) => dicaEm(S(svg, "rect", { x: x(i) - 2, y: mg.t, width: 4, height: h - mg.t - mg.b, fill: "transparent" }),
@@ -1369,4 +1376,267 @@ function errosPorRodada(jan, baciasIdx) {
   }
   topo(); tudo(); evolucao(); porBacia(); representatividade();
 
+  return { pegar: nm => eval(nm) };
+};
+/* só as contas (sem página), para o topo e o widget da Mesa */
+window.CHU_MOTOR = function () {
+/* Padrão visual Quant Energia · v1.1 · 2026-10 · graficos.js
+   Funções pequenas para gráficos em SVG e textos em pt-BR, sem biblioteca. Regras de uso em GUIA.md.
+   Carregar antes do script da página: <script src="../padrao/graficos.js"></script>
+   A página precisa de <div class="dica" id="dica" hidden></div> para os tooltips (dicaEm). */
+
+const NS_SVG = "http://www.w3.org/2000/svg";
+const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const MESL = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+
+// ---------- textos ----------
+/** "2026-10" → "out/26" */
+const rot = p => `${MES[+p.slice(5, 7) - 1]}/${p.slice(2, 4)}`;
+/** "2026-10" → "outubro de 2026" */
+const rotLongo = p => `${MESL[+p.slice(5, 7) - 1]} de ${p.slice(0, 4)}`;
+/** "2026-10-09…" → "09/10/26" */
+const dataBr = s => `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(2, 4)}`;
+/** "2026-10-09T22:55:36" → "09/10/26 22:55" */
+const dataHoraBr = s => dataBr(s) + (s.length > 10 ? " " + s.slice(11, 16) : "");
+/** número pt-BR com c casas; vazio ou inválido → "—" */
+const n = (v, c = 0) => (v == null || !isFinite(v) ? "—" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: c, maximumFractionDigits: c }));
+/** número com sinal (+3, −0,05, 0) */
+const sn = (v, c = 0) => (v == null || !isFinite(v) ? "—" : (v > 1e-7 ? "+" : v < -1e-7 ? "−" : "") + n(Math.abs(v), c));
+/** fração → "72%" */
+const pct = v => (v == null || !isFinite(v) ? "—" : n(v * 100) + "%");
+
+// ---------- SVG ----------
+/** cria um elemento SVG dentro de `pai`; atributos vazios (null/undefined) são ignorados */
+function S(pai, tag, at = {}, txt) {
+  const e = document.createElementNS(NS_SVG, tag);
+  for (const k in at) if (at[k] != null) e.setAttribute(k, at[k]);
+  if (txt != null) e.textContent = txt;
+  pai.appendChild(e);
+  return e;
+}
+
+/** tooltip que segue o ponteiro; `txt` pode ser HTML ou função(evento) → HTML.
+ *  Fica à direita e abaixo do ponteiro; perto da borda direita ou de baixo da tela, troca de lado (v1.1). */
+function dicaEm(el, txt) {
+  const dica = document.getElementById("chu-dica");
+  el.addEventListener("pointermove", e => {
+    dica.innerHTML = typeof txt === "function" ? txt(e) : txt;
+    dica.hidden = false;
+    dica.style.transform = "none";
+    const w = dica.offsetWidth, h = dica.offsetHeight;
+    const x = e.clientX + 12 + w > innerWidth - 8 ? e.clientX - 12 - w : e.clientX + 12;
+    const y = e.clientY + 12 + h > innerHeight - 8 ? e.clientY - 12 - h : e.clientY + 12;
+    dica.style.left = Math.max(8, x) + "px";
+    dica.style.top = Math.max(8, y) + "px";
+  });
+  el.addEventListener("pointerleave", () => { dica.hidden = true; });
+}
+
+// ---------- eixos ----------
+/** marcas a cada `k` entre lo e hi (ex.: marcas(0, 520, 100) → 0, 100, …, 500) */
+const marcas = (lo, hi, k) => { const s = []; for (let t = Math.ceil(lo / k) * k; t <= hi + 1e-9; t += k) s.push(+t.toFixed(6)); return s; };
+/** passo "redondo" (1, 2 ou 5 × 10^n) para ter cerca de `alvo` marcas entre lo e hi */
+const passo = (lo, hi, alvo = 5) => { const r = (hi - lo) / alvo || 1, p = Math.pow(10, Math.floor(Math.log10(r))), f = r / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; };
+/** eixo com limites arredondados: { a, b, t } (início, fim, marcas). `justo` arredonda a 1/4 do passo */
+function eixo(lo, hi, alvo = 5, justo = false) {
+  if (hi - lo < 1e-9) hi = lo + 1;
+  const s = passo(lo, hi, alvo), f = justo ? s / 4 : s;
+  const a = Math.floor(lo / f) * f, b = Math.ceil(hi / f) * f, t = [];
+  for (let v = Math.ceil(a / s) * s; v <= b + 1e-9; v += s) t.push(+v.toFixed(6));
+  return { a, b, t };
+}
+/** meses que levam rótulo num eixo de tempo estreito: só jan e jul */
+const rotuloDeMes = p => /-(01|07)$/.test(p);
+
+// ---------- rótulos e cores ----------
+/** afasta para cima rótulos de texto que se encostam (lista de { el, x, y }, na ordem de prioridade) */
+function empilharRotulos(rotulos, largura = 46, altura = 12) {
+  const postos = [];
+  rotulos.forEach(r => {
+    let y = r.y;
+    while (postos.some(q => Math.abs(q.x - r.x) < largura && Math.abs(q.y - y) < altura)) y -= altura;
+    r.el.setAttribute("y", y);
+    postos.push({ x: r.x, y });
+  });
+}
+/** fundo divergente para erros: azul acima de zero, vermelho abaixo, mais forte quanto maior |e| / escala */
+const fundoErro = (e, escala) => {
+  const f = Math.round(Math.min(1, Math.abs(e) / escala) * 70);
+  return `color-mix(in srgb, ${e >= 0 ? "var(--accent)" : "var(--v1)"} ${f}%, var(--vazio))`;
+};
+
+/* Funções comuns às páginas de chuva (index.html: morning call; modelos.html: assertividade).
+   Carregar depois de ../padrao/graficos.js e dados.js. */
+const D = DADOS;
+const BAC = Object.fromEntries(D.bacias.map(b => [b.id, b]));
+const HOJE = D.rodadas[D.rodadas.length - 1];
+const ONTEM = D.rodadas[D.rodadas.length - 2];
+const PRIO = Object.values(D.regioes).flat();
+const NOMES = { ...D.produtos, consenso: "Consenso (média das médias)", persistencia: "Persistência (chuva de ontem)", chuva_zero: "Chuva zero" };
+
+const somaDias = (s, k) => { const d = new Date(s + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + k); return d.toISOString().slice(0, 10); };
+const difDias = (a, b) => Math.round((new Date(a + "T00:00:00Z") - new Date(b + "T00:00:00Z")) / 864e5);
+const nomeRodada = r => (r === HOJE ? "hoje" : difDias(HOJE, r) === 1 ? "ontem" : dataBr(r));
+const diaMes = s => dataBr(s).slice(0, 5);
+
+/** rodada de um produto disponível até a data `ate`: a do dia ou, se ainda não saiu (EC45 antes das ~10h), a mais recente (D008) */
+function rodadaDe(prod, ate) {
+  const rs = Object.keys(D.previsao[prod] || {}).filter(r => r <= ate).sort();
+  return rs.length ? rs[rs.length - 1] : null;
+}
+/** chuva prevista (mm) pela rodada `rod` para o dia-alvo `alvo`: d_k da rodada D = MERGE de D+k+1 (F007) */
+function prevDia(prod, rod, bacia, alvo) {
+  const v = D.previsao[prod]?.[rod]?.mm[bacia]?.[difDias(alvo, rod) - 1];
+  return v == null ? null : v;
+}
+/** acumulado (mm) nos dias-alvo HOJE+a … HOJE+b; null se faltar algum dia */
+function prevJanela(prod, rod, bacia, [a, b]) {
+  let s = 0;
+  for (let i = a; i <= b; i++) { const v = prevDia(prod, rod, bacia, somaDias(HOJE, i)); if (v == null) return null; s += v; }
+  return s;
+}
+const rotJanela = ([a, b]) => `D+${a} a D+${b} (${diaMes(somaDias(HOJE, a))} a ${diaMes(somaDias(HOJE, b))})`;
+const marcarAbas = (id, v) => document.querySelectorAll(`#${id} button`).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+function aoClicarAba(id, f) { document.getElementById(id).addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) f(b.dataset.v); }); }
+
+/* Acerto dos modelos em qualquer período, calculado na página a partir de DADOS.aval (pagina.py).
+   Carregar depois de comum.js.
+
+   Período de N dias = previsões cujo horizonte TERMINOU nos últimos N dias com MERGE (a chuva que caiu e já pode
+   ser conferida). Em cada período entram os modelos com previsão em ≥ 95% dos pares rodada × bacia; a comparação
+   usa só os pares em que todos existem. Erro = |prevista − MERGE| da chuva acumulada na janela, média das bacias.
+   Intervalos de 90% por reamostragem de rodadas inteiras. Fora da amostra; escolher o melhor é dentro da amostra. */
+const A = D.aval;
+const PERIODOS = [[1, "Último dia"], [7, "7 dias"], [15, "15 dias"], [30, "30 dias"], [60, "60 dias"], [365, "12 meses"]];
+const ULT_OBS = Object.keys(A.obs).sort().at(-1);
+const MEDIAS = ["ECENS_media", "GEFS_media", "AIFSENS_media", "AIGEFS_media"];
+const N_BOOT = 300;
+const MIN_RODADAS_IC = 5;
+
+/** climatologia (mm) acumulada nos dias-alvo da janela; null se a bacia não tem histórico (Teles Pires) */
+const diaDoAno = s => { const d = new Date(s + "T00:00:00Z"); return Math.round((d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5) + 1; };
+function climJanela(r, [a, b], bi) {
+  let s = 0;
+  for (let k = a; k <= b; k++) { const v = A.clim[diaDoAno(somaDias(r, k)) - 1]?.[bi]; if (v == null) return null; s += v; }
+  return s;
+}
+
+function obsJanela(r, [a, b], bi) {
+  let s = 0;
+  for (let k = a; k <= b; k++) { const v = A.obs[somaDias(r, k)]?.[bi]; if (v == null) return null; s += v; }
+  return s;
+}
+
+/** amostra de um período: rodadas, modelos incluídos e erro de cada um por par (rodada, bacia) comum */
+function amostra(jan, nDias, baciasIdx, comClim = false) {
+  const [a, b] = A.janelas[jan], ini = somaDias(ULT_OBS, -nDias + 1);
+  const rods = A.rodadas.map((r, i) => [r, i]).filter(([r]) => { const fim = somaDias(r, b); return fim >= ini && fim <= ULT_OBS; });
+  const P = A.prev[jan], nb = A.bacias.length, val = {};
+  const cobertura = p => { let ok = 0; for (const [, i] of rods) for (const bi of baciasIdx) if (P[p][i * nb + bi] != null) ok++; return ok / (rods.length * baciasIdx.length || 1); };
+  const modelos = Object.keys(P).filter(p => cobertura(p) >= 0.95);
+  const meds = MEDIAS.filter(m => modelos.includes(m));
+  const pares = [];
+  for (const [r, i] of rods) for (const bi of baciasIdx) {
+    const o = obsJanela(r, [a, b], bi); if (o == null) continue;
+    const v = {}; let ok = true;
+    for (const p of modelos) { v[p] = P[p][i * nb + bi]; if (v[p] == null) ok = false; }
+    const ontem = A.obs[somaDias(r, -1)]?.[bi];  // MERGE de D−1: o último disponível no morning call de D
+    if (!ok || ontem == null) continue;  // sem o MERGE de ontem (lacuna, F010) a persistência não existe: par fora para todos
+    const clim = comClim ? climJanela(r, [a, b], bi) : null;
+    if (comClim && clim == null) continue;  // horizonte longo: só bacias com climatologia
+    if (comClim) v.climatologia = clim;
+    if (meds.length >= 2) v.consenso = meds.reduce((s, m) => s + v[m], 0) / meds.length;
+    v.persistencia = ontem * (b - a + 1);
+    v.chuva_zero = 0;
+    pares.push({ r, bi, o, v });
+  }
+  const produtos = [...modelos, ...(meds.length >= 2 ? ["consenso"] : []), ...(comClim ? ["climatologia"] : []), "persistencia", "chuva_zero"].filter(p => pares.every(x => x.v[p] != null));
+  return { jan, nDias, modelos, produtos, pares, rodadas: [...new Set(pares.map(x => x.r))], ini, consenso: meds };
+}
+
+/** soma e contagem do erro absoluto por rodada, para cada produto */
+function porRodada(am) {
+  const m = {};
+  for (const x of am.pares) for (const p of am.produtos) { const k = (m[p] ??= {}); const s = (k[x.r] ??= [0, 0, 0]); s[0] += Math.abs(x.v[p] - x.o); s[1] += x.v[p] - x.o; s[2]++; }
+  return m;
+}
+let semente = 1; const aleat = () => ((semente = (semente * 16807) % 2147483647) / 2147483647);
+
+/** erro, viés e IC 90% de cada produto; e, para cada um, se empata com o melhor modelo (diferença pareada com IC cruzando 0) */
+function resumo(am) {
+  const pr = porRodada(am), R = am.rodadas, out = {};
+  if (!R.length) return out;
+  semente = 1;
+  const amostras = Array.from({ length: N_BOOT }, () => R.map(() => Math.floor(aleat() * R.length)));  // índices de rodadas
+  const E = {}, C = {};  // erro absoluto somado e contagem por rodada (vetores alinhados a R)
+  for (const p of am.produtos) { E[p] = R.map(r => pr[p][r][0]); C[p] = R.map(r => pr[p][r][2]); }
+  for (const p of am.produtos) {
+    const t = R.reduce((s, r) => [s[0] + pr[p][r][0], s[1] + pr[p][r][1], s[2] + pr[p][r][2]], [0, 0, 0]);
+    const bs = amostras.map(a => { let e = 0, c = 0; for (const j of a) { e += E[p][j]; c += C[p][j]; } return e / c; }).sort((x, y) => x - y);
+    const ok = R.length >= MIN_RODADAS_IC;  // com poucas rodadas não há o que reamostrar: sem intervalo
+    out[p] = { eam: t[0] / t[2], vies: t[1] / t[2], ic5: ok ? bs[Math.floor(0.05 * N_BOOT)] : null, ic95: ok ? bs[Math.floor(0.95 * N_BOOT)] : null, n: t[2] };
+  }
+  const modelos = am.produtos.filter(p => D.produtos[p] || p === "consenso");
+  if (!modelos.length) return out;  // nenhum modelo cobre o período nesta janela
+  const melhor = modelos.reduce((a, b) => (out[a].eam <= out[b].eam ? a : b));
+  for (const p of modelos) {
+    if (p === melhor) { out[p].melhor = true; continue; }
+    if (R.length < MIN_RODADAS_IC) { out[p].dif = out[p].eam - out[melhor].eam; continue; }
+    const d = R.map((_, j) => E[p][j] / C[p][j] - E[melhor][j] / C[melhor][j]);
+    const bs = amostras.map(a => { let s = 0; for (const j of a) s += d[j]; return s / a.length; }).sort((x, y) => x - y);
+    out[p].dif = d.reduce((s, x) => s + x, 0) / d.length; out[p].dif5 = bs[Math.floor(0.05 * N_BOOT)]; out[p].dif95 = bs[Math.floor(0.95 * N_BOOT)];
+    out[p].empata = out[p].dif5 <= 0;
+  }
+  return out;
+}
+
+/** erro médio (bacias acompanhadas ou seleção) por dia final da janela, para o placar */
+function placar(jan, nDias, baciasIdx) {
+  const am = amostra(jan, nDias, baciasIdx), pr = {}, obs = {};
+  for (const x of am.pares) {
+    const fim = somaDias(x.r, A.janelas[jan][1]);
+    (obs[fim] ??= []).push(x.o);
+    for (const p of am.produtos) { const s = ((pr[p] ??= {})[fim] ??= [0, 0]); s[0] += Math.abs(x.v[p] - x.o); s[1]++; }
+  }
+  const dias = Object.keys(obs).sort();
+  return { am, dias, obs: Object.fromEntries(dias.map(d => [d, obs[d].reduce((a, b) => a + b, 0) / obs[d].length])),
+    err: Object.fromEntries(am.produtos.map(p => [p, Object.fromEntries(dias.map(d => [d, pr[p][d] ? pr[p][d][0] / pr[p][d][1] : null]))])) };
+}
+const indicesBacias = regiao => A.bacias.map((id, i) => [id, i]).filter(([id]) => !regiao || D.regioes[regiao].includes(id)).map(([, i]) => i);
+
+/** viés médio (mm) de um produto em cada bacia da amostra, do maior para o menor */
+function viesPorBacia(am, p) {
+  const m = {};
+  for (const x of am.pares) { const s = (m[x.bi] ??= [0, 0]); s[0] += x.v[p] - x.o; s[1]++; }
+  return Object.entries(m).map(([bi, [s, c]]) => [A.bacias[+bi], s / c]).sort((a, b) => b[1] - a[1]);
+}
+
+/** acerto do sinal da anomalia: o modelo previu acima (abaixo) da climatologia e choveu acima (abaixo)?
+    Pares em que a chuva ficou a menos de 10% da climatologia ("normal") são ignorados. Exige amostra com climatologia. */
+function acertoSinal(am, p) {
+  let ac = 0, n = 0;
+  for (const x of am.pares) {
+    const c = x.v.climatologia, ao = x.o - c, ap = x.v[p] - c;
+    if (Math.abs(ao) < 0.1 * c || ap === 0) continue;
+    n++; if (Math.sign(ao) === Math.sign(ap)) ac++;
+  }
+  return n ? { pct: ac / n, n } : null;
+}
+
+/** erro médio por rodada (bacias selecionadas) de cada modelo, para a evolução no tempo; cada modelo com as suas rodadas */
+function errosPorRodada(jan, baciasIdx) {
+  const [a, b] = A.janelas[jan], P = A.prev[jan], nb = A.bacias.length, out = {};
+  for (const [i, r] of A.rodadas.entries()) {
+    if (somaDias(r, b) > ULT_OBS) continue;
+    const obs = baciasIdx.map(bi => obsJanela(r, [a, b], bi));
+    for (const p of Object.keys(P)) {
+      let s = 0, c = 0;
+      baciasIdx.forEach((bi, k) => { const v = P[p][i * nb + bi]; if (v != null && obs[k] != null) { s += Math.abs(v - obs[k]); c++; } });
+      if (c >= baciasIdx.length * 0.9) (out[p] ??= {})[r] = s / c;
+    }
+  }
+  return out;
+}
+
+  return { pegar: nm => eval(nm) };
 };
