@@ -1587,3 +1587,9 @@ table.hj-calor td { padding: 1px 0; }
 .tab.ht tr.ht-mes th, .tab.ht tr.ht-mes td { border-top: 1px solid var(--line); font-weight: 500; }
 .tab.ht tr.ht-sem th, .tab.ht tr.ht-sem td { font-size: 11px; color: var(--ink-2); background-color: color-mix(in srgb, var(--sunken) 40%, transparent); }
 .tab.ht th.grupo { text-align: center; }
+/* Médio prazo */
+.mp-sinais { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; line-height: 1.45; }
+.mp-sinais li { padding: 6px 10px; border-left: 3px solid var(--line); background: var(--sunken); border-radius: 0 6px 6px 0; }
+.mp-sinais li.mp-mais { border-left-color: var(--ruim); } .mp-sinais li.mp-menos { border-left-color: var(--s1); }
+.tab td.mp-mais { color: var(--ruim); font-weight: 600; } .tab td.mp-menos { color: var(--s1); font-weight: 600; }
+.mp-vars { flex-wrap: wrap; }
