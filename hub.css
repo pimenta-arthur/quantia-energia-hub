@@ -1555,3 +1555,4 @@ details.rec-in { margin: 10px 0 0; } details.rec-in > summary { cursor: pointer;
 .hy-fontes li { display: flex; gap: 8px; align-items: baseline; }
 .hy-fontes a, .hy-cita a { color: var(--acc); text-decoration: none; } .hy-fontes a:hover, .hy-cita a:hover { text-decoration: underline; }
 .hy-cita { margin-top: 4px !important; font-size: 12px !important; color: var(--ink-3) !important; }
+.hy-fontes { margin-bottom: 10px; } .hy-fontes li { padding-left: 12px; position: relative; } .hy-fontes li::before { content: "·"; position: absolute; left: 2px; color: var(--ink-3); }

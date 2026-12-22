@@ -377,7 +377,7 @@ const FONTES_C = {
 const CITA_C = { nino34_rel: ["cptec", "ana"], roni: ["cpc_oni"], oni: ["cpc_oni"], nino12: ["epcp"], soi: ["cpc_oni"], tna: ["dipolo"], tsa: ["dipolo"], grad_atl: ["dipolo"], atl_sul_se: ["zcas"], dmi: ["iod"], aao: ["aao"], pdo: ["pdo"], amo_rel: ["amo"], amo_ncei: ["amo"] };
 const linkF = k => `<a href="${FONTES_C[k][1]}" target="_blank" rel="noopener">${esc(FONTES_C[k][0])}</a>`;
 const cartaoFontes = () => `<div class="cartao"><div class="cartao-cab"><h2>Fontes</h2><span class="fraco">abrem em outra aba</span></div>
-  <ul class="hy-fontes">${Object.keys(FONTES_C).map(k => `<li><span class="tag">fonte</span>${linkF(k)}</li>`).join("")}</ul>
+  ${[["Dados e índices oficiais", ["cpc_oni", "cpc_prob", "psl", "ersst"]], ["Estudos e boletins citados nas fichas", ["cptec", "ana", "epcp", "dipolo", "zcas", "iod", "aao", "pdo", "amo"]]].map(([t, ks]) => `<h3 class="pf-h3">${t}</h3><ul class="hy-fontes">${ks.map(k => `<li>${linkF(k)}</li>`).join("")}</ul>`).join("")}
   <p class="cartao-nota">O que a literatura associa a cada índice é resumido de estudos publicados e não foi verificado por nós, exceto onde dito "o que medimos". As medições usam 1931–2026 (ou desde o início de cada série), correlações de Spearman entre o índice dos 3 meses até um mês e a ENA de 1 a 6 meses depois, com correção para os milhares de testes do estudo.</p></div>`;
 function fichaClima(x) {
   const d = CL.indices[x.k], f = x.fase(d.valor), tom = /El Niño|quente|positiv|norte mais/i.test(f) ? "hy-q" : /La Niña|frio|negativ|sul mais/i.test(f) ? "hy-f" : "";
