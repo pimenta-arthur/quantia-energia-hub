@@ -33,7 +33,7 @@ const ligarRecolhidos = el => el.querySelectorAll("details[data-rec]").forEach(d
 const segL = (grupo, ops, atual, rotulo) => `<span class="seg mini" role="group" aria-label="${esc(rotulo)}">${ops.map(([v, t]) => `<button type="button" data-nv="${grupo}" data-v="${v}" aria-pressed="${String(atual) === String(v)}">${t}</button>`).join("")}</span>`;
 const chaveL = (id, rotulo, marcado, dica = "") => `<label class="chave"${dica ? ` data-dica="${esc(dica)}"` : ""}><input type="checkbox" data-ck2="${id}" ${marcado ? "checked" : ""}><span>${rotulo}</span></label>`;
 const subDe = (wid, ops) => { const v = Q.selecao(wid, { sub: "NE" }).sub; return ops ? (ops.some(o => o[0] === v) ? v : "NE") : v === "N" ? "N" : "NE"; };
-const SUBS_R = [["NE", "NE"], ["N", "N"], ["S", "Sul"]];   // só o realizado tem o Sul
+const SUBS_R = [["NE", "NE"], ["N", "N"], ["S", "S"]];   // só o realizado tem o Sul
 const PRODS = [["mes", "Mês"], ["tri", "Trimestre"], ["sem", "Semestre"], ["ano", "Ano"]];
 // copia no formato do Excel (tabulação, vírgula decimal), como o "Copiar tabela" do app
 function copiarTabela(txt, oque) {
@@ -740,7 +740,7 @@ function abaCompra(el) {
 const WID_REAL = "nen:real";
 const UI_R = { modo: "d", fund: "ano" };
 function htmlRealizado() {
-  const HP = D.historico_periodos.slice().sort((a, b) => a.ano - b.ano), sub = subDe(WID_REAL, SUBS_R), pld = UI_R.modo === "pld";
+  const HP = D.historico_periodos.slice().sort((a, b) => b.ano - a.ano), sub = subDe(WID_REAL, SUBS_R), pld = UI_R.modo === "pld";
   // o Sul não está no histórico por período do Pricing: média por horas dos meses de fundamentos.json (PLD da CCEE)
   const SM = Object.fromEntries(D.fundamentos.serie.map(x => [x.mes, x])), HM = Object.fromEntries(D.historico.map(x => [x.mes, x.horas]));
   const doSul = c => { if (!c || !c.meses) return null; const ms = c.meses.filter(m => SM[m] && SM[m].S != null && HM[m]); if (ms.length < c.meses.length || !ms.length) return null;
@@ -751,10 +751,10 @@ function htmlRealizado() {
     const v = ds(c), it = sub === "S" ? itemRealSul(c, ano) : itemReal(c, ano, sub);
     return `<td class="num ${cls}" style="background:color-mix(in oklch, var(--acc) ${Math.round(Math.min(1, Math.abs(v) / escala) * 34)}%, transparent)" ${Q.item(it)}><b>${pld ? n(c.SE + v, 1) : dn(v)}</b><small>SE ${n(c.SE, 0)}</small></td>`; };
   const rotA = a => String(a.ano) + (a.parcial ? "*" : "");
-  return `${cab(1, `${pld ? "PLD implícito" : "Descolamento"} realizado do ${sub === "S" ? "Sul" : sub}`, `${Q.seletor(WID_REAL, "sub", SUBS_R, sub, "Submercado do realizado")}${segL("rmodo", [["d", "Descolamento"], ["pld", "PLD implícito"]], UI_R.modo, "Medida")}<span class="fraco">R$/MWh, dados horários até ${dataBr(D.meta.dados_ate)}</span>`, Q.botaoGrupo(WID_REAL, null))}
-    <div class="tab-rola livre"><table class="tab prev"><thead><tr><th>${sub === "S" ? "Sul" : sub}</th>${CAB.map(c => `<th class="num">${c}</th>`).join("")}</tr></thead>
+  return `${cab(1, `${pld ? "PLD implícito" : "Descolamento"} realizado do ${sub}`, `${Q.seletor(WID_REAL, "sub", SUBS_R, sub, "Submercado do realizado")}${segL("rmodo", [["d", "Descolamento"], ["pld", "PLD implícito"]], UI_R.modo, "Medida")}<span class="fraco">R$/MWh, dados horários até ${dataBr(D.meta.dados_ate)}</span>`, Q.botaoGrupo(WID_REAL, null))}
+    <div class="tab-rola livre"><table class="tab prev"><thead><tr><th>${sub}</th>${CAB.map(c => `<th class="num">${c}</th>`).join("")}</tr></thead>
       <tbody>${HP.map(a => `<tr><th scope="row">${rotA(a)}</th>${["A", "S1", "S2", "T1", "T2", "T3", "T4"].map(k => cel(a[k], a.ano)).join("")}</tr>`).join("")}</tbody></table></div>
-    <div class="tab-rola livre"><table class="tab prev aperta"><thead><tr><th>${sub === "S" ? "Sul" : sub}</th>${Q.u.MESC.map(m => `<th class="num">${m}</th>`).join("")}</tr></thead>
+    <div class="tab-rola livre"><table class="tab prev aperta"><thead><tr><th>${sub}</th>${Q.u.MESC.map(m => `<th class="num">${m}</th>`).join("")}</tr></thead>
       <tbody>${HP.map(a => `<tr><th scope="row">${rotA(a)}</th>${Q.u.MESC.map((_, i) => cel((a.M || {})[`${a.ano}-${String(i + 1).padStart(2, "0")}`], a.ano)).join("")}</tr>`).join("")}</tbody></table></div>
     <p class="cartao-nota">Realizado desde 2021 (PLD da CCEE; física do DESSEM): períodos agregados em cima e meses embaixo, com o SE médio em cinza. Quanto mais forte o fundo, mais descolado (escala: percentil 90 dos meses). Clique numa célula para o período contra a média dos mesmos meses nos outros anos. O Sul descola para cima (positivo) e o Pricing ainda não o modela; os valores do Sul são a média por horas dos meses (PLD da CCEE). * Ano parcial.</p>`;
 }
