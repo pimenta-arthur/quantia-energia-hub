@@ -1519,3 +1519,4 @@ details.rec-in { margin: 10px 0 0; } details.rec-in > summary { cursor: pointer;
 .hy-selo.c { color: var(--s2); } .hy-selo.t { color: var(--s4); } .hy-selo.r { color: var(--ink-3); }
 .tab.hy-14 td.hy-fase { font-size: 11.5px; }
 .tab.hy-14 td.hy-3m { font-size: 11.5px; color: var(--ink-2); }
+.tab.hy-14 tr.hy-real td { background: var(--acc-soft, var(--sunken)); transition: background-color 0.3s ease; }

@@ -296,6 +296,17 @@ function leituraClima() {
     ["decadas", "pdo", { estado: `PDO <b>${info("pdo").fase(p.valor).toLowerCase()}</b> (${sn(p.valor, 2)}); AMO ${info("amo_rel").fase(am.valor).toLowerCase()} (${sn(am.valor, 2)}).`,
       implica: oposta ? "PDO em fase oposta ao ENSO: pela literatura, isso tende a <b>atenuar</b> os impactos do evento. Ainda não testado nos nossos dados." : "Sem combinação que mude a leitura do ENSO.", forte: oposta }]];
 }
+// um grupo de índices (Pacífico, Atlântico…) no inspetor: o valor de cada índice, a leitura do grupo e a tabela
+function itemGrupoClima(g, l) {
+  const G = GRUPOS_C.find(z => z[0] === g), L = INFO.filter(x => x.g === g), I = CL.indices;
+  return { id: `hyd:grupo:${g}`, titulo: `${G[1]} · ${L.length} ${L.length === 1 ? "índice" : "índices"}`, rota: "#hyd/clima", valor: `${L.length} <span class="stat-un">${L.length === 1 ? "índice" : "índices"} · valores até ${rot(I[L[0].k].ultimo_mes)}</span>`,
+    chaves: L.map(x => { const d = I[x.k]; return { r: x.nome, v: sn(d.valor, 2), d: `${x.fase(d.valor)} · 3 m ${sn(d.variacao_3m, 2)}`, forte: d.peso === "cenario" || d.peso === "teste" }; }),
+    resumo: `<p>${esc(G[2])}</p>${l ? `<p><b>Como está.</b> ${l.estado}</p><p><b>O que significa para a ENA.</b> ${l.implica}</p>` : ""}`,
+    secoes: () => [{ titulo: "Os índices do grupo", tabela: { colunas: ["Índice", "Hoje", "3 m", "Fase", "Papel no estudo", "Pct."], esq: [3, 4],
+      linhas: L.map(x => { const d = I[x.k]; return [x.nome, { h: sn(d.valor, 2) }, { h: sn(d.variacao_3m, 2) }, x.fase(d.valor), SELO[d.peso] || "—", { h: n(d.percentil, 0) }]; }) },
+      nota: "Para a ficha de um índice (o que é, literatura, histórico e o que medimos), clique nele na tabela \"Os 14 índices\" da página." }],
+    origem: `<h4>De onde vem</h4><p><code>clima.json</code> da Hidrologia do app (NOAA: CPC, PSL, NCEI; ERSST v6). A leitura do grupo segue as mesmas regras do clima.html do app.</p>` };
+}
 function montarClima(el) {
   const desenhar = () => {
     const I = CL.indices, n34 = I.nino34_rel, FZ = CL.cpc_forca, FS = CL.cpc_fases;
@@ -303,7 +314,7 @@ function montarClima(el) {
     const NOMEF = ["La Niña muito forte (≤ −2,0)", "La Niña muito forte", "La Niña forte (−1,5 a −1,0)", "La Niña fraca/moderada", "Neutro", "El Niño fraco (0,5 a 1,0)", "El Niño moderado (1,0 a 1,5)", "El Niño forte (1,5 a 2,0)", "El Niño muito forte (≥ 2,0)"];
     el.innerHTML = `<div class="cartao"><div class="cartao-cab"><h2>Leitura de hoje</h2><span class="fraco">valores até ${rot(n34.ultimo_mes)} · CPC de ${esc(emitidaPt(FS.emitida))}</span></div>
         <div class="hy-leit">${leituraClima().map(([g, k0, l]) => { const G = GRUPOS_C.find(z => z[0] === g);
-          return `<div class="hy-leit-it"><div class="hy-leit-g"><b>${G[1]}</b><button type="button" class="link" ${Q.item(itemIndice(INFO.find(x => x.k === k0)))}>ver índices →</button></div>
+          return `<div class="hy-leit-it"><div class="hy-leit-g"><b>${G[1]}</b><button type="button" class="link" data-gc="${g}" ${Q.item(itemGrupoClima(g, l))}>ver índices →</button></div>
             <div><span class="hy-rot">Como está</span>${l.estado}</div><div class="hy-implica${l.forte ? " forte" : ""}"><span class="hy-rot">O que significa para a ENA</span>${l.implica}</div></div>`; }).join("")}</div></div>
       <div class="bdes hy-clima2"><div class="cartao"><div class="cartao-cab"><h2>Previsão oficial do ENSO · CPC/NOAA</h2><span class="fraco">chance de cada fase e intensidade</span></div><div id="g-cpc"></div>
           <h3 class="pf-h3 pf-sep">Em números</h3>
@@ -313,11 +324,15 @@ function montarClima(el) {
         <div class="cartao"><div class="cartao-cab"><h2>Os 14 índices</h2><span class="fraco">clique para a ficha</span></div>
           <table class="tab hy-14"><thead><tr><th>Índice</th><th class="num">Hoje</th><th class="num" data-dica="variação em 3 meses">3 m</th><th>Fase</th><th class="num" data-dica="percentil desde 1950">Pct.</th></tr></thead>
           <tbody>${GRUPOS_C.map(([g, nome]) => `<tr class="hy-14g"><td colspan="5">${nome}</td></tr>` + INFO.filter(x => x.g === g).map(x => { const d = I[x.k], f = x.fase(d.valor), tom = /El Niño|quente|positiv|norte mais/i.test(f) ? "hy-q" : /La Niña|frio|negativ|sul mais/i.test(f) ? "hy-f" : "";
-            return `<tr ${Q.item({ ...itemIndice(x), dica: `${x.nome}: ${sn(d.valor, 2)} · ${f} · 3 meses ${sn(d.variacao_3m, 2)} · percentil ${n(d.percentil, 0)}` })}><td>${esc(x.nome)}${d.peso === "cenario" ? ' <span class="hy-selo c">cenário</span>' : d.peso === "teste" ? ' <span class="hy-selo t">em teste</span>' : d.peso === "referencia" ? ' <span class="hy-selo r">ref.</span>' : ""}</td><td class="num forte ${tom}">${sn(d.valor, 2)}</td><td class="num hy-3m">${sn(d.variacao_3m, 2)}</td><td class="hy-fase ${tom}">${esc(f)}</td><td class="num fraco">${n(d.percentil, 0)}</td></tr>`; }).join("")).join("")}</tbody></table>
+            return `<tr data-g="${g}" ${Q.item({ ...itemIndice(x), dica: `${x.nome}: ${sn(d.valor, 2)} · ${f} · 3 meses ${sn(d.variacao_3m, 2)} · percentil ${n(d.percentil, 0)}` })}><td>${esc(x.nome)}${d.peso === "cenario" ? ' <span class="hy-selo c">cenário</span>' : d.peso === "teste" ? ' <span class="hy-selo t">em teste</span>' : d.peso === "referencia" ? ' <span class="hy-selo r">ref.</span>' : ""}</td><td class="num forte ${tom}">${sn(d.valor, 2)}</td><td class="num hy-3m">${sn(d.variacao_3m, 2)}</td><td class="hy-fase ${tom}">${esc(f)}</td><td class="num fraco">${n(d.percentil, 0)}</td></tr>`; }).join("")).join("")}</tbody></table>
           <p class="cartao-nota">Cor do valor: <span class="hy-q">lado quente/El Niño</span>, <span class="hy-f">lado frio/La Niña</span>. 3 m: variação em 3 meses; Pct.: percentil desde 1950. A ficha traz o histórico, a literatura e o que medimos. Selos: cenário (entra no cenário), em teste (modelo-sombra), ref. (referência oficial); sem selo, só contexto.</p></div></div>
       <p class="cartao-nota">Fontes: NOAA CPC (ONI, RONI, SOI, AAO e a previsão oficial do ENSO), NOAA PSL (séries de índices), NOAA NCEI (PDO, AMO) e ERSST v6 (temperatura da superfície do mar; Niño 3.4 relativo, TNA, TSA, gradiente do Atlântico, DMI e AMO relativa calculados a partir dela). O que a literatura associa a cada índice é resumido de estudos publicados e não foi verificado, exceto em "O que medimos" (correlações de Spearman com correção para os milhares de testes do estudo).</p>`;
     Q.grafico(el.querySelector("#g-cpc"), { xs: FZ.linhas.map(l => l.trimestre), rotX: String, h: 230, y0: 0, y1: 100, larguraRot: 28,
       series: [8, 7, 6, 5, 4, 3, 2].map(j => ({ nome: NOMEF[j], cor: CORF[j], tipo: "pilha", v: FZ.linhas.map(l => l.valores[j] + (j === 2 ? l.valores[1] + l.valores[0] : 0)), fmt: v => n(v, 0) + "%" })), fmtY: v => n(v, 0) + "%" });
+    // "ver índices": além do detalhe do grupo no inspetor, realça as linhas do grupo na tabela ao lado
+    el.querySelectorAll("[data-gc]").forEach(b => b.addEventListener("click", () => {
+      const rows = el.querySelectorAll(`.hy-14 tr[data-g="${b.dataset.gc}"]`); el.querySelectorAll(".hy-14 tr.hy-real").forEach(r => r.classList.remove("hy-real"));
+      rows.forEach(r => r.classList.add("hy-real")); clearTimeout(el._real); el._real = setTimeout(() => rows.forEach(r => r.classList.remove("hy-real")), 3500); }));
     ligarH(el, desenhar);
   };
   desenhar();
