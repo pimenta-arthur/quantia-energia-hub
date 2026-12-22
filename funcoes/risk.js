@@ -141,7 +141,7 @@ function itemSim(mes, Dm) {
   const p12 = R.premio_ponta.media_12m, pj = R.premio_ponta.janela, hp = R.alertas.historico_no_piso;
   const alertasTxt = [R.alertas.decomp_perto_do_piso ? `DECOMP ${Dm - c.piso < 5 ? "no piso" : "perto do piso"}: só há espaço para prêmio; o desconto das outras horas não atua.${hp ? ` Nos ${hp.meses} meses no piso desde 2021: média ${sn(hp.media, 1)}, máx. ${sn(hp.max, 1)} (${rot(hp.mes_max)}).` : ""}` : null,
     R.alertas.ponta_afastada_da_media_12m ? `Prêmio da ponta útil na janela (${sn(pj["útil"], 0)}) longe da média de 12 meses (${sn(p12["útil"], 0)}): o resultado depende disso.` : null].filter(Boolean);
-  return { id: `risk:sim:${mes}:${Dm}:${jan}:${assinatura()}`, titulo: `Simulador · PLD médio de ${rot(mes)} · SE/CO`, rota: "#risk/simulador",
+  return { id: `risk:sim:${mes}:${Dm}:${jan}:${assinatura()}`, titulo: `Simulador · PLD médio de ${rot(mes)} · SE`, rota: "#risk/simulador",
     dica: `${rot(mes)} com DECOMP R$ ${n(Dm, 0)}: ${n(R.pld_previsto, 1)} (${nomeDir} de ${sn(R.desvio, 1)})`,
     valor: `R$ ${n(R.pld_previsto, 1)} <span class="stat-un">previsto · DECOMP ${n(Dm, Dm % 1 ? 2 : 0)}</span>`, quando: Q.frescor(D.estado.gerado_em, 7, "Premissas da rodada").html,
     chaves: [{ r: "Direção", v: `${nomeDir} ${sn(R.desvio, 1)}`, d: H.pouco_historico ? "pouco histórico" : `acertou ${H.acertos_desde_mar25} de ${H.previsoes_desde_mar25}`, forte: true },
@@ -378,7 +378,7 @@ function itemPontaMes(T, mes) {
   const amp = vs.length ? Math.max(...vs) - Math.min(...vs) : 0, passo = amp > 600 ? 50 : amp > 250 ? 20 : amp > 60 ? 10 : 5;
   const bins = new Map(); vs.forEach(v => { const b = Math.floor(v / passo) * passo; bins.set(b, (bins.get(b) || 0) + 1); });
   const B = vs.length ? (() => { const a = Math.min(...bins.keys()), z = Math.max(...bins.keys()), L = []; for (let b = a; b <= z; b += passo) L.push(b); return L; })() : [];
-  return { id: `risk:pm:${T}:${mes}`, titulo: `Ponta de ${rot(mes)} · ${NOME_T[T].toLowerCase()} · SE/CO`, rota: "#risk/simulador", dica: `${rot(mes)}: ponta média R$ ${n(r.ponta, 0)} (prêmio ${sn(r.premio, 0)})`,
+  return { id: `risk:pm:${T}:${mes}`, titulo: `Ponta de ${rot(mes)} · ${NOME_T[T].toLowerCase()} · SE`, rota: "#risk/simulador", dica: `${rot(mes)}: ponta média R$ ${n(r.ponta, 0)} (prêmio ${sn(r.premio, 0)})`,
     valor: `R$ ${n(r.ponta, 0)} <span class="stat-un">ponta média 18h–21h${parcial ? " · parcial" : ""}</span>`, quando: frHtml(),
     chaves: [{ r: "Prêmio sobre o DECOMP", v: sn(r.premio, 0), forte: true }, { r: "DECOMP médio", v: n(r.decomp, 0) }, { r: "Menor · maior dia", v: `${n(r.ponta_min_dia, 0)} · ${n(r.ponta_max_dia, 0)}` }, { r: "Hora mais cara", v: n(r.ponta_max_hora, 0) },
       { r: "p10 · p50 · p90", v: q.length ? q.map(v => n(v, 0)).join(" · ") : "—", d: `${vs.length} horas de ponta` }, { r: "Dias com prêmio ≥ 100", v: r.dias_premio_100 != null ? `${r.dias_premio_100} de ${r.dias}` : "—" }],
@@ -410,7 +410,7 @@ function itemPontaMes(T, mes) {
       if (B.length) Q.grafico(gD, { xs: B, rotX: b => n(b, 0), rotDica: b => `R$ ${n(b, 0)} a ${n(b + passo, 0)}`, h: 140, titulo: "Dispersão das horas de ponta", legTitulo: `Horas de ponta por faixa de R$ ${passo}`,
         series: [{ nome: "Horas", cor: "var(--ponta)", tipo: "barra", v: B.map(b => bins.get(b) || 0) }], casas: 0, fmtY: v => n(v, 0) });
     },
-    origem: `<h4>De onde vem</h4><p><code>ponta_mensal.json</code>, <code>ponta_horas.json</code> e <code>ponta_quantis.json</code> do Risk Lab DESSEM: o PLD das horas de 18h a 21h dos dias de ${T} do mês, SE/CO.</p>` };
+    origem: `<h4>De onde vem</h4><p><code>ponta_mensal.json</code>, <code>ponta_horas.json</code> e <code>ponta_quantis.json</code> do Risk Lab DESSEM: o PLD das horas de 18h a 21h dos dias de ${T} do mês, SE.</p>` };
 }
 
 // tabela única de premissas (D090): premissa × útil, sábado, domingo/feriado, "No mês" e "Peso", a linha do desvio e, presa
@@ -511,7 +511,7 @@ function htmlDiasMes(c, R, diasM) {
 function baixarCsvDias(c, R, diasM) {
   const J = D.premissas_janelas[SIM.jan], f = (v, k = 2) => v == null || !isFinite(v) ? "" : v.toFixed(k).replace(".", ","), N = diasM.length || 1, pu = R.sensibilidade.preco_ponta_util;
   const pldMes = Math.max(diasM.reduce((a, x) => a + x.pld_dia, 0) / N, c.piso), sens = Math.max(diasM.reduce((a, x) => a + x.pld_dia_esperado_com_pct, 0) / N, c.piso);
-  const meta = [["Simulação do PLD médio do mês (SE/CO)", ""], ["Mês", c.mes], ["DECOMP médio digitado (R$/MWh)", f(SIM.dec)], ["Piso (R$/MWh)", f(c.piso)], ["Premissas", `janela de ${SIM.jan} dias (${dataBr(J.inicio)} a ${dataBr(J.fim)})${editado() ? ", editadas" : ""}`],
+  const meta = [["Simulação do PLD médio do mês (SE)", ""], ["Mês", c.mes], ["DECOMP médio digitado (R$/MWh)", f(SIM.dec)], ["Piso (R$/MWh)", f(c.piso)], ["Premissas", `janela de ${SIM.jan} dias (${dataBr(J.inicio)} a ${dataBr(J.fim)})${editado() ? ", editadas" : ""}`],
     ["Desconto das outras horas (% do espaço)", f(SIM.prem["útil"].frac_fora * 100, 1)], ["PLD previsto do mês (R$/MWh)", f(pldMes)], ["Sensibilidade", `ponta útil a R$ ${f(pu, 0)} em ${SIM.pct}% dos dias úteis: ${f(sens)} R$/MWh`]];
   const cab = ["Data", "Dia", "Tipo", "Vale no piso (h/dia)", "Outras horas (R$/MWh)", "Ponta 18h-21h (R$/MWh)", "PLD do dia (R$/MWh)", `PLD do dia com a ponta útil a R$ ${f(pu, 0)} o dia todo (R$/MWh)`, `PLD esperado do dia com a ponta útil a R$ ${f(pu, 0)} em ${SIM.pct}% dos dias úteis (R$/MWh)`];
   const linhas = diasM.map(x => [`${x.data.slice(8, 10)}/${x.data.slice(5, 7)}/${x.data.slice(0, 4)}`, x.dia, x.tipo, f(x.horas_piso, 1), f(x.outras_horas), f(x.ponta), f(x.pld_dia), x._cod === "u" ? f(x.pld_dia_ponta_estressada) : "", f(x.pld_dia_esperado_com_pct)]);
@@ -563,7 +563,7 @@ function abaSimulador(el) {
           ${ed ? `<span class="tag ed">premissas editadas</span>` : ""}<button type="button" class="btn mini" id="sim-padrao" ${ed || SIM.jan !== String(D.janela_padrao) || SIM.pct !== D.sensibilidade.pct ? "" : "disabled"} data-dica="Volta às premissas padrão: janela de ${D.janela_padrao} dias, sem edições, estresse em ${D.sensibilidade.pct}%">↺ Premissas padrão</button></div>
         <p class="fraco" id="sim-dec-n">Digite e tecle Enter (Esc desfaz). Em branco, cada premissa usa o padrão da janela (cinza); digitada, fica em negrito.</p></div>
       <div class="resposta quatro enxuta">
-        <div class="resp-it" ${Q.item(it)}><span class="resp-rot">PLD médio previsto · ${rot(SIM.mes)} · SE/CO</span><span class="resp-val">R$ ${n(R.pld_previsto, 1)}</span>
+        <div class="resp-it" ${Q.item(it)}><span class="resp-rot">PLD médio previsto · ${rot(SIM.mes)} · SE</span><span class="resp-val">R$ ${n(R.pld_previsto, 1)}</span>
           <span class="resp-sub d-neutro">${seta(R.desvio, 5)} ${DIR[R.direcao]} de ${sn(R.desvio, 1)} sobre o DECOMP de ${n(SIM.dec, 0)}</span>${Q.frescor(D.estado.gerado_em, 7, "Premissas").html}</div>
         <div class="resp-it" ${Q.item({ ...it, id: it.id + ":sens", titulo: `Estresse da ponta · ${rot(SIM.mes)}`, valor: `R$ ${n(R.sensibilidade.pld, 1)}` })}><span class="resp-rot">Com estresse na ponta</span><span class="resp-val">R$ ${n(R.sensibilidade.pld, 1)}</span><span class="resp-sub">${n(R.sensibilidade.pct_dias_uteis, 0)}% dos dias úteis com a ponta a R$ ${n(R.sensibilidade.preco_ponta_util, 0)}</span></div>
         <div class="resp-it" ${Q.item({ ...it, id: it.id + ":faixa", titulo: `Faixa provável · ${rot(SIM.mes)}`, valor: `${n(f[0], 0)} a ${n(f[1], 0)}` })}><span class="resp-rot">Faixa 10–90%</span><span class="resp-val">${n(f[0], 0)}–${n(f[1], 0)}</span><span class="resp-sub">erro histórico com ${c.h} ${c.h === 1 ? "mês" : "meses"} de antecedência</span></div>
@@ -717,7 +717,7 @@ function abaDesempenho(el) {
             <tbody>${cls.map(p => { const lin = rows.filter(r => r.direcao_prevista === p), tot = lin.length;
               return `<tr><th scope="row">${DIR[p]}<small>${tot} ${tot === 1 ? "vez" : "vezes"}</small></th>${cls.map(v => { const k = lin.filter(r => r.direcao_real === v).length; return `<td class="num${p === v && k ? " ok" : ""}"><b>${k}</b><small>${tot ? pct(k / tot) : "—"}</small></td>`; }).join("")}</tr>`; }).join("")}</tbody></table>
             <p class="cartao-nota">${rot(rows[0].mes)}–${rot(rows[rows.length - 1].mes)}, ${rows.length} meses. Na diagonal, os acertos: ${certos} de ${rows.length}. Erro médio com ${ante}: R$ ${n(x.erro, 1)} (só DECOMP: ${n(x.dec, 1)}).</p></div></div></div>
-      <div class="cartao"><div class="cartao-cab"><h2>Resultado por antecedência · SE/CO</h2><span class="fraco">clique numa linha para o mês a mês</span></div>
+      <div class="cartao"><div class="cartao-cab"><h2>Resultado por antecedência · SE</h2><span class="fraco">clique numa linha para o mês a mês</span></div>
         <div class="tab-rola livre"><table class="tab"><thead><tr><th>Antecedência</th><th class="num">Erro médio</th><th class="num">Só o DECOMP</th><th class="num">Viés</th><th class="num">Direção certa</th><th class="num">Previu desconto → veio desconto</th></tr></thead>
         <tbody>${metr.map(m => { const k = D.confianca.find(c => c.h === m.h && c.direcao_prevista === "desconto");
           return `<tr class="${m.h === H ? "lin-sel" : ""}" ${Q.item(itemDesemp(m))}><td>${m.h} ${m.h === 1 ? "mês" : "meses"}</td><td class="num forte">${n(m.erro, 1)}</td><td class="num">${n(m.dec, 1)}</td><td class="num">${sn(m.vies, 1)}</td><td class="num">${pct(m.dir)}</td><td class="num">${k ? `${pct(k.acerto)} <span class="fraco">(${k.meses})</span>` : "—"}</td></tr>`; }).join("")}</tbody></table></div>
@@ -861,7 +861,7 @@ function abaPerfis(el) {
 }
 /* ---------------- detalhes dos Perfis (clique em qualquer gráfico abre no inspetor) ---------------- */
 const abrirIt = it => { if (it) { Q.item(it); Q.abrirPainel(it.id); } };
-const nomeSub = s => s === "SE" ? "SE/CO" : s;
+const nomeSub = s => s;
 const origemPerfis = arq => `<h4>De onde vem</h4><p>Risk Lab DESSEM do app (<code>${arq}</code>): perfis horários do deck do DESSEM — PLD, DECOMP vigente e as variáveis físicas (carga líquida, demanda, renováveis) — por submercado ou SIN.</p>`;
 const mediaArr = a => { const v = a.filter(x => x != null); return v.length ? v.reduce((p, q) => p + q, 0) / v.length : null; };
 // uma hora do dia ao longo do mês (dia a dia): o valor da hora em cada dia
@@ -919,7 +919,7 @@ function itemHoraPiso(sub, mes, h) {
 // um mês dos mecanismos do vale
 function itemMec(r) {
   if (!r) return null; const folga = r.hid_nec != null && r.gh_min != null ? r.hid_nec - r.gh_min : null;
-  return { id: `risk:mec:${r.mes}`, titulo: `Mecanismos do vale · ${rot(r.mes)} · SE/CO`, rota: "#risk/perfis", valor: `${n(r.piso_util, 1)} h <span class="stat-un">do vale no piso no dia útil</span>`,
+  return { id: `risk:mec:${r.mes}`, titulo: `Mecanismos do vale · ${rot(r.mes)} · SE`, rota: "#risk/perfis", valor: `${n(r.piso_util, 1)} h <span class="stat-un">do vale no piso no dia útil</span>`,
     chaves: [{ r: "Hidráulica necessária", v: `${n(r.hid_nec, 1)} GW` }, { r: "Mínima revelada", v: r.gh_min == null ? "—" : `${n(r.gh_min, 1)} GW` }, { r: "Folga", v: folga == null ? "—" : `${sn(folga, 1)} GW`, forte: true }, { r: "Renovável cortada", v: `${n(r.corte, 1)} GW` },
       { r: "SE acoplado ao N", v: r.acopl == null ? "—" : pct(r.acopl), d: "dias úteis, vale" }, { r: "Valor da água de Belo Monte", v: r.bm_vagua == null ? "—" : `R$ ${n(r.bm_vagua, 1)}`, d: r.bm_ger != null ? `geração ${n(r.bm_ger, 1)} GW` : "" }],
     resumo: `<p>Em ${Q.u.rotLongo(r.mes)}, ${n(r.piso_util, 1)} das 8 horas do vale do dia útil ficaram no piso. ${folga == null ? "" : folga <= 0 ? "A hidráulica necessária ficou abaixo da mínima: o vale vai ao piso e sobra renovável cortada." : `Folga de ${n(folga, 1)} GW entre a hidráulica necessária e a mínima.`}${r.acopl != null ? ` O SE esteve acoplado ao Norte em ${pct(r.acopl)} dos dias úteis.` : ""}</p>`,
@@ -931,7 +931,7 @@ function montarPerfis(el) {
     <div class="cartao" id="pf-saz"></div>
     <div class="cartao" id="pf-ind"></div>
     ${recolhidoR("pf-horas-r", "Horas no piso por hora e tipo de dia", `<div id="pf-horas"></div>`, "abrir")}
-    ${recolhidoR("pf-mec", "Mecanismos do vale · SE/CO", `<div id="pf-mec"></div>`, "abrir")}
+    ${recolhidoR("pf-mec", "Mecanismos do vale · SE", `<div id="pf-mec"></div>`, "abrir")}
     <p class="cartao-nota">Análise estatística, não é PLD oficial. O PLD horário é publicado pela CCEE com os decks do DESSEM.</p>`;
   ligarRec(el);
   const ultMes = Object.keys(D.perfis.pld.SE).sort().pop(), anos = [...new Set(Object.keys(D.perfis.pld.SE).map(m => +m.slice(0, 4)))];
@@ -944,7 +944,7 @@ function montarPerfis(el) {
     const M = porMes[UI_PF.md], C = D.calor[V][sub][UI_PF.md]; if (UI_PF.dest == null) UI_PF.dest = M.dias.length - 1;
     box.innerHTML = `<div class="cartao-cab"><h2>Perfil horário do mês, dia a dia · ${esc(nomeV)}</h2><div class="ctl">${segP("sd", SUBS_FIS, UI_PF.sd, "Submercado")}</div></div>
       <div class="pf-ctl">${segP("vd", VARS.map(v => [v[0], v[1]]), V, "Variável", true)}<label class="rot-seg">Mês <select class="campo sel-mes" data-pfmes aria-label="Mês">${ms.map(m => `<option value="${m}"${m === UI_PF.md ? " selected" : ""}>${rot(m)}${m === ultMes ? " (corrente)" : ""}</option>`).join("")}</select></label></div>
-      ${UI_PF.sd === "SIN" && ehPreco(V) ? `<p class="fraco">PLD e DECOMP não têm SIN: mostrando o SE/CO.</p>` : ""}<div id="g-pfd"></div>
+      ${UI_PF.sd === "SIN" && ehPreco(V) ? `<p class="fraco">PLD e DECOMP não têm SIN: mostrando o SE.</p>` : ""}<div id="g-pfd"></div>
       <div class="pf-dias" role="group" aria-label="Destacar um dia">${M.dias.map((d, i) => `<button type="button" data-pf="dest" data-v="${i}" aria-pressed="${i === UI_PF.dest}" style="--c:${COR_T[M.tipos[i]] || "var(--ink-3)"}" data-dica="${dataBr(d)} ${diaSem(d)} · ${esc(M.tipos[i] || "")}">${d.slice(8, 10)}</button>`).join("")}${UI_PF.dest >= 0 ? `<button type="button" class="limpar" data-pflimpar>limpar</button>` : ""}</div>
       <p class="cartao-nota">Uma linha por dia, na cor do tipo de dia (útil, sábado, domingo/feriado); tracejado = média dos ${M.dias.length} dias. Clique num dia para destacá-lo, de novo para tirar. Faixas: vale 8h–15h e ponta 18h–21h.${UI_PF.md === ultMes ? ` Mês corrente até ${dataBr(D.referencia[0].ultimo_dia)}.` : ""} Últimos 6 meses disponíveis.</p>
       <h3 class="pf-h3 pf-sep">Mapa de calor: dia × hora · ${esc(nomeV)} · ${Q.u.rotLongo(UI_PF.md)}</h3><div id="pf-calor"></div>`;
@@ -974,7 +974,7 @@ function montarPerfis(el) {
     const msv = Object.values(mm).filter(v => v != null), z0 = ehPreco(V) ? 0 : Math.min(...msv) * 0.9, z1 = Math.max(...msv);
     box.innerHTML = `<div class="cartao-cab"><h2>Perfil por mês do ano, todos os anos · ${esc(nomeV)}</h2><div class="ctl">${segP("ss", SUBS_FIS, UI_PF.ss, "Submercado")}</div></div>
       <div class="pf-ctl">${segP("vs", VARS.map(v => [v[0], v[1]]), V, "Variável", true)}${segP("visao", [["hora", "Por hora do dia"], ["mes", "Média do mês por ano"]], UI_PF.visao, "Visão")}</div>
-      ${UI_PF.ss === "SIN" && ehPreco(V) ? `<p class="fraco">PLD e DECOMP não têm SIN: mostrando o SE/CO.</p>` : ""}
+      ${UI_PF.ss === "SIN" && ehPreco(V) ? `<p class="fraco">PLD e DECOMP não têm SIN: mostrando o SE.</p>` : ""}
       <div class="pf-anos">${anos.map(a => `<span><i style="--c:${corAno(a, anos)}"></i>${a}</span>`).join("")}</div>
       <div class="pf-12">${Q.u.MESC.map((m, i) => `<div><h3>${m}</h3><div data-m="${i + 1}"></div></div>`).join("")}</div>
       <p class="cartao-nota">${UI_PF.visao === "mes" ? "Uma barra por ano com a média de todas as horas do mês" : "Uma linha por ano: a média dos dias do mês em cada hora"}; escala comum aos 12 painéis. ${rot(ultMes)} é parcial, até ${dataBr(D.referencia[0].ultimo_dia)}.${["demanda", "renov_com_mmgd"].includes(V) ? " Quebra em 29/04/2023: antes, a MMGD vinha descontada da demanda e não aparecia na renovável; compare só de 2024 em diante." : ""} Clique num mês para comparar os anos no detalhe.</p>`;
@@ -991,7 +991,7 @@ function montarPerfis(el) {
   // 3. indicadores por ano
   function desenharInd() {
     const box = el.querySelector("#pf-ind"), rs = D.indicadores[UI_PF.si][UI_PF.pi], ultAno = anos[anos.length - 1], G = v => v == null ? "—" : n(v / 1000, 1), P_ = v => v == null ? "—" : n(v, 1);
-    box.innerHTML = `<div class="cartao-cab"><h2>Indicadores por ano · ${SUBS_FIS.find(s => s[0] === UI_PF.si)[1]}${UI_PF.si === "SIN" ? " (PLD do SE/CO)" : ""}</h2><div class="ctl">${segP("si", SUBS_FIS, UI_PF.si, "Submercado")}</div></div>
+    box.innerHTML = `<div class="cartao-cab"><h2>Indicadores por ano · ${SUBS_FIS.find(s => s[0] === UI_PF.si)[1]}${UI_PF.si === "SIN" ? " (PLD do SE)" : ""}</h2><div class="ctl">${segP("si", SUBS_FIS, UI_PF.si, "Submercado")}</div></div>
       <div class="pf-ctl">${segP("pi", [["ano", "Ano inteiro"], ["Q1", "Q1 jan–mar"], ["Q2", "Q2 abr–jun"], ["Q3", "Q3 jul–set"], ["Q4", "Q4 out–dez"]], UI_PF.pi, "Período")}</div>
       <div class="tab-rola livre"><table class="tab pf-ind"><thead><tr><th rowspan="2">Ano</th><th rowspan="2" class="num">Meses</th><th class="grupo" colspan="5">GW médios</th><th class="grupo" colspan="3">PLD, R$/MWh</th></tr>
         <tr><th class="num">Carga líq.<br>vale</th><th class="num">Carga líq.<br>ponta</th><th class="num">Rampa<br>12h→19h</th><th class="num">Demanda<br>s/ MMGD</th><th class="num">Renov. c/<br>MMGD vale</th><th class="num">Médio</th><th class="num">Ponta<br>18–21h</th><th class="num">Vale<br>8–15h</th></tr>
@@ -1021,7 +1021,7 @@ function montarPerfis(el) {
         series: TIPOS.map(t => ({ nome: NOME_T[t], cor: COR_T[t], v: serie(W[t]), larg: 1.6, semLegenda: true, fmt: v => n(v, 0) + "%" })), fmtY: v => n(v, 0) + "%" }); });
     ligar(box, desenharHoras);
   }
-  // 5. mecanismos do vale (SE/CO): folga hidráulica e acoplamento ao Norte / Belo Monte
+  // 5. mecanismos do vale (SE): folga hidráulica e acoplamento ao Norte / Belo Monte
   function desenharMec() {
     const box = el.querySelector("#pf-mec"), MC = [...D.mecanismos_se].sort((a, b) => (a.mes < b.mes ? -1 : 1)).filter(r => r.mes >= "2024-07"), xs = MC.map(r => r.mes);
     const rM = (m, i) => +m.slice(5, 7) === 1 || i === 0 ? rot(m) : +m.slice(5, 7) % 3 === 1 ? Q.u.MESC[+m.slice(5, 7) - 1] : "", vmax = Math.max(400, ...MC.map(r => r.bm_vagua || 0));
@@ -1054,7 +1054,7 @@ function tab12(sub, ms12) {
       <td class="num">${sn(r.vale, 1)}${peso(r.vale, r)}</td><td class="num">${preco(r, VALE_H)}</td><td class="num">${pm(r, "horas_piso", 1)}</td>
       <td class="num">${sn(r.ponta, 1)}${peso(r.ponta, r)}</td><td class="num">${preco(r, PONTA_H)}</td><td class="num">${pm(r, "ponta_max_dia", 0)}</td>
       <td class="num">${sn(r.demais, 1)}${peso(r.demais, r)}</td><td class="num">${preco(r, DEM)}</td></tr>`).join("")}</tbody></table></div>
-    <p class="cartao-nota">R$/MWh. Desvio = DESSEM − DECOMP vigente; Contrib. = quanto cada bloco soma ao desvio do mês e, embaixo, o peso dele no desvio (parte do total em módulo). Preço médio: média das horas do bloco no mês, todos os dias. Horas no piso: horas do vale no piso por dia (de 8); maior dia: o maior preço médio de ponta num dia do mês${temPM ? "" : " (só no SE/CO)"}. Clique num mês para o detalhe.</p>`;
+    <p class="cartao-nota">R$/MWh. Desvio = DESSEM − DECOMP vigente; Contrib. = quanto cada bloco soma ao desvio do mês e, embaixo, o peso dele no desvio (parte do total em módulo). Preço médio: média das horas do bloco no mês, todos os dias. Horas no piso: horas do vale no piso por dia (de 8); maior dia: o maior preço médio de ponta num dia do mês${temPM ? "" : " (só no SE)"}. Clique num mês para o detalhe.</p>`;
 }
 /* "Por tipo de dia" (recolhida dentro do desvio por bloco, como no app): à esquerda a contribuição de cada faixa horária e
  * tipo de dia ao desvio médio (barras com eixo e valor); à direita as horas por dia abaixo do DECOMP, no piso e acima
@@ -1089,7 +1089,7 @@ function widgetPLD(corpo, ctx) {
       return `<tr class="${s === sub ? "lin-sel" : ""}"><th scope="row"><button type="button" class="wmk-sub" data-wsub="${s}" aria-pressed="${s === sub}" data-dica="Ver ${nm} nos 14 dias (propaga para o grupo)">${nm}</button></th>
         <td class="num${velho ? " velho-v" : ""}" ${Q.item(it)}>${n(u.med, 1)}</td><td class="num${velho ? " velho-v" : ""}" ${Q.item({ ...it, id: it.id + ":dec" })}>${n(u.dec, 1)}</td><td class="num" ${Q.item({ ...it, id: it.id + ":d" })}>${seta(d)} ${sn(d, 1)}</td></tr>`; }).join("")}</tbody></table>
     <div class="wpld-g"></div>
-    <div class="wpld-sim"><div class="wpld-lin"><span class="rot-seg" data-dica="Simulador do PLD diário, SE/CO: a conta do app (ContaSimulador)">Simulador</span><span class="seg mini" role="group" aria-label="Mês do simulador">${D.calendario.filter(c => c.mes >= mesPadrao()).slice(0, 4).map(c => `<button type="button" data-wmes="${c.mes}" aria-pressed="${c.mes === SIM.mes}">${rot(c.mes)}</button>`).join("")}</span></div>
+    <div class="wpld-sim"><div class="wpld-lin"><span class="rot-seg" data-dica="Simulador do PLD diário, SE: a conta do app (ContaSimulador)">Simulador</span><span class="seg mini" role="group" aria-label="Mês do simulador">${D.calendario.filter(c => c.mes >= mesPadrao()).slice(0, 4).map(c => `<button type="button" data-wmes="${c.mes}" aria-pressed="${c.mes === SIM.mes}">${rot(c.mes)}</button>`).join("")}</span></div>
       <div class="wpld-lin"><label class="rot-seg">DECOMP <input type="text" class="campo cel curto" data-wdec inputmode="decimal" value="${fmtDec(SIM.dec)}" aria-label="DECOMP médio de ${rot(SIM.mes)} (R$/MWh)"></label><span class="wpld-res"></span></div></div>`;
   const L = dias(sub).slice(-14);
   Q.grafico(corpo.querySelector(".wpld-g"), { xs: L.map(r => r.data), rotX: ddmm, h: 70, ml: 32, mr: 4, larguraRot: 52, titulo: `PLD ${SUBN[sub]} · 14 dias`, legTitulo: `${SUBN[sub]} · 14 dias`,
@@ -1115,7 +1115,7 @@ function alertas() {
     texto: `O último deck processado é de ${dataBr(E.ultimo_deck)} (rodada de ${dh(E.gerado_em)}). Os números do PLD diário estão parados nessa data; não é o mesmo que "normal".`, rota: "#risk/hoje" });
   if (E.calculados) L.push({ id: "risk:calc", estado: "pendente", titulo: `PLD de ${ddmm(E.calculados[0])} a ${ddmm(E.calculados[1])} calculado do deck`, desde: E.gerado_em, prazo: 1, regra: "Pendente até a publicação oficial da CCEE",
     texto: `A CCEE publicou até ${dataBr(E.ultimo_publicado)}; os dias seguintes saem do deck do DESSEM pela regra da CCEE e podem mudar na publicação.`, rota: "#risk/hoje",
-    serie: (() => { const Lr = dias("SE").slice(-14); return { xs: Lr.map(r => r.data), rotX: ddmm, series: [{ nome: "PLD médio SE/CO", cor: "var(--s1)", v: Lr.map(r => r.med), pontos: i => calculado(Lr[i].data) }, { nome: "DECOMP", cor: "var(--ink-2)", tipo: "degrau", v: Lr.map(r => r.dec) }], casas: 1 }; })() });
+    serie: (() => { const Lr = dias("SE").slice(-14); return { xs: Lr.map(r => r.data), rotX: ddmm, series: [{ nome: "PLD médio SE", cor: "var(--s1)", v: Lr.map(r => r.med), pontos: i => calculado(Lr[i].data) }, { nome: "DECOMP", cor: "var(--ink-2)", tipo: "degrau", v: Lr.map(r => r.dec) }], casas: 1 }; })() });
   SUBS.forEach(([sub, nome]) => {
     const ms = meses(sub), m = ms[ms.length - 1], ant = ms[ms.length - 2]; if (!m) return;
     const serie = { xs: ms.slice(-12).map(r => r.mes), rotX: rot, series: [{ nome: "Desvio", cor: "var(--s1)", tipo: "barra", v: ms.slice(-12).map(r => r.delta) }], refs: [{ v: 20, nome: "limite +20" }, { v: -20 }], casas: 1 };
