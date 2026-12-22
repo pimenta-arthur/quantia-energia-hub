@@ -1202,11 +1202,11 @@ input[type="text"]::placeholder, .campo::placeholder, .campo.cel::placeholder { 
 .sim-sens { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 10px 0 2px; border-top: 1px solid var(--line-soft); margin-top: 6px; font-size: 12.5px; }
 .sim-sens .campo.cel.curto { width: 70px; text-align: right; }
 .sim-sens-n { flex-basis: 100%; font-size: 11.5px; }
-.regua { display: inline-flex; gap: 2px; background: var(--sunken); border-radius: 8px; padding: 2px; }
-.regua button { display: grid; gap: 0; justify-items: center; border: 0; background: none; border-radius: 6px; padding: 2px 8px; font: inherit; font-size: 11.5px; color: var(--ink-2); cursor: pointer; font-variant-numeric: tabular-nums; }
-.regua button b { font-size: 10.5px; font-weight: 500; color: var(--ink-3); }
-.regua button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--sh-1); font-weight: 600; }
-.regua button:hover { color: var(--ink); }
+.regua-pct { display: inline-flex; gap: 2px; background: var(--sunken); border-radius: 8px; padding: 2px; }
+.regua-pct button { display: grid; gap: 0; justify-items: center; border: 0; background: none; border-radius: 6px; padding: 2px 8px; font: inherit; font-size: 11.5px; color: var(--ink-2); cursor: pointer; font-variant-numeric: tabular-nums; }
+.regua-pct button b { font-size: 10.5px; font-weight: 500; color: var(--ink-3); }
+.regua-pct button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--sh-1); font-weight: 600; }
+.regua-pct button:hover { color: var(--ink); }
 .tag.ed { background: var(--acc-soft); color: var(--acc); }
 .sim-al { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--atencao-txt); }
 .sim-al li + li { margin-top: 4px; }

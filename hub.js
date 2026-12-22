@@ -164,10 +164,10 @@ function csvItem(def) {
 // régua (dot plot) dos anos climáticos com as marcas de compra, justo e venda (o "nen-regua" da 08)
 Q.regua = (el, o) => {
   const vs = [...o.pontos.map(p => p.v), ...(o.marcas || []).map(m => m.v)].filter(ok); if (!vs.length) return;
-  const w = Math.max(240, Math.round(el.clientWidth || 380)), h = 64, ml = 12, mr = 12, ax = eixo(Math.min(...vs), Math.max(...vs), 4), f = o.fmt || (v => n(v, 0));
+  const w = Math.max(240, Math.round((el.clientWidth || 380) - 2)), h = 64, ml = 16, mr = 18, ax = eixo(Math.min(...vs), Math.max(...vs), 4), f = o.fmt || (v => n(v, 0));
   const x = v => ml + (w - ml - mr) * (v - ax.a) / ((ax.b - ax.a) || 1);
   el.classList.add("regua");
-  el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${esc(o.titulo || "régua")}"></svg>${o.legenda ? `<div class="regua-leg">${o.legenda}</div>` : ""}`;
+  el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${esc(o.titulo || "régua")}"></svg>${o.legenda ? `<div class="regua-leg">${o.legenda}</div>` : ""}`;
   const svg = el.querySelector("svg");
   S(svg, "line", { x1: ml, x2: w - mr, y1: 36, y2: 36, class: "g-grade" });
   ax.t.forEach(t => { S(svg, "line", { x1: x(t), x2: x(t), y1: 33, y2: 39, class: "g-grade" }); S(svg, "text", { x: x(t), y: 56, "text-anchor": "middle", class: "g-eixo" }, f(t)); });

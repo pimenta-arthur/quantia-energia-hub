@@ -380,7 +380,7 @@ function tabelaPremissas(c, R, mix) {
       <tr class="sim-tot"><th scope="row">Desvio do mês</th>${TIPOS.map(t => { const d = r.porTipo[t]; return `<td class="num">${d ? sn(d.s * (d.vpiso + d.fora + d.ponta), 1) : "—"}</td>`; }).join("")}<td class="num forte">${sn(R.desvio, 1)}</td><td class="num">100%</td></tr>
       <tr class="sim-sens-l"><th scope="row">Sensibilidade<small>preço da ponta</small></th><td class="num"><input type="text" class="campo cel${FS != null ? " dig" : ""}" inputmode="decimal" data-pk="sens" data-pt="útil" value="${FS != null ? n(FS, 0) : ""}" placeholder="${n(pu, 0)}" aria-label="Preço da ponta do dia útil no estresse (R$/MWh)"></td>
         <td colspan="4" class="fraco">ponta do dia útil <span class="info" data-dica="${esc(legSens)}">ⓘ</span> · ${FS != null ? `fixado · prêmio ${sn(FS - Dm, 0)}` : `p90 de ${rot(D.sensibilidade.mes)}`}</td></tr>
-      <tr class="sim-sens-l"><th scope="row"><small>% dos dias úteis</small></th><td colspan="5"><span class="regua" role="group" aria-label="% dos dias úteis com a ponta nesse preço">${[0, 5, 25, 50, 75, 100].map(q => `<button type="button" data-pct="${q}" aria-pressed="${q === SIM.pct}"><b>${q}%</b>${n(mix(q / 100), 1)}</button>`).join("")}</span></td></tr></tbody></table></div>`;
+      <tr class="sim-sens-l"><th scope="row"><small>% dos dias úteis</small></th><td colspan="5"><span class="regua-pct" role="group" aria-label="% dos dias úteis com a ponta nesse preço">${[0, 5, 25, 50, 75, 100].map(q => `<button type="button" data-pct="${q}" aria-pressed="${q === SIM.pct}"><b>${q}%</b>${n(mix(q / 100), 1)}</button>`).join("")}</span></td></tr></tbody></table></div>`;
 }
 // versão de antes da auditoria (escolhida pelo Arthur em 19/12/26): tabela de premissas e, abaixo, a sensibilidade
 function tabelaPremissasV1(c, R) {
@@ -408,7 +408,7 @@ function linhaSens(c, R, mix) {
   const pu = precoEf("útil", "sens", SIM.dec, c.piso), F = SIM.fix["útil"].sens, dias_ = (D.ponta_dias || {})["útil"] || [], k = dias_.filter(v => v >= pu).length;
   return `<div class="sim-sens"><span class="rot-seg">Estresse: ponta do dia útil a R$</span><input type="text" class="campo cel curto${F != null ? " dig" : ""}" inputmode="decimal" data-pk="sens" data-pt="útil" value="${F != null ? n(F, 0) : ""}" placeholder="${n(pu, 0)}" aria-label="Preço da ponta do dia útil no estresse (R$/MWh)">
     <span class="fraco">${F != null ? "fixado" : `p90 de ${rot(D.sensibilidade.mes)}`}</span>
-    <span class="regua" role="group" aria-label="% dos dias úteis com a ponta nesse preço">${[0, 5, 25, 50, 75, 100].map(q => `<button type="button" data-pct="${q}" aria-pressed="${q === SIM.pct}"><b>${q}%</b>${n(mix(q / 100), 1)}</button>`).join("")}</span>
+    <span class="regua-pct" role="group" aria-label="% dos dias úteis com a ponta nesse preço">${[0, 5, 25, 50, 75, 100].map(q => `<button type="button" data-pct="${q}" aria-pressed="${q === SIM.pct}"><b>${q}%</b>${n(mix(q / 100), 1)}</button>`).join("")}</span>
     <span class="fraco sim-sens-n">12 meses: ponta útil ≥ R$ ${n(pu, 0)} em ${pct(dias_.length ? k / dias_.length : null)} dos dias (${k} de ${dias_.length})</span></div>`;
 }
 // resumo para a mesa (D091): número, direção na cor e os cinco itens com o método na dica (ⓘ); alertas no pé
