@@ -17,7 +17,7 @@ sozinho em qualquer máquina.
 | `app/` | contas do app, sem alteração |
 | `dados/` | dados do app (`data/serving`) |
 | `metodologia/` | o texto das metodologias do app (abas Metodologia e Fundamentos) |
-| `docs/INTEGRACAO.md` | migrar para outra máquina, ligar ao `data/serving` real, contrato dos arquivos, NEWAVE e regras de interface |
+| `docs/INTEGRACAO.md` | migrar para outra máquina, ligar ao `data/serving` real, contrato dos arquivos, arquivos que faltam (NEWAVE, carga, SEAS5), regras de interface e os prompts para a outra máquina |
 | `docs/MAPA.md` | o que o app tem e onde fica no hub; o que falta construir |
 | `docs/PADROES.md` | cada padrão da interface e de onde veio |
 | `ferramentas/verificar.mjs` | verificação no Chrome headless (rolagem, NaN, erros, capturas) |
