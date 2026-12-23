@@ -35,9 +35,29 @@ async function carregar() {
   await carregarJs(BASE + "paginas.js");
   await Promise.allSettled([
     carregarJs("dados/chuva_afluencia/dados.js").then(() => { OK_CHUVA = true; }),
-    carregarJs("dados/chuva_afluencia/dados_ena.js").then(() => { OK_ENA = true; Object.assign(DADOS_ENA.subsistemas, { SUDESTE: "SE", SUL: "S", NORDESTE: "NE", NORTE: "N" }); }),
+    lerEna(),
   ]);
 }
+const lerEna = () => carregarJs("dados/chuva_afluencia/dados_ena.js").then(() => { OK_ENA = true; Object.assign(DADOS_ENA.subsistemas, { SUDESTE: "SE", SUL: "S", NORDESTE: "NE", NORTE: "N" }); return DADOS_ENA; });
+
+/* ENA do ECMWF ENS (Tempo OK) para a tabela mês a mês da Hidrologia: média do mês com o realizado do ONS e, nos dias
+   sem realizado, a última rodada do ECMWF ENS média (D−1 a D+14). Só meses que têm previsão; parcial se faltar dia. */
+const SUB_ENA = { SE: "SUDESTE", S: "SUL", NE: "NORDESTE", N: "NORTE" };
+function enaMesEcmwf(k, mm) {
+  const E = OK_ENA ? DADOS_ENA : null, nome = SUB_ENA[k], p = "ECENS_media";
+  if (!E || !nome || !E.previsao.subsistema[p]) return null;
+  const rod = Object.keys(E.previsao.subsistema[p]).sort().at(-1), v = E.previsao.subsistema[p][rod].v[nome], real = E.realizado.subsistema[nome] || {};
+  const [y, m] = mm.split("-").map(Number), nd = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  let s = 0, c = 0, cp = 0;
+  for (let d = 1; d <= nd; d++) {
+    const iso = `${mm}-${String(d).padStart(2, "0")}`;
+    if (real[iso] != null) { s += real[iso]; c++; continue; }
+    const i = Math.round((Date.parse(iso) - Date.parse(rod)) / 864e5) + 1, f = i >= 0 && v ? v[i] : null;   // v[0] = D−1 (valor inicial da Tempo OK)
+    if (f != null) { s += f; c++; cp++; }
+  }
+  return cp ? { mw: s / c, dias: c, total: nd, prev: cp, rod } : null;
+}
+Q.enaEcmwf = { carregar: () => lerEna().catch(() => null), mes: enaMesEcmwf };
 
 /* contas de lá sem página (graficos + comum + aval), uma vez só */
 let MOTOR = null;
@@ -83,18 +103,22 @@ function adaptar(raiz, nome) {
   }
 }
 
+const REG_CURTO = { "São Francisco": "S. Francisco", "Tocantins–Araguaia": "Tocantins" };
 /* widget da Mesa: chuva prevista por região nas duas primeiras pêntadas, pelo modelo de menor erro em D+1 a D+5 */
 function widgetChuva(corpo, ctx) {
   if (!OK_CHUVA) { corpo.innerHTML = `<p class="fraco">Sem os dados da chuva nesta cópia (Tempo OK, fora do git).</p>`; ctx.pe({ estado: "semdados", estadoTxt: "Sem dados da chuva" }); return; }
   const m = motor(), D = m("D"), HOJE = m("HOJE"), ONTEM = m("ONTEM"), prevJanela = m("prevJanela"), rodadaDe = m("rodadaDe"), somaDias = m("somaDias"), diaMes = m("diaMes");
   const longo = new Set(D.longo_prazo), ref = confianca().h[2].ordem.find(p => D.previsao[p] && !longo.has(p)) || "AIFS";
-  const jans = [[1, 5], [6, 10]], rh = rodadaDe(ref, HOJE), ro = rodadaDe(ref, ONTEM);
+  const rh = rodadaDe(ref, HOJE), ro = rodadaDe(ref, ONTEM), difDias = m("difDias");
+  const ult = r => Math.max(0, ...Object.values(D.previsao[ref]?.[r]?.mm ?? {}).map(x => x.length));
+  const fim3 = Math.min(15, ult(rh), ro ? ult(ro) - difDias(HOJE, ro) : 15);   // a Penta 3 termina onde as duas rodadas chegam
+  const jans = [[1, 5], [6, 10], [11, fim3]];
   const media = (ids, j, r) => { const v = ids.map(id => prevJanela(ref, r, id, j)).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   const L = Object.entries(D.regioes).map(([reg, ids]) => ({ reg, v: jans.map(j => { const h = media(ids, j, rh), o = media(ids, j, ro); return { h, d: h != null && o != null ? h - o : null }; }) }));
   const cls = d => d == null || Math.abs(d) < 1 ? "" : d > 0 ? "chu-mais" : "chu-menos";
-  corpo.innerHTML = `<div class="wg-rola"><table class="tab wchu"><thead><tr><th>mm · ${esc(curto(D.produtos[ref]))}</th>${jans.map((j, k) => `<th class="num" colspan="2">Penta ${k + 1}<small>${diaMes(somaDias(HOJE, j[0]))}–${diaMes(somaDias(HOJE, j[1]))}</small></th>`).join("")}</tr></thead>
-    <tbody>${L.map(l => `<tr data-wchu><th scope="row">${esc(l.reg)}</th>${l.v.map(x => `<td class="num">${n(x.h, 0)}</td><td class="num wchu-d ${cls(x.d)}" data-dica="contra a rodada de ontem">${x.d == null ? "—" : Math.round(x.d) === 0 ? "0" : sn(x.d, 0)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
-    <div class="hy-leg"><span>média das bacias acompanhadas · ao lado, hoje − ontem</span></div>`;
+  corpo.innerHTML = `<div class="wg-rola"><table class="tab wchu"><thead><tr><th>mm</th>${jans.map((j, k) => `<th class="num" colspan="2" data-dica="Penta ${k + 1}: D+${j[0]} a D+${j[1]}">Penta ${k + 1}<small>${diaMes(somaDias(HOJE, j[0])).slice(0, 2)}–${diaMes(somaDias(HOJE, j[1]))}</small></th>`).join("")}</tr></thead>
+    <tbody>${L.map(l => `<tr data-wchu><th scope="row" title="${esc(l.reg)}">${esc(REG_CURTO[l.reg] || l.reg)}</th>${l.v.map(x => `<td class="num">${n(x.h, 0)}</td><td class="num wchu-d ${cls(x.d)}" data-dica="contra a rodada de ontem">${x.d == null ? "—" : Math.round(x.d) === 0 ? "0" : sn(x.d, 0)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+    <div class="hy-leg"><span>${esc(curto(D.produtos[ref]))} · média das bacias acompanhadas · ao lado, hoje − ontem${fim3 < 15 ? ` · Penta 3 até D+${fim3}` : ""}</span></div>`;
   corpo.querySelectorAll("[data-wchu]").forEach(r => { r.style.cursor = "pointer"; r.onclick = () => Q.ir("#chu/chuva"); });
   ctx.pe({ quando: { data: HOJE, prazo: 1, rotulo: "Rodada 00Z" }, estado: "ok", estadoTxt: "A chuva não tem regra de alerta no hub", nota: `menor erro em D+1 a D+5: ${esc(curto(D.produtos[ref]))}` });
 }

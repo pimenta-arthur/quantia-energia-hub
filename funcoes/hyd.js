@@ -88,6 +88,19 @@ function desenharTabMes(box) {
   box.querySelectorAll("[data-seexp]").forEach(b => b.onclick = () => { const c = b.dataset.seexp; UI_HY.seAb[c] = !UI_HY.seAb[c]; desenharTabMes(box); });
   box.querySelector("[data-copiar-mes]").onclick = () => Q.copiarTabela(tsvMes(UI_HY.tab), UI_HY.tab === "geral" ? "Visão geral" : NOME[UI_HY.tab]);
 }
+// ENA do ECMWF ENS (Tempo OK, da função Chuva): realizado do ONS + previsão até D+14, em % da MLT desta tabela; sem os dados, some
+const ecMes = (k, mm) => Q.enaEcmwf ? Q.enaEcmwf.mes(k, mm) : null;
+const ecPct = (k, mm) => { const e = ecMes(k, mm), ml = mltDe(k, mm); return e && ml ? 100 * e.mw / ml : null; };
+function blocoEcmwf(alvos) {
+  const e = alvos.map(mm => ecMes("SE", mm)).find(Boolean); if (!e) return null;
+  return { desc: `realizado do ONS + rodada de ${dataBr(e.rod)} (até D+14)`,
+    nota: `ECMWF ENS: média do mês com o realizado do ONS e a previsão da rodada de ${dataBr(e.rod)} (Tempo OK, função Chuva); "parcial" quando a previsão não chega ao fim do mês (média só dos dias cobertos). Não há ENA do ECMWF de longo prazo (o 45 dias só tem chuva).` };
+}
+function celEc(k, mm) {
+  const e = ecMes(k, mm), pc = ecPct(k, mm); if (pc == null) return `<td class="num">—</td>`;
+  const parc = e.dias < e.total;
+  return `<td class="num cor-ec${parc ? " parcial" : ""}" data-dica="${e.dias} de ${e.total} dias (${e.dias - e.prev} realizados pelo ONS, ${e.prev} da previsão)${parc ? "; média só dos dias cobertos" : ""}">${n(pc, 0)}%<small>${parc ? "parcial · " : ""}${n(e.mw, 0)}</small></td>`;
+}
 // a mesma tabela em texto separado por tabulação, com vírgula decimal (cola no Excel)
 function tsvMes(v) {
   const alvos = prev("SE").map(p => p.alvo), x1 = q => q == null ? "" : q.toFixed(1).replace(".", ","), lin = (r, vs) => [r, ...vs].join("\t"), L = [lin(v === "geral" ? "% da MLT" : `${NOME[v]} · % da MLT`, alvos.map(rot))];
@@ -95,11 +108,13 @@ function tsvMes(v) {
     const campo = (k, mm, c) => c === "sim" ? (simDe(k, mm) || {}).media : (prev(k).find(q => q.alvo === mm) || {})[c];
     [["sim", "Anos similares"], ["media", "Modelo-v1"], ["p90", "Modelo-v1 p90"], ["p10", "Modelo-v1 p10"]].forEach(([c, t]) => { L.push(t);
       ["SE", ...(UI_HY.seAb[c] ? ["SE-sul", "SE-resto"] : []), "S", "NE", "N"].forEach(k => L.push(lin(NOME[k], alvos.map(mm => x1(campo(k, mm, c)))))); });
+    if (blocoEcmwf(alvos)) { L.push("ECMWF ENS · Tempo OK"); ["SE", "S", "NE", "N"].forEach(k => L.push(lin(NOME[k], alvos.map(mm => x1(ecPct(k, mm)))))); }
   } else {
     const k = v, P_ = mm => prev(k).find(q => q.alvo === mm) || {};
     L.push(lin("MLT (MWmed)", alvos.map(mm => mltDe(k, mm) != null ? String(Math.round(mltDe(k, mm))) : "")));
     L.push(lin("Realizado", alvos.map(mm => x1((obsDe(k, mm) || {}).v))));
-    L.push(lin("Modelo-v1", alvos.map(mm => x1(P_(mm).media)))); L.push(lin("p10", alvos.map(mm => x1(P_(mm).p10)))); L.push(lin("p90", alvos.map(mm => x1(P_(mm).p90))));
+    L.push(lin("Modelo-v1", alvos.map(mm => x1(P_(mm).media))));
+    if (blocoEcmwf(alvos) && ["SE", "S", "NE", "N"].includes(k)) L.push(lin("ECMWF ENS · Tempo OK", alvos.map(mm => x1(ecPct(k, mm))))); L.push(lin("p10", alvos.map(mm => x1(P_(mm).p10)))); L.push(lin("p90", alvos.map(mm => x1(P_(mm).p90))));
     L.push(lin("Anos similares", alvos.map(mm => x1((simDe(k, mm) || {}).media))));
     P.similares.anos.forEach(a => L.push(lin(String(a.ano), alvos.map(mm => x1(((simDe(k, mm) || {}).anos || {})[String(a.ano)])))));
   }
@@ -116,16 +131,20 @@ function tabelaMes(v) {
     const SUBS_T = ab => ["SE", ...(ab ? ["SE-sul", "SE-resto"] : []), "S", "NE", "N"], NOME_T = { SE: "Sudeste", "SE-sul": "SE-sul", "SE-resto": "SE-resto", S: "Sul", NE: "Nordeste", N: "Norte" };
     corpo = BL.map(([c, t, d, cls]) => `<tr class="hy-bloco"><th colspan="${alvos.length + 1}"><b class="${cls}">${t}</b> <span class="fraco">· ${d}</span></th></tr>` +
       SUBS_T(UI_HY.seAb[c]).map(k => { const ab = !!UI_HY.seAb[c]; return `<tr class="${k.startsWith("SE-") ? "hy-sub" : ""}"><th scope="row">${k === "SE" ? `<button type="button" class="hy-exp" data-seexp="${c}" aria-expanded="${ab}" data-dica="${ab ? "recolher" : "abrir o SE-sul e o SE-resto"}">${ab ? "▾" : "▸"}</button>` : `<span class="hy-esp"></span>`}${k.startsWith("SE-") ? `<span class="fraco">↳ </span>` : ""}${NOME_T[k]}</th>${alvos.map(mm => cel(campo(k, mm, c), k, mm, cls)).join("")}</tr>`; }).join("")).join("");
-    nota = "Em cada bloco, a ENA de cada subsistema em % da MLT e, embaixo, em MWmed (% × MLT do mês). p90 e p10: os limites da faixa do modelo-v1 (cenário úmido e seco). ▸ no Sudeste de cada bloco abre o SE-sul (Paranapanema, Tietê e Paraná incremental) e o SE-resto. Clique num valor para o detalhe do mês.";
+    const ec = blocoEcmwf(alvos);
+    if (ec) corpo += `<tr class="hy-bloco"><th colspan="${alvos.length + 1}"><b class="cor-ec">ECMWF ENS · Tempo OK</b> <span class="fraco">· ${ec.desc}</span></th></tr>` +
+      ["SE", "S", "NE", "N"].map(k => `<tr><th scope="row"><span class="hy-esp"></span>${NOME_T[k]}</th>${alvos.map(mm => celEc(k, mm)).join("")}</tr>`).join("");
+    nota = "Em cada bloco, a ENA de cada subsistema em % da MLT e, embaixo, em MWmed (% × MLT do mês). p90 e p10: os limites da faixa do modelo-v1 (cenário úmido e seco). ▸ no Sudeste de cada bloco abre o SE-sul (Paranapanema, Tietê e Paraná incremental) e o SE-resto. Clique num valor para o detalhe do mês." + (ec ? " " + ec.nota : "");
   } else {
     const k = v, anos = P.similares.anos.map(a => String(a.ano));
     corpo = `<tr><th scope="row">MLT (MWmed)</th>${alvos.map(mm => `<td class="num fraco">${mltDe(k, mm) != null ? n(mltDe(k, mm), 0) : "—"}</td>`).join("")}</tr>
       <tr class="hy-ini"><th scope="row">Realizado</th>${alvos.map(mm => { const o = obsDe(k, mm); return o ? `<td class="num">${n(o.v, 0)}%<small>${o.parcial ? "parcial · " : ""}${mw(o.v, k, mm)}</small></td>` : `<td class="num">—</td>`; }).join("")}</tr>
       <tr class="hy-ini"><th scope="row"><b>Modelo-v1</b></th>${alvos.map(mm => cel(md(k, mm), k, mm)).join("")}</tr>
+      ${blocoEcmwf(alvos) && ["SE", "S", "NE", "N"].includes(k) ? `<tr><th scope="row" class="cor-ec">ECMWF ENS · Tempo OK</th>${alvos.map(mm => celEc(k, mm)).join("")}</tr>` : ""}
       <tr><th scope="row">faixa p10–p90</th>${alvos.map(mm => { const p = prev(k).find(q => q.alvo === mm); return `<td class="num fraco">${p ? `${n(p.p10, 0)}–${n(p.p90, 0)}%` : "—"}</td>`; }).join("")}</tr>
       <tr class="hy-ini"><th scope="row" class="cor-simt"><b>Anos similares</b></th>${alvos.map(mm => cel((simDe(k, mm) || {}).media, k, mm, "cor-simt")).join("")}</tr>
       ${anos.map(a => `<tr><th scope="row">${a}</th>${alvos.map(mm => cel(((simDe(k, mm) || {}).anos || {})[a], k, mm)).join("")}</tr>`).join("")}`;
-    nota = "Modelo-v1: média e faixa p10–p90. Anos similares: média da recomposição e cada ano (a ENA daquele ano sobre o normal de hoje). Embaixo de cada %, o valor em MWmed.";
+    nota = "Modelo-v1: média e faixa p10–p90. Anos similares: média da recomposição e cada ano (a ENA daquele ano sobre o normal de hoje). Embaixo de cada %, o valor em MWmed." + (blocoEcmwf(alvos) ? " " + blocoEcmwf(alvos).nota : "");
   }
   return `<div class="tab-rola livre"><table class="tab hy-mes compacta"><thead><tr><th></th>${alvos.map(m => `<th class="num">${rot(m)}</th>`).join("")}</tr></thead><tbody>${corpo}</tbody></table></div><p class="cartao-nota">${nota}</p>`;
 }
@@ -675,7 +694,7 @@ function alertas() {
 Q.registrar({
   id: "hyd", codigo: "hyd", tecla: 4, nome: "Hidrologia", icone: "hyd", sinonimos: ["ena", "chuva", "mlt", "afluencia", "el nino", "clima"],
   pergunta: "Quanta água vai chegar nos próximos meses?",
-  carregar: () => Q.json("hydro_inflow_similarity/produto.json").then(d => { P = d; X = { R: d.rodada, A: d.atualizacao, O: d.observado, I: d.rodada.insumos }; X.PREV = X.A ? X.A.previsoes : X.R.previsoes; }),
+  carregar: () => Promise.all([Q.enaEcmwf ? Q.enaEcmwf.carregar() : null]).then(() => Q.json("hydro_inflow_similarity/produto.json")).then(d => { P = d; X = { R: d.rodada, A: d.atualizacao, O: d.observado, I: d.rodada.insumos }; X.PREV = X.A ? X.A.previsoes : X.R.previsoes; }),
   frescor: () => `<span class="fr-lbl">ENA até</span>${frHtml()}${Q.premissas({ id: "hyd", funcao: "Hidrologia", itens: [
     { r: "ENA ONS até", v: rot(X.I.ultimo_mes_ena), d: "último mês fechado" }, ...(X.A ? [{ r: "Mês em curso", v: `${rot(X.A.mes)} · ${X.A.dias} dias`, d: `ENA diária até ${dataBr(X.A.ate)}` }] : []),
     { r: "ERSST v6 até", v: rot(X.I.ultimo_mes_ersst), d: "temperatura do mar (NOAA)" }, { r: "Niño 3.4 rel.", v: n(X.I.nino34_rel_3m, 2), d: `média de 3 meses · ${esc(X.I.regime_enso)}` },
