@@ -39,26 +39,6 @@ async function carregar() {
   ]);
 }
 const lerEna = () => carregarJs("dados/chuva_afluencia/dados_ena.js").then(() => { OK_ENA = true; Object.assign(DADOS_ENA.subsistemas, { SUDESTE: "SE", SUL: "S", NORDESTE: "NE", NORTE: "N" }); return DADOS_ENA; });
-
-/* ENA do ECMWF ENS (Tempo OK) para a tabela mês a mês da Hidrologia: média do mês com o realizado do ONS e, nos dias
-   sem realizado, a última rodada do ECMWF ENS média (D−1 a D+14). Só meses que têm previsão; parcial se faltar dia. */
-const SUB_ENA = { SE: "SUDESTE", S: "SUL", NE: "NORDESTE", N: "NORTE" };
-function enaMesEcmwf(k, mm) {
-  const E = OK_ENA ? DADOS_ENA : null, nome = SUB_ENA[k], p = "ECENS_media";
-  if (!E || !nome || !E.previsao.subsistema[p]) return null;
-  const rod = Object.keys(E.previsao.subsistema[p]).sort().at(-1), v = E.previsao.subsistema[p][rod].v[nome], real = E.realizado.subsistema[nome] || {};
-  const [y, m] = mm.split("-").map(Number), nd = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  let s = 0, c = 0, cp = 0;
-  for (let d = 1; d <= nd; d++) {
-    const iso = `${mm}-${String(d).padStart(2, "0")}`;
-    if (real[iso] != null) { s += real[iso]; c++; continue; }
-    const i = Math.round((Date.parse(iso) - Date.parse(rod)) / 864e5) + 1, f = i >= 0 && v ? v[i] : null;   // v[0] = D−1 (valor inicial da Tempo OK)
-    if (f != null) { s += f; c++; cp++; }
-  }
-  return cp ? { mw: s / c, dias: c, total: nd, prev: cp, rod } : null;
-}
-Q.enaEcmwf = { carregar: () => lerEna().catch(() => null), mes: enaMesEcmwf };
-
 /* contas de lá sem página (graficos + comum + aval), uma vez só */
 let MOTOR = null;
 const motor = () => MOTOR || (MOTOR = window.CHU_MOTOR().pegar);
